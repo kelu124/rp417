@@ -1,0 +1,33 @@
+## adc5m.py (firmware bin/rp417_ch32.bin, default PLL x32)
+rp417-ch32 0.1 Dec  2 2026 18:27:38 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+== 1. rate (SysTick-timed, 16384 samples by DMA, PA5)
+  HCLK/2    f_ADC  48.0 MHz smp  1.5 cyc:  3426783 S/s, expected   3428571 (-0.05 %)
+  USBHS/6   f_ADC  80.0 MHz smp  1.5 cyc:  5708889 S/s, expected   5714286 (-0.09 %)
+  USBHS/6   f_ADC  80.0 MHz smp  2.5 cyc:  5328563 S/s, expected   5333333 (-0.09 %)
+  USBHS/6   f_ADC  80.0 MHz smp  3.5 cyc:  4995639 S/s, expected   5000000 (-0.09 %)
+  USBHS/6   f_ADC  80.0 MHz smp  4.5 cyc:  4703774 S/s, expected   4705882 (-0.04 %)
+  USBHS/7   f_ADC  68.6 MHz smp  1.5 cyc:  4895129 S/s, expected   4897959 (-0.06 %)
+  USBHS/7   f_ADC  68.6 MHz smp  2.5 cyc:  4568458 S/s, expected   4571429 (-0.06 %)
+  USBHS/7   f_ADC  68.6 MHz smp  3.5 cyc:  4282838 S/s, expected   4285714 (-0.07 %)
+  USBHS/7   f_ADC  68.6 MHz smp  4.5 cyc:  4032081 S/s, expected   4033613 (-0.04 %)
+  USBHS/8   f_ADC  60.0 MHz smp  1.5 cyc:  4282838 S/s, expected   4285714 (-0.07 %)
+  USBHS/8   f_ADC  60.0 MHz smp  2.5 cyc:  3998291 S/s, expected   4000000 (-0.04 %)
+  USBHS/8   f_ADC  60.0 MHz smp  3.5 cyc:  3747989 S/s, expected   3750000 (-0.05 %)
+  USBHS/8   f_ADC  60.0 MHz smp  4.5 cyc:  3528251 S/s, expected   3529412 (-0.03 %)
+== 2. rate from the RP 100 kHz square wave on PA5 (samples per period x 100 kHz)
+  >
+  USBHS/6 smp 3.5 fl d: 49.99 samples/period -> 4999000 S/s (SysTick 4995639); swing min 4 max 4094, rises 328
+  USBHS/6 smp 1.5 fl d: 57.13 samples/period -> 5713000 S/s (SysTick 5708889); swing min 0 max 4095, rises 287
+  USBHS/6 smp 3.5 fl f: 49.99 samples/period -> 4999000 S/s (SysTick 4995639); swing min 0 max 4095, rises 327
+== 3. DC accuracy and noise, DAC1 -> PA4 (ADC_IN4), 2048 samples each; ref = HCLK/8, 239.5 cycles
+  DAC buffer on  code  300: ref 239.5 mean   288.9 ( +0.0) sd 1.07 p-p 5; 5M buf on mean   294.2 ( +5.3) sd 8.61 p-p 27; 5M buf off mean   275.4 (-13.6) sd 10.13 p-p 53
+  DAC buffer on  code 2048: ref 239.5 mean  2052.6 ( +0.0) sd 0.69 p-p 4; 5M buf on mean  2048.3 ( -4.3) sd 2.96 p-p 11; 5M buf off mean  2053.5 ( +0.8) sd 2.53 p-p 11
+  DAC buffer on  code 3800: ref 239.5 mean  3804.1 ( +0.0) sd 1.00 p-p 6; 5M buf on mean  3806.1 ( +2.0) sd 5.03 p-p 19; 5M buf off mean  3818.2 (+14.1) sd 8.08 p-p 76
+  DAC buffer off code  300: ref 239.5 mean   309.5 ( +0.0) sd 1.12 p-p 5; 5M buf on mean   304.0 ( -5.5) sd 7.18 p-p 20; 5M buf off mean   674.4 (+364.8) sd 4.98 p-p 73
+  DAC buffer off code 2048: ref 239.5 mean  2048.0 ( +0.0) sd 0.26 p-p 6; 5M buf on mean  2048.5 ( +0.5) sd 6.23 p-p 19; 5M buf off mean  2098.4 (+50.4) sd 36.69 p-p 229
+  DAC buffer off code 3800: ref 239.5 mean  3793.6 ( +0.0) sd 1.87 p-p 10; 5M buf on mean  3801.0 ( +7.3) sd 7.33 p-p 25; 5M buf off mean  3620.6 (-173.0) sd 26.80 p-p 402
+
+## noise vs clock source / sample time (scripts/adc5m_noise.py), DAC1 buffered -> PA4, ADC buffer on; mean/sd in LSB, 2048 samples
+code 300: ref 12M 239.5 295.6/0.94 | HCLK/2 48M 1.5 (3.43M) 294.7/12.48 | HCLK/2 48M 7.5 (2.4M) 289.7/0.52 | 80M 3.5 (5.0M) 294.1/9.12 | 80M 5.5 (4.4M) 293.1/8.48 | 80M 13.5 (3.08M) 293.3/8.68 | 60M 3.5 (3.75M) 292.4/8.19 | 80M 3.5 again 294.4/8.79
+code 2048: ref 12M 239.5 2048.0/0.44 | HCLK/2 48M 1.5 (3.43M) 2047.0/2.18 | HCLK/2 48M 7.5 (2.4M) 2053.9/0.49 | 80M 3.5 (5.0M) 2048.2/2.59 | 80M 5.5 (4.4M) 2048.0/4.29 | 80M 13.5 (3.08M) 2047.9/4.11 | 60M 3.5 (3.75M) 2048.3/4.79 | 80M 3.5 again 2048.2/2.97
+code 3800: ref 12M 239.5 3801.9/1.17 | HCLK/2 48M 1.5 (3.43M) 3810.0/8.74 | HCLK/2 48M 7.5 (2.4M) 3818.6/0.86 | 80M 3.5 (5.0M) 3806.6/7.02 | 80M 5.5 (4.4M) 3806.7/6.04 | 80M 13.5 (3.08M) 3806.6/5.98 | 60M 3.5 (3.75M) 3807.3/6.31 | 80M 3.5 again 3806.2/5.32
