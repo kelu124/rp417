@@ -103,6 +103,17 @@ holds the *how to work* part.
   (host/hub), not in the ISR.
 - Re-initialising a USB device in a test script re-enumerates it: turn it off, wait for the port to vanish, then on.
 
+### SD high-speed debugging (2026-12-02)
+- **Don't judge PASS with a substring:** `"0 bytes differ" in "470 bytes differ"` is true. Match the whole field.
+- **When every setting of a sweep fails the same way, suspect the test, not the knob:** the identical error position
+  across 16 timing settings was a read-sequence effect, not timing. Repeat the same check twice in a row: if the second
+  passes, it is state left over by the previous operation.
+- **Hunt the trigger by changing one thing in the sequence** (length 1, 2, 3, 64 after each other): the corruption
+  followed a change of read length, so warm-up reads could never fix it, but a controller logic reset could.
+- Make a read-compare check say *which* copy is wrong (count bytes still equal to the prefill).
+- A helper script that hard-codes a divider (`sdhs 4`) silently changes meaning when the PLL changes: let the
+  firmware compute dividers from the frequency.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

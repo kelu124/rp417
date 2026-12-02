@@ -46,6 +46,7 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `adccal [bufen]` | `adccal bufen-before-cal … rdatar after cal …` | re-run ADC1 reset + calibration (bufen 1 = input buffer on during calibration) |
 | `ts [n]` | `ts n …: vsense … mV, vrefint … mV …; T = … C (DS typ); AVDD from vrefint … mV` | E4: temperature sensor (IN16) + VREFINT (IN17), AVDD assumed 3.3 V for the mV values |
 | `sdstream <lba> <win ≤ 100> <chunk ≤ 40> <total>` | `sdstream … KB/s; write us min/avg/max; verify …; restore ok` + histogram line | E5: cyclic writes over a saved window, per-chunk latency log2 histogram, verify, restore |
+| `sdtune [dato dati clkcmd]` | `tune dato … dati … clkcmd …` | D86: SDMMC TUNE_DATO / TUNE_DATI / TUNE_CLK_CMD (RM 33.3.14–16) |
 | `sdhs [div]` | `cmd6 check …`, `cmd6 switch …`, `sd clkdiv …` | E5: CMD6 high-speed switch then SDCLK = PLL/div (default 48 MHz); works at PLL ×16 only (D83) |
 | `sdclkraw <hex>` | `clkdiv …` | raw SDMMC CLK_DIV (bit 10 phase invert, 9 high-speed mode, 8 output enable, 4:0 divider) |
 | `usbfs on \| off \| stat` | `usbfs on: 0` / `usbfs addr … mis … setups … stream … in_pkts … out_pkts … out_bytes … out_errs …` | E9 (D85): CDC ACM test device on J2 (1209:d035); data protocol in `fw/ch32/usbfs_test.c`, host side `fw/tools/bringup/usbfs.py` |

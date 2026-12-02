@@ -267,7 +267,8 @@ Decided 2026-11-12:
     CMD6 switch: the status block always ends with TRANERR (CRC) but its content is valid (accepted in `sdhs`).
   - **Clock headroom (E6, D83):** `make RP417_PLL_MUL=32|40` → HCLK 96/120 MHz: selftest 11/11, timebase exact,
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
-    timing but **not after the CMD6 high-speed switch** (only works at PLL ×16), die +1 °C at 120 MHz.
+    timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
+    before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
   - **USBHS clock (D84):** USBHS PLL from PLLCLK/8 = 24 MHz (REFSEL 24 MHz) gives UTMI 60 MHz from the 12 MHz HSE;
     verified by scaling (UTMI = 60 MHz × input/ref, measured on MCO). RCC USBHS_PLLRDY sets even for wrong settings.
     Enumeration not tested yet (needs J1 cabled).

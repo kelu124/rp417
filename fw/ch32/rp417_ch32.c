@@ -204,7 +204,7 @@ static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
 {
 	static uint8_t first[SD_BUF_BLOCKS * 512];
 	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
-	uint32_t bad = 0, reads = 0, first_bad = 0xffffffff;
+	uint32_t bad = 0, reads = 0, first_bad = 0xffffffff, pre1 = 0, pre2 = 0;   // differing bytes still = prefill
 	for( uint32_t done = 0; done < n; )
 	{
 		uint32_t k = ( n - done < chunk ) ? n - done : chunk;
@@ -215,12 +215,17 @@ static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
 		if( !r ) r = sd_read( lba + done, k, sd_buf );
 		if( r ) { printf( "sd read %lu failed %d flags %08lx\n", (unsigned long)( lba + done ), r, (unsigned long)sd.last_flags ); return; }
 		for( uint32_t i = 0; i < k * 512; i++ )
-			if( first[i] != sd_buf[i] ) { if( first_bad == 0xffffffff ) first_bad = ( lba + done ) * 512 + i; bad++; }
+			if( first[i] != sd_buf[i] )
+			{
+				if( first_bad == 0xffffffff ) first_bad = ( lba + done ) * 512 + i;
+				bad++; pre1 += first[i] == 0x00; pre2 += sd_buf[i] == 0xff;
+			}
 		reads += 2;
 		done += k;
 	}
 	printf( "sd check %lu blocks x2, chunk %lu: %lu bytes differ", (unsigned long)n, (unsigned long)chunk, (unsigned long)bad );
-	if( bad ) printf( ", first at byte %lu (block %lu + %lu)", (unsigned long)first_bad, (unsigned long)( first_bad / 512 ), (unsigned long)( first_bad % 512 ) );
+	if( bad ) printf( ", first at byte %lu (block %lu + %lu); still prefill: read1 %lu read2 %lu", (unsigned long)first_bad,
+	                  (unsigned long)( first_bad / 512 ), (unsigned long)( first_bad % 512 ), (unsigned long)pre1, (unsigned long)pre2 );
 	printf( "\n" );
 }
 
@@ -726,6 +731,9 @@ static void handle_line( char *line )
 		if( !ok && !( a2 && a2[0] == 'f' ) ) return;
 		Delay_Us( 10 );
 		sd_set_clock( 1, arg ? (int)parse_hex( arg ) : sd_div_for( 48000000 ) );
+		// D86: high-speed mode = card drives data on the rising edge (tODLY <= 14 ns): sample on the next rising edge
+		// (NEGSMP = 0). Falling-edge sampling (the init/default-speed setting) works at PLL x16 but fails at x32/x40.
+		SDMMC->CONTROL &= ~SDMMC_NEGSMP;
 		sd_read( 0, 1, sd_buf );   // throw-away after the clock change (see sd_init)
 		printf( "sd clkdiv %04x\n", sd_clkdiv() );
 	}
@@ -902,6 +910,20 @@ static void handle_line( char *line )
 			        (unsigned long)div, (unsigned long)ref, ok ? "LOCKED" : "no lock", (unsigned long)us,
 			        (unsigned long)RCC->PLLCFGR2, (unsigned long)RCC->CTLR );
 		}
+	}
+	else if( !strcmp( cmd, "sdtune" ) )
+	{
+		// sdtune [dato dati clkcmd] (hex): SDMMC TUNE_DATO / TUNE_DATI (4 bits per data line, 0.1 ns steps per RM 33.3.14
+		// for DATO) / TUNE_CLK_CMD (CMD_I 23:20, CMD_O 19:16, CLK_O 3:0, 0.2 ns steps, RM 33.3.16). E5/E6 follow-up.
+		if( arg )
+		{
+			char *a2 = next_word( &line ), *a3 = next_word( &line );
+			SDMMC->TUNE_DATO = parse_hex( arg );
+			if( a2 ) SDMMC->TUNE_DATI = parse_hex( a2 );
+			if( a3 ) SDMMC->TUNE_CLK_CMD = parse_hex( a3 );
+		}
+		printf( "tune dato %08lx dati %08lx clkcmd %08lx\n", (unsigned long)SDMMC->TUNE_DATO, (unsigned long)SDMMC->TUNE_DATI,
+		        (unsigned long)SDMMC->TUNE_CLK_CMD );
 	}
 	else if( !strcmp( cmd, "sdclkraw" ) )
 	{

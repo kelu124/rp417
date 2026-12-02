@@ -21,7 +21,7 @@ print(B("sdinit"))
 speeds = sys.argv[2].split(",") if len(sys.argv) > 2 else ["24", "48"]
 for speed in [{"24": "24 MHz default speed", "48": "48 MHz high speed"}[x] for x in speeds]:
     if speed.startswith("48"):
-        print(B("sdhs 4"))
+        print(B("sdhs"))   # firmware picks the divider for 48 MHz (D86; "sdhs 4" was 96 MHz at PLL x32)
         print(B("sdcheck 800 40"))
     print(f"## {speed}")
     for chunk in (0x10, 0x40):

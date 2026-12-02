@@ -9,6 +9,29 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — SD high-speed at HCLK 96/120 MHz: sample edge and leftover read data (D86)
+- **Commit:** see `.claude/commits.md` (D86 entries). **Archive:** `fw/tests/2026-12-02-8-sd-hs-fix`. Decision: D86.
+- **Setup:** `sdtune` (TUNE registers), `sdcheck` now also counts differing bytes still equal to the prefill;
+  `fw/tools/bringup/sdtune.py` (sweep), `sdhs_verify.py` (first reads + 10 MB streams), builds ×16/×32/×40.
+- **Learned:**
+  - **`NEGSMP` (falling-edge sampling) is wrong for high-speed mode:** at PLL ×32 (SD 48 MHz = 384/8) it gives CRC
+    errors (INT_FG 0x0002/0x0001); at ×16 (192/4) it happens to pass. Rising-edge sampling or `PHASEINV` pass at every
+    clock. TUNE_DATI (0–15 × 0.1 ns) changes nothing at this frequency.
+  - **The SDMMC keeps data across reads:** in high-speed mode the first read of a *different length* after a CMD18
+    either returns wrong data in its 3rd block from byte ≈ 240 (×16) / ≈ 364 (×32) / ≈ 216 (×40), with no error flag, or
+    fails with INT_FG 0x8080 (single block after multi). A second read of the same length is clean. **Pulsing
+    `CONTROL.RST_LGC` before every read removes it** (72/72 mixed-length reads clean at three clocks). Likely cause:
+    the block the card streams before CMD12 lands in the controller.
+  - Throw-away reads only hide it until the next length change; warm-up reads in `sdhs` were tried and dropped.
+  - 48 MHz high-speed after D86: reads 11.5–12.0 MB/s, 10 MB cyclic write streams verified at 48/96/120 MHz HCLK.
+  - SD clock 96 MHz (PLL ×32, divider 4, 2× the spec maximum) still read 16.4 MB/s and passed a 10 MB verified stream on
+    this card: margin exists, not to be relied on.
+  - E5 caveat: its 48 MHz runs saved the test window with a read whose length differed from the previous one, so the
+    "restored" window (LBA 0x400…, unused gap before the FAT32 partition) may hold a few hundred altered bytes. The
+    partition itself was never written.
+- **Refs:** RM 33.3.4 (CONTROL: NEGSMP bit 5, RST_LGC bit 4, ALL_CLR bit 2), 33.3.14–16 (TUNE_*); SD Physical Layer
+  spec, high-speed timing (output on the rising edge, tODLY ≤ 14 ns).
+
 ## 2026-12-02 — E9: USBFS device on J2 (ch32fun fsusb on the H41x)
 - **Commit:** see `.claude/commits.md` (E9 entries). **Archive:** `fw/tests/2026-12-02-7-usbfs`. Decision: D85.
 - **Setup:** `fw/ch32/fsusb.c` (ch32fun 2ce2cf5 + H41x port), `usbfs_test.c` CDC ACM (EP2 OUT, EP3 IN, 64-byte packets),

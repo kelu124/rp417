@@ -3,6 +3,7 @@
 ## Open questions (user)
 - [ ] **Default CH32 clock for firmware v0.2 (D83):** keep PLL x16 (HCLK 48 MHz, every archived test so far) or move to
       x32 (HCLK 96 MHz: ADC1 3.4 MS/s, faster CPU loops, PLL 384 MHz still within the V5F 400 MHz limit)? Claude recommends x32.
+      Update 2026-12-02 (D86): SD high-speed now works at x32 too, so x32 has no known drawback left.
       x40 (120 MHz) also works but puts the PLL at 480 MHz, above the V5F limit if that core is started with HPRE /1.
 
 ## Datasheets
@@ -62,7 +63,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
 ## Firmware — from board #1 bring-up (2026-12-02)
-- [ ] SD high-speed (CMD6) at PLL ×32/×40: try the SDMMC TUNE_DATI / TUNE_CLK_CMD delays (RM §33) — fails today (D83)
+- [x] SD high-speed (CMD6) at PLL ×32/×40 (done 2026-12-02, D86: rising-edge sampling after CMD6 + RST_LGC before each read; TUNE delays not needed)
 - [ ] Start the V5F core (E6 follow-up) and a V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
 - [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
@@ -71,6 +72,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
+      (2026-12-02: probably the same leftover-data effect fixed by D86's RST_LGC pulse: retest by removing the throw-away read in sd_init)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
 - [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
   0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.

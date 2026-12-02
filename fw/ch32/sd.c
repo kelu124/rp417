@@ -181,6 +181,11 @@ int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 	while( !( SDMMC->STATUS & SDMMC_DAT0STA ) )   // card not busy
 		if( now_us() - t0 > 500000 ) return -2;
 
+	// D86: reset the transmit/receive logic first (CONTROL RST_LGC, RM 33.3.4). In high-speed mode the data the card
+	// streams after the last block of a CMD18, until CMD12 stops it, stays in the controller and corrupts the next read
+	// of a different length (3rd block from byte ~240 for 64 after 1; 1 after 32 fails with INT_FG 0x8080).
+	SDMMC->CONTROL |= SDMMC_RST_LGC;
+	SDMMC->CONTROL &= ~SDMMC_RST_LGC;
 	SDMMC->INT_FG = 0xffff;
 	SDMMC->DMA_BEG1 = (uint32_t)buf;
 	SDMMC->TRAN_MODE = 0;   // card -> controller
