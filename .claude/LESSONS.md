@@ -31,6 +31,14 @@ holds the *how to work* part.
 - SDI over 1-wire SWIO on rev A: only the first session after a CH32 power cycle is reliable; minichlink says "Unknown
   chip type" (HARTINFO 0x00212340 is stable, likely the real value). Don't sink time there while UART ISP works.
 
+### microSD on the CH32H417 SDMMC (2026-12-02)
+- The controller sends a new command as soon as CMD_SET is written. At the ~100 kHz init clock, back-to-back commands
+  gave **index errors on CMD3/CMD7 that looked like a bit-shifted CID**. Waiting for CMD high plus ≥ 16 clocks before
+  each command fixed it. Debug with a raw `sdcmd` console command: stepping the init by hand isolated it in one run.
+- Never trust the first data transfer after init blindly: fill the buffer with a pattern first. Here bytes 0–3 and the
+  last 16 stayed unwritten once. Then compare two reads with different prefills (`sdcheck`) before quoting speeds.
+- Card-detect polarity came out opposite to the guess: measure it, don't infer it from the pull-up.
+
 ### Host / tooling
 - **Find the board by USB identity, never by `/dev/ttyACMx`** (user request): pyserial `list_ports`, VID:PID 1209:0001,
   product "rp417 supervisor", `location` ending `:1.0` (console) / `:1.2` (CDC1). USB serial = RP chip ID.

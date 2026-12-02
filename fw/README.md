@@ -68,4 +68,4 @@ default (SYSCLK 48 MHz). After replacing Y2 with the 25 MHz part: `make build RP
 - ch32fun's own UART printf is **off**: on H41x it also drives PA12 (= J2_DP) as USART6 TX.
 - The Si5351 driver: CLK0/CLK1 on PLLA (phase-coherent when they share it), CLK2 on PLLB, 8 kHz–150 MHz.
   Phase offsets (`si phase`) untested.
-- Not in v0.1: V5F core, USB3/USBHS/SD/DVP/HSADC tests, the RP PIO counter, I2C link to the CH32, QSPI link, SAO.
+- Not in v0.1: V5F core, USB3/USBHS/DVP/HSADC tests, SD writes (SD read path added after v0.1: `fw/ch32/sd.c`, D75), the RP PIO counter, I2C link to the CH32, QSPI link, SAO.

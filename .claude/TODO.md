@@ -18,7 +18,7 @@
 - [ ] Hardware: verify the RP2350 funprog port (fw/rp v0.1, D71): SWIO/RVSWD bit timings, minichlink H41x flash path, USB_SEL handover
 - [ ] Firmware: allocate a real USB PID (pid.codes) to replace the 1209:0001 test PID
 - [ ] Firmware: SAO header I2C — GPIO44/45 are on I2C0 like the Si5351 bus (GPIO4/5): use PIO I2C or switch pin functions
-- [ ] Firmware v0.2: V5F core, USBHS/USB3 throughput, SD, DVP capture + RP PIO counter, HSADC, I2C/QSPI links
+- [ ] Firmware v0.2: V5F core, USBHS/USB3 throughput, SD writes (reads done, D75), DVP capture + RP PIO counter, HSADC, I2C/QSPI links
 - [ ] fw/rp: `ch_power_on()` → `ch_lines_enable()` re-inits UART0 at 115200 and drops the baud the host set on CDC1 — re-apply the CDC1 line coding after power-on.
 - [ ] Power tree incl. standalone power path
 - [ ] Sample clock source (programmable clock e.g. Si5351?) and ETR wiring
@@ -28,6 +28,10 @@
 Moved to [`/TODO.md`](../TODO.md) (2026-12-02), together with the board #1 bring-up findings.
 
 ## Firmware — from board #1 bring-up (2026-12-02)
+- [ ] SD (D75): write path (CMD24/CMD25, rp569 TRAN_MODE bit 6 for single blocks) + write benchmark. **Needs the user's OK**: the card in board #1 holds a FAT filesystem; use a scratch card or an agreed LBA range
+- [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
+- [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
+- [ ] SD_CD polarity: read `sd` with the card **removed** (needs the user) to confirm 1 = no card
 - [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
   0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.
 - [ ] fw/tools/wchuart.py: optional SET_BAUD (0xc5) for faster flashing; read-back of the option bytes after flashing.

@@ -9,6 +9,7 @@
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
+#include "sd.h"
 
 #define FW_VERSION "0.1"
 
@@ -154,11 +155,90 @@ static uint32_t parse_hex( const char *s )
 	return v;
 }
 
+// ---------------------------------------------------------------- SD (sd.c)
+static void sd_print_init( int r )
+{
+	if( r ) { printf( "sd init failed step %d flags %08lx resp %08lx\n", -r, (unsigned long)sd.last_flags, (unsigned long)sd.last_resp ); return; }
+	const uint32_t *c = sd.cid;   // c[3] = CID bits 127:96
+	char pnm[6] = { (char)( c[3] & 0xff ), (char)( c[2] >> 24 ), (char)( c[2] >> 16 ), (char)( c[2] >> 8 ), (char)c[2], 0 };
+	for( int i = 0; i < 5; i++ ) if( pnm[i] < 32 || pnm[i] > 126 ) pnm[i] = '.';
+	char oid[3] = { (char)( c[3] >> 16 ), (char)( c[3] >> 8 ), 0 };
+	for( int i = 0; i < 2; i++ ) if( oid[i] < 32 || oid[i] > 126 ) oid[i] = '.';
+	uint32_t psn = ( c[1] << 8 ) | ( c[0] >> 24 );
+	uint32_t mdt = ( c[0] >> 8 ) & 0xfff;
+	printf( "sd mid %02lx oid %s pnm %s rev %lu.%lu psn %08lx date %lu-%02lu\n", (unsigned long)( c[3] >> 24 ), oid, pnm,
+	        (unsigned long)( ( c[1] >> 28 ) & 0xf ), (unsigned long)( ( c[1] >> 24 ) & 0xf ), (unsigned long)psn,
+	        (unsigned long)( 2000 + ( mdt >> 4 ) ), (unsigned long)( mdt & 0xf ) );
+	printf( "sd %s%s rca %04x ocr %08lx width %d sectors %lu (%lu MB) clkdiv %04x\n", sd.v2 ? "v2" : "v1",
+	        sd.hc ? " SDHC/XC" : " SDSC", sd.rca, (unsigned long)sd.ocr, sd.width, (unsigned long)sd.sectors,
+	        (unsigned long)( sd.sectors / 2048 ), sd_clkdiv() );
+}
+
+static void cmd_sdrd( uint32_t lba )
+{
+	memset( sd_buf, 0xee, 512 );   // so a partly written block shows
+	int r = sd_read( lba, 1, sd_buf );
+	if( r ) { printf( "sd read %lu failed %d flags %08lx\n", (unsigned long)lba, r, (unsigned long)sd.last_flags ); return; }
+	uint32_t sum = 0;
+	for( int i = 0; i < 512; i++ ) sum += sd_buf[i];
+	for( int row = 0; row < 2; row++ )
+	{
+		printf( "%03x:", row * 16 );
+		for( int i = 0; i < 16; i++ ) printf( " %02x", sd_buf[row * 16 + i] );
+		printf( "\n" );
+	}
+	printf( "1f0:" );
+	for( int i = 0x1f0; i < 0x200; i++ ) printf( " %02x", sd_buf[i] );
+	printf( "\nsum %08lx\n", (unsigned long)sum );
+}
+
+// Read every chunk twice, into a buffer pre-filled with 0x00 then 0xFF: any byte the DMA did not write differs.
+static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
+{
+	static uint8_t first[SD_BUF_BLOCKS * 512];
+	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
+	uint32_t bad = 0, reads = 0, first_bad = 0xffffffff;
+	for( uint32_t done = 0; done < n; )
+	{
+		uint32_t k = ( n - done < chunk ) ? n - done : chunk;
+		memset( sd_buf, 0x00, k * 512 );
+		int r = sd_read( lba + done, k, sd_buf );
+		memcpy( first, sd_buf, k * 512 );
+		memset( sd_buf, 0xff, k * 512 );
+		if( !r ) r = sd_read( lba + done, k, sd_buf );
+		if( r ) { printf( "sd read %lu failed %d flags %08lx\n", (unsigned long)( lba + done ), r, (unsigned long)sd.last_flags ); return; }
+		for( uint32_t i = 0; i < k * 512; i++ )
+			if( first[i] != sd_buf[i] ) { if( first_bad == 0xffffffff ) first_bad = ( lba + done ) * 512 + i; bad++; }
+		reads += 2;
+		done += k;
+	}
+	printf( "sd check %lu blocks x2, chunk %lu: %lu bytes differ", (unsigned long)n, (unsigned long)chunk, (unsigned long)bad );
+	if( bad ) printf( ", first at byte %lu (block %lu + %lu)", (unsigned long)first_bad, (unsigned long)( first_bad / 512 ), (unsigned long)( first_bad % 512 ) );
+	printf( "\n" );
+}
+
+static void cmd_sdbench( uint32_t lba, uint32_t n, uint32_t chunk )
+{
+	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
+	uint32_t t0 = SysTick->CNT, done = 0;
+	while( done < n )
+	{
+		uint32_t k = ( n - done < chunk ) ? n - done : chunk;
+		int r = sd_read( lba + done, k, sd_buf );
+		if( r ) { printf( "sd read %lu+%lu failed %d flags %08lx\n", (unsigned long)( lba + done ), (unsigned long)k, r, (unsigned long)sd.last_flags ); return; }
+		done += k;
+	}
+	uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+	printf( "sd read %lu blocks (%lu KiB) in %lu us = %lu KiB/s, chunk %lu\n", (unsigned long)n, (unsigned long)( n / 2 ),
+	        (unsigned long)us, (unsigned long)( us ? (uint64_t)n * 512 * 1000000 / 1024 / us : 0 ), (unsigned long)chunk );
+}
+
 // ---------------------------------------------------------------- commands (fw/PROTOCOL.md)
 static void cmd_help( void )
 {
-	printf( "ping | ver | clk | led <0-7|hb> | mco <off|sys|hsi|hse|pll2> |\n"
-	        "lin | lout <hex> | lz | sync | mark <0|1|z> | sd | help\n" );
+	printf( "ping | ver | clk | rcc | led <0-7|hb> | mco <off|sys|hsi|hse|pll2> |\n"
+	        "lin | lout <hex> | lz | sync | mark <0|1|z> | sd | help |\n"
+	        "sdinit | sdcid | sdrd <lba> | sdcheck <lba> <n> [chunk] | sdbench <lba> <n> [chunk] | sdclk <hi|lo> <div> | sdcmd | sdctl   (hex)\n" );
 }
 
 static void handle_line( char *line )
@@ -202,6 +282,47 @@ static void handle_line( char *line )
 		}
 	}
 	else if( !strcmp( cmd, "sd" ) ) printf( "sd_cd %d\n", funDigitalRead( PIN_SD_CD ) );
+	else if( !strcmp( cmd, "rcc" ) )
+		printf( "ctlr %08lx cfgr0 %08lx pllcfgr %08lx cfgr2 %08lx pllcfgr2 %08lx\n", (unsigned long)RCC->CTLR,
+		        (unsigned long)RCC->CFGR0, (unsigned long)RCC->PLLCFGR, (unsigned long)RCC->CFGR2,
+		        (unsigned long)RCC->PLLCFGR2 );
+	else if( !strcmp( cmd, "sdinit" ) ) sd_print_init( sd_init() );
+	else if( !strcmp( cmd, "sdcid" ) )
+		printf( "cid %08lx %08lx %08lx %08lx\ncsd %08lx %08lx %08lx %08lx\n", (unsigned long)sd.cid[3],
+		        (unsigned long)sd.cid[2], (unsigned long)sd.cid[1], (unsigned long)sd.cid[0], (unsigned long)sd.csd[3],
+		        (unsigned long)sd.csd[2], (unsigned long)sd.csd[1], (unsigned long)sd.csd[0] );
+	else if( !strcmp( cmd, "sdrd" ) ) cmd_sdrd( arg ? parse_hex( arg ) : 0 );
+	else if( !strcmp( cmd, "sdbench" ) )
+	{
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		cmd_sdbench( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 0x800, a3 ? parse_hex( a3 ) : SD_BUF_BLOCKS );
+	}
+	else if( !strcmp( cmd, "sdcmd" ) )
+	{
+		// sdcmd <idx> <arg> <flags>: flags = CMD_SET high bits, e.g. 0e00 = R1 with CRC+index check, 0200 = R3, 0100 = R2
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		if( !arg ) { printf( "err arg\n" ); return; }
+		uint32_t e = sd_cmd( parse_hex( arg ) & 0x3f, a2 ? parse_hex( a2 ) : 0, a3 ? parse_hex( a3 ) : 0x0e00 );
+		printf( "e %04lx r3 %08lx r2 %08lx r1 %08lx r0 %08lx st %08lx\n", (unsigned long)e, (unsigned long)SDMMC->RESPONSE3,
+		        (unsigned long)SDMMC->RESPONSE2, (unsigned long)SDMMC->RESPONSE1, (unsigned long)SDMMC->RESPONSE0,
+		        (unsigned long)SDMMC->STATUS );
+	}
+	else if( !strcmp( cmd, "sdctl" ) )
+	{
+		if( arg ) SDMMC->CONTROL = parse_hex( arg );
+		printf( "control %04x clkdiv %04x timeout %02x\n", SDMMC->CONTROL, SDMMC->CLK_DIV, SDMMC->TIMEOUT );
+	}
+	else if( !strcmp( cmd, "sdcheck" ) )
+	{
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		cmd_sdcheck( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 0x100, a3 ? parse_hex( a3 ) : 1 );
+	}
+	else if( !strcmp( cmd, "sdclk" ) )
+	{
+		char *a2 = next_word( &line );
+		if( !arg || !a2 ) { printf( "clkdiv %04x\n", sd_clkdiv() ); }
+		else { sd_set_clock( arg[0] == 'h', parse_hex( a2 ) ); printf( "clkdiv %04x\n", sd_clkdiv() ); }
+	}
 	else if( !strcmp( cmd, "help" ) ) cmd_help();
 	else { printf( "err unknown %s\n", cmd ); return; }
 	printf( "ok\n" );

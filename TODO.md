@@ -32,7 +32,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | CH32 HSE | **12.000 MHz, design says 25 MHz**, see item 1. Firmware built for 12 MHz (D72) |
 | `selftest` (fw v0.1 + D72) | **11/11 PASS**: VSYS, rail off/on, CH32 UART ping, MCO = HSE, LOGIC0..7 both ways, HSYNC/VSYNC, MARK, Si5351, SDI probe |
 | RP USB soft reboot | OK on a direct PC port; hung twice behind a hub chain (item 6) |
-| J1 (USB3), J2 (USB2 app), SD, ADC10065, Si5351 outputs | not tested |
+| microSD (SDMMC, D75) | **works, read-only**: SDHC 29.8 GB card, 4-bit at 24 MHz, MBR + FAT read, 0 bytes differ on double reads (first + last blocks), 7.4 MB/s; 48 MHz clean at 11 MB/s (out of spec without CMD6). SD_CD = 0 with the card in. No hardware change needed so far |
+| J1 (USB3), J2 (USB2 app), ADC10065, Si5351 outputs | not tested |
 
 ## Must fix
 

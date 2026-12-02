@@ -21,7 +21,15 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `lz` | — | LOGIC0..7 back to inputs (default after reset) |
 | `sync` | `hsync <0\|1> vsync <0\|1>` | read PA4/PA5 (driven by the RP) |
 | `mark <0\|1\|z>` | — | drive PB14 low/high or release it |
-| `sd` | `sd_cd <0\|1>` | microSD card-detect PD0 (pull-up on) |
+| `sd` | `sd_cd <0\|1>` | microSD card-detect PD0 (pull-up on); **0 with a card in** on board #1 |
+| `rcc` | `ctlr … cfgr0 … pllcfgr … cfgr2 … pllcfgr2 …` | RCC dump (SYSPLL source/multiplier for SDCLK) |
+| `sdinit` | 2 lines: CID (mid, oid, pnm, rev, psn, date), then type/rca/ocr/width/sectors/clkdiv; or `sd init failed step <n> flags <hex> resp <hex>` | SD init (D75): CMD0, 8, ACMD41, 2, 3, 9, 7, ACMD6 (4-bit), 16; data clock SYSPLL/8 |
+| `sdcid` | raw CID and CSD words | |
+| `sdrd <lba>` | bytes 000–01f and 1f0–1ff + byte sum | read one block (hex lba); buffer pre-filled with 0xEE |
+| `sdcheck <lba> <n> [chunk]` | `sd check … <k> bytes differ` | read each chunk twice (0x00 / 0xFF prefill) and compare |
+| `sdbench <lba> <n> [chunk]` | `sd read … KiB/s` | read throughput, chunk ≤ 16 blocks |
+| `sdclk [hi\|lo <div>]` | `clkdiv <hex>` | SDMMC CLK_DIV: hi = SYSPLL/div, lo = SYSPLL/div/64 |
+| `sdcmd <idx> <arg> [flags]` / `sdctl [hex]` | responses + STATUS / CONTROL | raw debug access. **Can write to the card**: no data commands without a reason |
 | `help` | command list | |
 
 Rule (D29): every CH32 pin facing the RP is an input after reset; the CH32 only drives a shared line

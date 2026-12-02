@@ -12,6 +12,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `sniff.py` | CH32 app UART only answers at 57600 when built for 115200 → clock is 48/100 of the assumed one |
 | `chq.py` | MCO survey: HSI 25.10 MHz, **HSE 12.000 MHz**, PLL/2 ≈ 42 MHz → 12 MHz crystal on Y2 (D72) |
 | `t1.py` … `t5.py` | SDI over SWIO: only the first session after a CH32 power cycle is reliable; not explained by the mux release alone (`/TODO.md` item 2) |
+| `chsd.py` | sends CH32 commands over CDC1 and waits for `ok`/`err` (SD bring-up: `sdinit`, `sdrd`, `sdcheck`, `sdbench`, D75) |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

@@ -226,6 +226,14 @@ Decided 2026-11-12:
 - `fw/ch32` (ch32fun, V3F only): HSE `RP417_HSE_HZ` (12 MHz rev A as assembled, D72) → SYSCLK = HSE/4 × 16 (48 MHz; 100 MHz with 25 MHz), USART1 PA9/PA10 115200 command protocol (`fw/PROTOCOL.md`),
   green heartbeat on D7, MCO = HSE on PB0, LOGIC0..7 / HSYNC / VSYNC / MARK / SD_CD access. All RP-facing pins are inputs
   after reset (D29). ch32fun's UART printf is not used: on H41x it also drives PA12 (= J2_DP) as USART6 TX.
+- **microSD (D75, board #1 2026-12-02):** `fw/ch32/sd.c` drives the SDMMC block (CH569 EMMC-compatible registers, RM V1.8
+  ch. 33) on PC8..PC11 = D0..D3, PC12 = CLK, PD2 = CMD. SDMMC is these pins' default function: the DS V1.9 pin table gives
+  it no AF number. Note 5: unused data lines cannot be outputs in 1/4-wire mode. The SWPMI transceiver must be bypassed
+  (`SWPMI->OR` bit 0, as in WCH's SDMMC_SD example). SDCLK = SYSPLL_SEL/DIV (high-speed mode) or /DIV/64 (low-speed mode);
+  rev A SYSPLL = 192 MHz (PLLCFGR 0x80000030: HSE × 16). Measured: SDHC 29.8 GB card, 4-bit, 24 MHz, 7.4 MB/s read
+  (16-block CMD18), 1.5 MB/s single-block; 48 MHz read clean at 11 MB/s, but it is out of spec without CMD6. Read-only so far.
+  **SD_CD (PD0) reads 0 with a card inserted** (47 k pull-up; the TF-01A switch presumably closes to GND on insertion).
+  The card-out reading is to verify: there is no socket datasheet in `datasheets/`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,
   Si5351 driver (CLK0/1 PLLA, CLK2 PLLB), PIO edge counter (GPIO base 16), `selftest`.
