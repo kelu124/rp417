@@ -1,0 +1,34 @@
+## E9 run 1 (HCLK 48 MHz, 5 s per direction, 4 KB OUT writes)
+rp417-ch32 0.1 Dec  2 2026 17:17:29 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+usbfs off -> device gone after 0.24 s
+usbfs on: 0
+enumerated in 1.10 s: /dev/ttyACM2 1-5.4.1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  2686976 bytes in 5.12 s = 525 kB/s (4.20 Mbit/s), word gaps 0
+OUT 1830912 bytes in 5.01 s = 366 kB/s (2.93 Mbit/s); CH32 counted 1830912 bytes in 28608 packets, continuity errors 0
+final: {'addr': '49', 'mis': '20', 'setups': '5', 'stream': '0', 'in_pkts': '0', 'out_pkts': '28608', 'out_bytes': '1830912', 'out_errs': '0'}
+
+## HCLK 96 MHz (bin/rp417_ch32_pllx32.bin) then 48 MHz again
+reset
+### x32
+rp417-ch32 0.1 Dec  2 2026 17:19:25 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+usbfs off -> device gone after 0.26 s
+enumerated in 1.05 s: /dev/ttyACM2 1-5.4.1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  2686976 bytes in 5.07 s = 530 kB/s (4.24 Mbit/s), word gaps 0
+OUT 1835008 bytes in 5.01 s = 366 kB/s (2.93 Mbit/s); CH32 counted 1835008 bytes in 28672 packets, continuity errors 0
+final: {'addr': '50', 'mis': '20', 'setups': '3', 'stream': '0', 'in_pkts': '0', 'out_pkts': '28672', 'out_bytes': '1835008', 'out_errs': '0'}
+reset
+### x16
+rp417-ch32 0.1 Dec  2 2026 17:17:29 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+usbfs off -> device gone after 0.27 s
+enumerated in 0.98 s: /dev/ttyACM2 1-5.4.1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  2686976 bytes in 5.10 s = 527 kB/s (4.22 Mbit/s), word gaps 0
+OUT 1826816 bytes in 5.00 s = 365 kB/s (2.92 Mbit/s); CH32 counted 1826816 bytes in 28544 packets, continuity errors 0
+final: {'addr': '51', 'mis': '20', 'setups': '3', 'stream': '0', 'in_pkts': '0', 'out_pkts': '28544', 'out_bytes': '1826816', 'out_errs': '0'}
+
+## OUT vs host write size (48 MHz, 3 s)
+OUT (64-byte writes) 1172608 bytes in 3.00 s = 391 kB/s (3.13 Mbit/s); CH32 counted 1172608 bytes in 18322 packets, continuity errors 0
+OUT (512-byte writes) 880640 bytes in 3.00 s = 293 kB/s (2.35 Mbit/s); CH32 counted 880640 bytes in 13760 packets, continuity errors 0
+OUT (65536-byte writes) 1179648 bytes in 3.14 s = 375 kB/s (3.00 Mbit/s); CH32 counted 1179648 bytes in 18432 packets, continuity errors 0
