@@ -13,7 +13,12 @@
 #include "hardware/i2c.h"
 
 #define SI_ADDR      0x60
-#define SI_XTAL_HZ   25000000u
+// Y1 crystal. Rev A boards were assembled with the 12 MHz C50430 (bom_batch1.xls; measured: 1 MHz asked -> 480 kHz
+// with 25 MHz assumed). Build with -DRP417_SI_XTAL_HZ=25000000 once Y1 is swapped to C70582 (/TODO.md URGENT).
+#ifndef RP417_SI_XTAL_HZ
+#define RP417_SI_XTAL_HZ 12000000u
+#endif
+#define SI_XTAL_HZ   ((uint32_t)(RP417_SI_XTAL_HZ))
 #define VCO_MIN      600000000ull
 #define VCO_MAX      900000000ull
 #define FRAC_MAX     1048575u

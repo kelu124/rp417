@@ -27,3 +27,7 @@
 - 2026-12-02 — Rev B list moved to `/TODO.md` with the bring-up findings; console helper by USB identity in `fw/tools/rp417con.py`
 - 2026-12-02 — Bring-up scripts kept in `fw/tools/bringup/`; lessons in `.claude/LESSONS.md`; BOM fix deferred to design files (D74); urgent crystal swap queued in `/TODO.md`
 - 2026-12-02 — microSD bring-up on board #1, read-only (D75): `fw/ch32/sd.c`, SDHC 29.8 GB card identified, 4-bit 24 MHz, 7.4 MB/s read, double-read check clean
+- 2026-12-02 — Batch 1 BOM (`hw/production/bom_batch1.xls`) checked: identical to `bom.csv` (207 refs); C50430 (12 MHz) on Y1/Y2/Y3 confirmed
+- 2026-12-02 — SD write path + non-destructive write test (D77), 8.1 MB/s
+- 2026-12-02 — Feature tests on board #1 (`fw/tools/bringup/features.py`): Si5351 → capture path 1–100 MHz, counter → DVP pins bit-exact, CH32 ADC; Si5351 driver at 12 MHz (D76)
+- 2026-12-02 — Board photo in README and site; `projects/` list refreshed (8 new repos, 3 cloned)

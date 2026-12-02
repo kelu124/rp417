@@ -30,6 +30,11 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `sdbench <lba> <n> [chunk]` | `sd read … KiB/s` | read throughput, chunk ≤ 16 blocks |
 | `sdclk [hi\|lo <div>]` | `clkdiv <hex>` | SDMMC CLK_DIV: hi = SYSPLL/div, lo = SYSPLL/div/64 |
 | `sdcmd <idx> <arg> [flags]` / `sdctl [hex]` | responses + STATUS / CONTROL | raw debug access. **Can write to the card**: no data commands without a reason |
+| `sdwtest <lba> <n> [chunk]` | `sd wtest … words wrong, … chunks not restored; … KiB/s` | **writes the card**: save, pattern, verify, restore, verify (D77) |
+| `cap` | `cap <hex>` | read D0..D9 (bits 0–9) + PCLK (bit 10) on the DVP pins as GPIO |
+| `capstat [n]` | `cap ever1 … ever0 … toggling …` | sample the bus n times (default 0x2000) |
+| `fcnt [ms]` | `fcnt <edges> edges in <ms> ms = <Hz> Hz` | count CAP_PCLK on PF2 (TIM8_ETR, /8), default 100 ms (RP bridge waits 1 s) |
+| `adc [ch] [n]` | `adc ch … avg … min … max … = … mV` | ADC1, 12-bit, average of n (default ch 10 = PC0 CH_AIN0) |
 | `help` | command list | |
 
 Rule (D29): every CH32 pin facing the RP is an input after reset; the CH32 only drives a shared line

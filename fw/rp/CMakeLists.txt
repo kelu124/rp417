@@ -54,3 +54,8 @@ target_link_libraries(rp417_rp
 pico_enable_stdio_usb(rp417_rp 0)
 pico_enable_stdio_uart(rp417_rp 0)
 pico_add_extra_outputs(rp417_rp)
+
+# Si5351 crystal (Y1): 12 MHz on rev A as assembled; -DRP417_SI_XTAL_HZ=25000000 after the swap
+if(DEFINED RP417_SI_XTAL_HZ)
+  target_compile_definitions(rp417_rp PRIVATE RP417_SI_XTAL_HZ=${RP417_SI_XTAL_HZ})
+endif()

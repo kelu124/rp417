@@ -11,7 +11,11 @@ ADC and HSADC**, and **microSD** (SDIO). Both chips have their own USB port to t
 with no host on the RP2354B's USB.
 
 **Status: v1.0 (rev A)** — schematic complete, PCB fully routed by hand (6 layers, 63.5 × 88.9 mm, 0 unconnected),
-JLCPCB production files generated with an LCSC number on every BOM line. Not fabricated yet; no firmware yet.
+Rev A (v1.0) is built (JLC batch 1); board #1 was brought up on 2026-12-02: firmware flashed on both chips, selftest
+11/11, microSD read/write, Si5351 and capture path checked. All three crystals were assembled as 12 MHz parts (see
+[production](production.md)).
+
+![rp417 v1.0 board #1](images/rp417_v1.0.jpg)
 [Source on GitHub](https://github.com/kelu124/rp417).
 
 | Top | Bottom |

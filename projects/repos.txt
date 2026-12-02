@@ -40,3 +40,6 @@ tools ch32-rs/wlink
 tools cnlohr/ch32fun
 tools Apache02/pico-rvd
 tools mean00/swindle
+firmware TTTao163/ch32h417-tinyml-symbol-recognition
+firmware P1nkDog/U3LogicAnalyzer-WEU6
+firmware lishuo4096/Open_SHARC_Debugger

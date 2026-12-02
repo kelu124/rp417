@@ -7,7 +7,7 @@ grep schematics, pinouts and firmware while designing our board.
 - `clone.sh` — shallow-clones / updates everything into `projects/<category>/<repo>/`
 - The clones themselves are **gitignored**; run `projects/clone.sh` after a fresh checkout.
 
-Survey date: 2026-11-12 (GitHub search "ch32h417 / ch32h416 / ch32h415" + known repos).
+Survey date: 2026-11-12 (GitHub search "ch32h417 / ch32h416 / ch32h415" + known repos), refreshed 2026-12-02.
 ★ = most relevant to rp417.
 
 ## Hardware (schematics / PCB)
@@ -69,6 +69,25 @@ Survey date: 2026-11-12 (GitHub search "ch32h417 / ch32h416 / ch32h415" + known 
 | [cnlohr/ch32fun](https://github.com/cnlohr/ch32fun) | Minimal open stack + minichlink | **Supports CH32H41x** (`ch32h41xhw.h`, minichlink `chips.c`) — best reference for an RP2350 SDI programmer |
 | ★ [Apache02/pico-rvd](https://github.com/Apache02/pico-rvd) | RP2040 as CH32V003 flasher/debugger (PIO SWIO) | Starting point for RP2350 → CH32 SDI |
 | [mean00/swindle](https://github.com/mean00/swindle) | BMP fork with CH32V RVSWD | 2-wire SDI reference |
+
+## Added 2026-12-02 (GitHub search "ch32h417" / "ch32h416"; the other queries hit the anonymous API rate limit)
+
+| Repo | What | Why it matters to us |
+|------|------|----------------------|
+| ★ [TTTao163/ch32h417-tinyml-symbol-recognition](https://github.com/TTTao163/ch32h417-tinyml-symbol-recognition) | RT-Thread + LVGL + TFLM, **OV5640 camera on DVP** | Working DVP capture setup (registers, DMA) before our ADC10065/counter DVP work |
+| ★ [P1nkDog/U3LogicAnalyzer-WEU6](https://github.com/P1nkDog/U3LogicAnalyzer-WEU6) | Q2H2 v2.0 LA firmware ported to WEU6, "concurrency stability hardening" | USB3 streaming firmware with fixes for races: read before our USB3 throughput tests |
+| [lishuo4096/Open_SHARC_Debugger](https://github.com/lishuo4096/Open_SHARC_Debugger) | ADI ICE-2000-compatible JTAG debugger, 25 MHz hardware SPI pipeline | Fast SPI + USB pipeline on the H417 |
+| [608/CH32H417-Latency-Tester](https://github.com/608/CH32H417-Latency-Tester) | Latency tester (no description) | To look at: USB latency measurement? |
+| [sunduoze/CH32H417_Logic_Analyzer_SW](https://github.com/sunduoze/CH32H417_Logic_Analyzer_SW) | LA host software (Python) | Host side |
+| [Kaiiii0-0/U3LogicAnalyzer-macOS](https://github.com/Kaiiii0-0/U3LogicAnalyzer-macOS) | sigrok/PulseView-based LA host, macOS port | Host side |
+| [dovandung/tangnao_ch32h417_trace](https://github.com/dovandung/tangnao_ch32h417_trace) | No description | — |
+| [kelu124/rp417](https://github.com/kelu124/rp417) | this project | — |
+
+## Other WCH chips with the same peripherals (used as references)
+
+| Repo | Chip | What we took from it |
+|------|------|----------------------|
+| [kelu124/rp569](https://github.com/kelu124/rp569) | CH569 | SD driver (`firmware/ch569/src/SD.c`): the H417 SDMMC block is the CH569 EMMC controller. Its command flow, CMD17-for-one-block and write TRAN_MODE quirks are reused in `fw/ch32/sd.c` (D75) |
 
 ## Listed but not cloned (applications, little design relevance)
 

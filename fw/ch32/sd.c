@@ -190,3 +190,42 @@ int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 	if( e ) { sd.last_flags = e; return -4; }
 	return 0;
 }
+
+static int sd_wait_ready( uint32_t ms )   // card releases DAT0 when it has finished programming
+{
+	uint32_t t0 = now_us();
+	while( !( SDMMC->STATUS & SDMMC_DAT0STA ) )
+		if( now_us() - t0 > ms * 1000 ) return -1;
+	return 0;
+}
+
+// Write n blocks: CMD24 (n = 1) or CMD25 + CMD12, then wait for the card to leave busy. rp569 SDCardWriteMulSec:
+// TRAN_MODE bit 6 for a single block only (with it, a multi-block DMA stops after block 1), RESPONSE3 written at
+// every block gap.
+int sd_write( uint32_t lba, uint32_t n, const uint8_t *buf )
+{
+	if( !sd.ok || !n || lba + n > sd.sectors ) return -1;
+	if( sd_wait_ready( 500 ) ) return -2;
+	uint32_t addr = sd.hc ? lba : lba * 512;
+	SDMMC->INT_FG = 0xffff;
+	uint32_t e = sd_cmd( n == 1 ? 24 : 25, addr, CHK | RESP_48 );
+	if( e ) { sd.last_flags = e; return -3; }
+	SDMMC->TRAN_MODE = ( n == 1 ) ? ( SDMMC_DMA_DIR | ( 1 << 6 ) ) : SDMMC_DMA_DIR;
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+	uint32_t t0 = now_us(), lim = ( 250 + 50 * n ) * 1000;
+	int r = 0;
+	while( 1 )
+	{
+		uint16_t f = SDMMC->INT_FG;
+		if( f & SDMMC_IF_BKGAP ) { SDMMC->RESPONSE3 = 0; SDMMC->INT_FG = SDMMC_IF_BKGAP; continue; }
+		if( f & SDMMC_IF_TRANDONE ) { SDMMC->INT_FG = SDMMC_IF_TRANDONE | SDMMC_IF_CMDDONE; break; }
+		if( f & F_DERR ) { sd.last_flags = f; r = -4; break; }
+		if( now_us() - t0 > lim ) { sd.last_flags = 0x8000 | f; r = -5; break; }
+	}
+	if( n > 1 || r ) sd_cmd( 12, 0, CHK | RESP_R1b );
+	SDMMC->TRAN_MODE = 0;
+	SDMMC->INT_FG = 0xffff;
+	if( sd_wait_ready( 1000 ) && !r ) r = -6;
+	return r;
+}

@@ -29,6 +29,7 @@ static void cmd_help(void)
 	       "  rst [ms] | rst hold|release CH32 NRST\n"
 	       "  usbsel usb|swd              PB8/PB9 -> J1 or RP programmer\n"
 	       "  capsel adc|rp               DVP bus source\n"
+	       "  cnt <hex>|z                 drive D0..D9 + PCLK (bit 10) on the counter bus / release\n"
 	       "  si <0|1|2> <hz|off>         Si5351 output; si phase <0|1> <n>; si reg <n>\n"
 	       "  freq [gpio] [gate_ms]       count edges (default MCO GPIO34, 100 ms)\n"
 	       "  ch <line>                   send a command to the CH32 (fw/PROTOCOL.md)\n"
@@ -226,6 +227,18 @@ static void run(char *s)
 	} else if (!strcmp(cmd, "capsel") && a1) {
 		cap_sel_rp(!strcmp(a1, "rp"));
 		printf("ok\n");
+	} else if (!strcmp(cmd, "cnt") && a1) {
+		// Static pattern on the counter bus (GPIO20..29 = D0..D9, GPIO30 = PCLK) for capture-path wiring tests.
+		// Only with the CH32 domain on (D29); 'cnt z' or a CH32 power-off releases the lines.
+		const uint32_t mask = 0x7ffu << PIN_CNT_BASE;
+		if (!strcmp(a1, "z")) { gpio_set_dir_in_masked(mask); printf("ok\n"); }
+		else if (!ch_power_is_on()) printf("err ch32 off\n");
+		else {
+			uint32_t v = strtoul(a1, NULL, 16) & 0x7ff;
+			gpio_put_masked(mask, v << PIN_CNT_BASE);
+			gpio_set_dir_out_masked(mask);
+			printf("ok\n");
+		}
 	} else if (!strcmp(cmd, "si") && a1) {
 		if (!strcmp(a1, "phase") && a2) {
 			char *a3 = strtok(NULL, " \t");

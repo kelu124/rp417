@@ -17,10 +17,11 @@ typedef struct {
 
 extern sd_card_t sd;
 extern uint8_t sd_buf[];            // DMA buffer, SD_BUF_BLOCKS x 512 bytes, 16-byte aligned
-#define SD_BUF_BLOCKS 16
+#define SD_BUF_BLOCKS 64
 
 int  sd_init( void );                                  // 0 = ok, else -step
 int  sd_read( uint32_t lba, uint32_t n, uint8_t *buf ); // n <= SD_BUF_BLOCKS when buf = sd_buf; 0 = ok
 void sd_set_clock( int high, int div );                // CLK_DIV: high (SYSPLL/div) or low (SYSPLL/div/64)
 uint16_t sd_clkdiv( void );
+int  sd_write( uint32_t lba, uint32_t n, const uint8_t *buf ); // 0 = ok; waits until the card is ready again
 uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags );   // raw command; 0 = ok, else INT_FG error bits

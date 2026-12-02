@@ -10,8 +10,9 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 - [ ] **Replace the crystals on the existing boards (#1 and #2)** — added 2026-12-02 at the user's request.
   - **Y2 (CH32 HSE): fit C9006**, 25 MHz 12 pF (X322525MOB4SI), in place of the 12 MHz C50430. USBHS/USB3 tests need it
     (USB PLL references 20–32 MHz, RM V1.8 RCC_PLLCFGR2).
-  - **Y1 (Si5351): fit C70582**, 25 MHz 10 pF (X322525MMB4SI), once the marking or a scope confirms it is 12 MHz too.
-    Si5351A is specified for 25/27 MHz crystals only.
+  - **Y1 (Si5351): fit C70582**, 25 MHz 10 pF (X322525MMB4SI). **Confirmed 12 MHz** (2026-12-02): the batch 1 BOM
+    (`hw/production/bom_batch1.xls`) has C50430 on Y1/Y2/Y3, and CLK1 asked 1 MHz gave 480 kHz with the 25 MHz constant.
+    Si5351A is specified for 25/27 MHz crystals only. After the swap: `cmake -DRP417_SI_XTAL_HZ=25000000` (D76).
   - **Y3 (RP2354B) stays 12 MHz** (C50430 is correct there).
   - Same footprint `CRYSTAL-SMD_4P-L3.2-W2.5-BL` (3.2 × 2.5 mm, 4 pads): hot air or hotplate. Order the parts first.
   - Afterwards: `cd fw/ch32 && make build RP417_HSE_HZ=25000000 && ../tools/wchuart.py flash rp417_ch32.bin`, then
@@ -33,14 +34,20 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | `selftest` (fw v0.1 + D72) | **11/11 PASS**: VSYS, rail off/on, CH32 UART ping, MCO = HSE, LOGIC0..7 both ways, HSYNC/VSYNC, MARK, Si5351, SDI probe |
 | RP USB soft reboot | OK on a direct PC port; hung twice behind a hub chain (item 6) |
 | microSD (SDMMC, D75) | **works, read-only**: SDHC 29.8 GB card, 4-bit at 24 MHz, MBR + FAT read, 0 bytes differ on double reads (first + last blocks), 7.4 MB/s; 48 MHz clean at 11 MB/s (out of spec without CMD6). SD_CD = 0 with the card in. No hardware change needed so far |
-| J1 (USB3), J2 (USB2 app), ADC10065, Si5351 outputs | not tested |
+| SD writes (D77) | **works**: save/pattern/verify/restore in the MBR–partition gap, 0 errors, 8.1 MB/s with 64-block writes |
+| Si5351 CLK1 → capture switch → CH32 PCLK/TIM8_ETR | **works 1–100 MHz** (+28…+80 ppm); Y1 confirmed 12 MHz (asked 1 MHz → 480 kHz with the 25 MHz constant); driver now assumes 12 MHz (D76) |
+| RP counter → capture switch B2 → CH32 DVP pins | **works**: 26 walking-1/0 patterns bit-exact on D0–D9 + PCLK |
+| CH32 ADC1 | PC0 (CH_AIN0 bias) = 1.652 V ≈ 3.3/2 (PASS); PC1/PC3 float (J6 DNP) |
+| J1 (USB3), J2 (USB2 app), DVP peripheral capture, HSADC | not tested; ADC10065 (U10) not fitted on board #1 |
 
 ## Must fix
 
 1. [ ] **Crystals Y1/Y2 assembled as 12 MHz: fix it in the design files** (found on board #1, 2026-12-02).
    - **User decision 2026-12-02 (D74):** `hw/production/bom.csv` is **not** patched today; it stays the record of what JLC
      built. The fix goes into the design files (`hw/gen/build.py` → schematic/PCB fields → BOM export) for rev B.
-   - `hw/production/bom.csv` (and the JLC order made from it) has **C50430 = 12 MHz** on Y1, Y2 *and* Y3. The design
+   - `hw/production/bom.csv` (and the JLC order made from it) has **C50430 = 12 MHz** on Y1, Y2 *and* Y3. JLC's batch 1
+     BOM (`hw/production/bom_batch1.xls`, identical part numbers for all 207 references) merged the three into one line
+     whose comment says "25MHz10pF" (Y1's value): a merged line shows only one of the values, so read part numbers, not comments. The design
      fields are right in the schematic and the PCB (Y1 C70582 25 MHz for the Si5351, Y2 C9006 25 MHz for the CH32 HSE,
      Y3 C50430 12 MHz for the RP), so the BOM export lost them. All three share the footprint
      `CRYSTAL-SMD_4P-L3.2-W2.5-BL`, so the export probably grouped them by footprint.
@@ -106,7 +113,7 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
       and CH32 UID; do the crystal swap (URGENT section) and try a SWIO 1 kΩ bodge to settle item 2.
 
 - [ ] SWIO/RVSWD bit timings vs the H417, once item 2 is worked around (external 1 kΩ bodge on board #2?).
-- [ ] Y1 frequency (Si5351 crystal): marking or scope on CLK0 (item 1).
+- [x] Y1 frequency (Si5351 crystal): 12 MHz, from the batch BOM and a measurement on CLK1 (2026-12-02, D76).
 - [ ] LC filter (L3/L4 470 nH) corner and Si5351 amplitude into the ADC10065.
 - [ ] CH32 temperature at full USB3 load (D25 estimate +20–25 °C).
 - [ ] Thermal reliefs (23 starved), EP via-grid stencil, QR silkscreen over vias/J3 pads: check on the assembled

@@ -187,9 +187,13 @@ static void cmd_sdrd( uint32_t lba )
 		for( int i = 0; i < 16; i++ ) printf( " %02x", sd_buf[row * 16 + i] );
 		printf( "\n" );
 	}
-	printf( "1f0:" );
-	for( int i = 0x1f0; i < 0x200; i++ ) printf( " %02x", sd_buf[i] );
-	printf( "\nsum %08lx\n", (unsigned long)sum );
+	for( int row = 0x1b; row < 0x20; row++ )   // includes the MBR partition table (0x1be..0x1fd) and 55 aa
+	{
+		printf( "%03x:", row * 16 );
+		for( int i = 0; i < 16; i++ ) printf( " %02x", sd_buf[row * 16 + i] );
+		printf( "\n" );
+	}
+	printf( "sum %08lx\n", (unsigned long)sum );
 }
 
 // Read every chunk twice, into a buffer pre-filled with 0x00 then 0xFF: any byte the DMA did not write differs.
@@ -217,6 +221,40 @@ static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
 	printf( "\n" );
 }
 
+// Non-destructive write test: per chunk, save the original blocks, write a pattern (lba/offset-dependent, never the
+// same twice), read it back and compare, write the original back and compare again. Times the pattern writes only.
+static uint8_t sd_save[SD_BUF_BLOCKS * 512];
+static void cmd_sdwtest( uint32_t lba, uint32_t n, uint32_t chunk )
+{
+	static uint32_t seed = 0x1234567;
+	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
+	uint32_t bad = 0, restored_bad = 0, wus = 0;
+	for( uint32_t done = 0; done < n; )
+	{
+		uint32_t k = ( n - done < chunk ) ? n - done : chunk, b = lba + done;
+		int r = sd_read( b, k, sd_save );
+		if( r ) { printf( "save %lu failed %d\n", (unsigned long)b, r ); return; }
+		seed = seed * 1103515245u + 12345u;
+		for( uint32_t i = 0; i < k * 512; i += 4 ) { uint32_t v = ( b * 512 + i ) ^ seed; memcpy( sd_buf + i, &v, 4 ); }
+		uint32_t t0 = SysTick->CNT;
+		r = sd_write( b, k, sd_buf );
+		wus += ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+		if( r ) { printf( "write %lu+%lu failed %d flags %08lx (original saved, not restored)\n", (unsigned long)b, (unsigned long)k, r, (unsigned long)sd.last_flags ); return; }
+		memset( sd_buf, 0x5a, k * 512 );
+		if( ( r = sd_read( b, k, sd_buf ) ) ) { printf( "readback %lu failed %d\n", (unsigned long)b, r ); return; }
+		for( uint32_t i = 0; i < k * 512; i += 4 )
+		{ uint32_t v = ( b * 512 + i ) ^ seed, w; memcpy( &w, sd_buf + i, 4 ); if( v != w ) bad++; }
+		if( ( r = sd_write( b, k, sd_save ) ) ) { printf( "RESTORE %lu+%lu failed %d\n", (unsigned long)b, (unsigned long)k, r ); return; }
+		memset( sd_buf, 0xa5, k * 512 );
+		if( ( r = sd_read( b, k, sd_buf ) ) ) { printf( "restore readback %lu failed %d\n", (unsigned long)b, r ); return; }
+		if( memcmp( sd_buf, sd_save, k * 512 ) ) restored_bad++;
+		done += k;
+	}
+	printf( "sd wtest %lu blocks, chunk %lu: %lu words wrong, %lu chunks not restored; pattern writes %lu us = %lu KiB/s\n",
+	        (unsigned long)n, (unsigned long)chunk, (unsigned long)bad, (unsigned long)restored_bad, (unsigned long)wus,
+	        (unsigned long)( wus ? (uint64_t)n * 512 * 1000000 / 1024 / wus : 0 ) );
+}
+
 static void cmd_sdbench( uint32_t lba, uint32_t n, uint32_t chunk )
 {
 	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
@@ -233,12 +271,76 @@ static void cmd_sdbench( uint32_t lba, uint32_t n, uint32_t chunk )
 	        (unsigned long)us, (unsigned long)( us ? (uint64_t)n * 512 * 1000000 / 1024 / us : 0 ), (unsigned long)chunk );
 }
 
+// ---------------------------------------------------------------- feature tests (board #1, 2026-12-02)
+// Capture bus as wired (docs/pinmap.md, SPEC §5 D55): D0..D9 then PCLK (PB12; PF2 = same net, TIM8_ETR).
+static const uint8_t cap_pins[11] = { PE0, PE1, PB13, PE3, PE4, PF14, PE5, PE6, PF4, PF3, PB12 };
+
+static uint16_t cap_read( void )
+{
+	uint16_t v = 0;
+	for( int i = 0; i < 11; i++ ) v |= funDigitalRead( cap_pins[i] ) << i;
+	return v;
+}
+
+// Count CAP_PCLK edges on PF2 = TIM8_ETR (AF3, DS V1.9) for ms: external clock mode 2, ETR prescaler /8 so the
+// input may exceed the timer clock; 16-bit counter extended by polling the update flag.
+static uint32_t fcnt( uint32_t ms )
+{
+	RCC->HB2PCENR |= RCC_HB2Periph_TIM8;
+	funPinAF( PF2, 3 );
+	funPinMode( PF2, GPIO_CNF_IN_FLOATING, GPIO_Speed_10MHz );
+	TIM8->CTLR1 = 0;
+	TIM8->SMCFGR = TIM_ECE | TIM_ETPS_0 | TIM_ETPS_1;   // ECE, ETPS = /8, no filter, rising edge
+	TIM8->PSC = 0;
+	TIM8->ATRLR = 0xffff;
+	TIM8->SWEVGR = 1;   // load PSC
+	TIM8->INTFR = 0;
+	TIM8->CNT = 0;
+	uint32_t wraps = 0, t0 = SysTick->CNT, n = ms * DELAY_MS_TIME;
+	TIM8->CTLR1 = TIM_CEN;
+	while( SysTick->CNT - t0 < n )
+		if( TIM8->INTFR & TIM_UIF ) { TIM8->INTFR = ~TIM_UIF; wraps++; }
+	TIM8->CTLR1 = 0;
+	uint32_t c = TIM8->CNT;
+	if( TIM8->INTFR & TIM_UIF ) { wraps++; }
+	return ( ( wraps << 16 ) + c ) * 8;
+}
+
+// ADC1, software trigger, one channel (WCH EVT ADC/Internal_Temperature sequence, registers only).
+static void adc_init( void )
+{
+	RCC->HB2PCENR |= RCC_HB2Periph_ADC1;
+	RCC->CFGR0 = ( RCC->CFGR0 & ~( RCC_ADCSRC | RCC_ADCPRE ) ) | ( 3u << 14 );   // HCLK source, /8 -> 6 MHz at 48 MHz
+	RCC->HB2PRSTR |= RCC_HB2Periph_ADC1;
+	RCC->HB2PRSTR &= ~RCC_HB2Periph_ADC1;
+	ADC1->CTLR2 = 0x000e0000;   // EXTSEL = SWSTART, right aligned, single
+	ADC1->RSQR1 = 0;            // 1 conversion
+	ADC1->CTLR2 |= 1;           // ADON
+	Delay_Us( 50 );
+	ADC1->CTLR2 |= 8; while( ADC1->CTLR2 & 8 ) ;   // reset calibration
+	ADC1->SAMPTR1 |= 7u << 27;
+	ADC1->CTLR2 |= 4; while( ADC1->CTLR2 & 4 ) ;   // calibrate
+	ADC1->CTLR1 |= ADC_BUFEN;
+}
+
+static uint16_t adc_read( int ch )
+{
+	if( ch > 9 ) ADC1->SAMPTR1 = ( ADC1->SAMPTR1 & ~( 7u << ( 3 * ( ch - 10 ) ) ) ) | ( 5u << ( 3 * ( ch - 10 ) ) );
+	else ADC1->SAMPTR2 = ( ADC1->SAMPTR2 & ~( 7u << ( 3 * ch ) ) ) | ( 5u << ( 3 * ch ) );
+	ADC1->RSQR3 = ch;
+	ADC1->STATR = 0;
+	ADC1->CTLR2 |= 0x00500000;   // EXTTRIG | SWSTART
+	uint32_t t0 = SysTick->CNT;
+	while( !( ADC1->STATR & 2 ) ) if( SysTick->CNT - t0 > 10 * DELAY_MS_TIME ) return 0xffff;   // EOC
+	return ADC1->RDATAR;
+}
+
 // ---------------------------------------------------------------- commands (fw/PROTOCOL.md)
 static void cmd_help( void )
 {
 	printf( "ping | ver | clk | rcc | led <0-7|hb> | mco <off|sys|hsi|hse|pll2> |\n"
 	        "lin | lout <hex> | lz | sync | mark <0|1|z> | sd | help |\n"
-	        "sdinit | sdcid | sdrd <lba> | sdcheck <lba> <n> [chunk] | sdbench <lba> <n> [chunk] | sdclk <hi|lo> <div> | sdcmd | sdctl   (hex)\n" );
+	        "sdinit | sdcid | sdrd <lba> | sdcheck <lba> <n> [chunk] | sdbench <lba> <n> [chunk] | sdwtest <lba> <n> [chunk] | sdclk <hi|lo> <div> | sdcmd | sdctl   (hex)\n" );
 }
 
 static void handle_line( char *line )
@@ -316,6 +418,39 @@ static void handle_line( char *line )
 	{
 		char *a2 = next_word( &line ), *a3 = next_word( &line );
 		cmd_sdcheck( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 0x100, a3 ? parse_hex( a3 ) : 1 );
+	}
+	else if( !strcmp( cmd, "sdwtest" ) )
+	{
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		if( !arg ) { printf( "err arg\n" ); return; }
+		cmd_sdwtest( parse_hex( arg ), a2 ? parse_hex( a2 ) : 0x10, a3 ? parse_hex( a3 ) : 1 );
+	}
+	else if( !strcmp( cmd, "cap" ) ) printf( "cap %03x\n", cap_read() );   // D0..D9 = bits 0..9, PCLK = bit 10
+	else if( !strcmp( cmd, "capstat" ) )
+	{
+		// sample the bus n times: which bits were ever 1 / ever 0
+		uint32_t n = arg ? parse_hex( arg ) : 0x2000;   // ~0.3 s: the RP bridge waits 1 s
+		uint16_t any1 = 0, all1 = 0x7ff;
+		for( uint32_t i = 0; i < n; i++ ) { uint16_t v = cap_read(); any1 |= v; all1 &= v; }
+		printf( "cap ever1 %03x ever0 %03x toggling %03x\n", any1, (uint16_t)( ~all1 & 0x7ff ), (uint16_t)( any1 & ~all1 ) );
+	}
+	else if( !strcmp( cmd, "fcnt" ) )
+	{
+		uint32_t ms = arg ? parse_hex( arg ) : 0x64;
+		uint32_t c = fcnt( ms );
+		printf( "fcnt %lu edges in %lu ms = %lu Hz\n", (unsigned long)c, (unsigned long)ms, (unsigned long)( (uint64_t)c * 1000 / ms ) );
+	}
+	else if( !strcmp( cmd, "adc" ) )
+	{
+		// adc <ch> [n]: average of n conversions, 12-bit, AVDD = +3V3A_CH
+		static int inited;
+		if( !inited ) { adc_init(); inited = 1; }
+		int ch = arg ? parse_hex( arg ) : 10;
+		char *a2 = next_word( &line );
+		uint32_t n = a2 ? parse_hex( a2 ) : 0x40, sum = 0, mn = 0xffff, mx = 0;
+		for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_read( ch ); sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; }
+		printf( "adc ch %d avg %lu min %lu max %lu (n %lu) = %lu mV at 3300\n", ch, (unsigned long)( sum / n ), (unsigned long)mn,
+		        (unsigned long)mx, (unsigned long)n, (unsigned long)( sum / n * 3300 / 4095 ) );
 	}
 	else if( !strcmp( cmd, "sdclk" ) )
 	{

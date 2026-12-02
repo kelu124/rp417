@@ -28,7 +28,9 @@
 Moved to [`/TODO.md`](../TODO.md) (2026-12-02), together with the board #1 bring-up findings.
 
 ## Firmware — from board #1 bring-up (2026-12-02)
-- [ ] SD (D75): write path (CMD24/CMD25, rp569 TRAN_MODE bit 6 for single blocks) + write benchmark. **Needs the user's OK**: the card in board #1 holds a FAT filesystem; use a scratch card or an agreed LBA range
+- [ ] Next feature tests (need parts or the user): ADC10065 (fit U10 + J5 jumper GEN→ADC_IN, then DVP capture of the generator); HSADC/ADC with J6 fitted; CH32 USB2 on J2 (USBHS PLL from a 12 MHz HSE: SYS_PLL ÷ USBHSPLL_IN_DIV) or after the Y2 swap; USB3 on J1
+- [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
+- [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
 - [ ] SD_CD polarity: read `sd` with the card **removed** (needs the user) to confirm 1 = no card

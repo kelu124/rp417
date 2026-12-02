@@ -9,7 +9,14 @@ the host, and the board also works with no host on the RP2350's USB (CH32 standa
 **Project site: <https://kelu124.github.io/rp417/>** (architecture, pin map, power, layout, BOM, production).
 
 KiCad, 6 layers, 63.5 × 88.9 mm (playing-card size), parts on both sides, built for JLCPCB
-fab + assembly. **Rev A is fully routed**; production files exist and the BOM is being finalised.
+fab + assembly. **Rev A (v1.0) is built**: two boards from JLC batch 1, board #1 brought up on 2026-12-02.
+
+![rp417 v1.0, board #1 (2026-12-02)](docs/images/rp417_v1.0.jpg)
+
+*Board #1 as assembled: U10 (ADC10065) and the 2.54 mm headers J5/J6/J7 are fitted by hand (DNP). Powered from the
+RP USB (left), CH32 USB2 on J2 (right).*
+
+Renders:
 
 | Top | Bottom |
 |---|---|
@@ -109,10 +116,13 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
 ## Status
 
 - Rev A schematic and layout complete; routing finished by hand (D61).
-- Production files are in `hw/production/`. **The BOM is not order-ready yet**: LCSC part
-  numbers (mainly the JLC Basic passives) are still being assigned.
-- Firmware v0.1 in `fw/` (D71): RP console + CH32 UART bridge + funprog programmer + `selftest`, and a
-  CH32 bring-up firmware. Builds, not yet tested on hardware. Open items: `.claude/TODO.md`.
+- Production files are in `hw/production/` as built (batch 1 BOM: `hw/production/bom_batch1.xls`). ⚠️ All three
+  crystals were assembled as the **12 MHz** part C50430, including the two 25 MHz ones (Y1 Si5351, Y2 CH32): see `TODO.md`.
+- Firmware in `fw/` (D71): RP console + CH32 UART bridge + funprog programmer + `selftest` (11/11 PASS on board #1), and a
+  CH32 bring-up firmware. The CH32 is flashed over UART ISP through the RP (`fw/tools/wchuart.py`, D73).
+- Board #1 bring-up done (see `TODO.md`): microSD read/write (D75), Si5351 → capture path up to 100 MHz,
+  RP counter → DVP pins bit-exact, CH32 ADC. Not yet tested: USB2/USB3 on the CH32, ADC10065 (not fitted).
+  Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
 
 ## License
 

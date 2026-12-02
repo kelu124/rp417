@@ -56,6 +56,9 @@ cd fw/ch32 && make build                                         # -> rp417_ch32
 Rev A boards were assembled with a **12 MHz** crystal on Y2 (BOM error, `/TODO.md` item 1). `fw/ch32` builds for it by
 default (SYSCLK 48 MHz). After replacing Y2 with the 25 MHz part: `make build RP417_HSE_HZ=25000000`.
 
+Y1 (Si5351) is 12 MHz too (D76): `fw/rp` assumes 12 MHz by default. After replacing Y1 with C70582:
+`cmake -DRP417_SI_XTAL_HZ=25000000 .. && make`.
+
 ## Known limits / to verify on the board
 
 - **SWIO has no pull-up on rev A** (net `SWIO_RP` = RP GPIO35 + U4 only). funprog tries 1-wire SWIO first, then

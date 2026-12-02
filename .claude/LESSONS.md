@@ -39,6 +39,23 @@ holds the *how to work* part.
   last 16 stayed unwritten once. Then compare two reads with different prefills (`sdcheck`) before quoting speeds.
 - Card-detect polarity came out opposite to the guess: measure it, don't infer it from the pull-up.
 
+- Before writing to a card that holds data, read the partition table: here FAT32 filled the card from LBA 0x800, so
+  the MBR–partition gap was the only free area. Make the write test restore what it overwrote and check it.
+- Single-block writes are slow at first (9 KiB/s for the first one, about 50 ms of card latency). Quote write
+  speeds for a stated chunk size: 3.1 / 6.9 / 8.1 MB/s for 16 / 32 / 64 blocks.
+
+### Feature tests and BOM checks (2026-12-02)
+- **A JLC BOM line can merge parts and show only one comment**: "25MHz10pF" covered three 12 MHz crystals. Diff the
+  part numbers per reference, never the comments (a 207-reference diff script took a minute).
+- **A frequency that comes out at an exact ratio points to a reference-clock error**: 480 kHz for 1 MHz = 12/25 named
+  the Si5351 crystal at once. Same pattern as the UART at 48/100 earlier.
+- Watch 32-bit overflow in count × 1000 / ms: anything above about 43 MHz wrapped and looked like a broken path.
+- Keep each CH32 console command under the RP bridge's 1 s reply window, or the test shows "timeout" rather than data.
+- A path test needs a pattern source on the far side. The RP counter bus with static `cnt` patterns checked all 11
+  capture-switch channels in seconds, before any DVP code.
+- Look at the board (photo) before planning tests: U10 and the 2.54 mm headers are DNP, so the ADC10065 and
+  GEN→ADC tests were impossible on board #1.
+
 ### Host / tooling
 - **Find the board by USB identity, never by `/dev/ttyACMx`** (user request): pyserial `list_ports`, VID:PID 1209:0001,
   product "rp417 supervisor", `location` ending `:1.0` (console) / `:1.2` (CDC1). USB serial = RP chip ID.
