@@ -45,8 +45,10 @@ Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add e
 No hardware change needed unless marked. Order = recommended.
 - [x] E1 (done 2026-12-02, D81: 0 errors up to 75 MS/s) **DVP gapless capture of the RP counter** (SPEC §3 open point, D16/D55): RP PIO counter on GPIO20–30 at
       a few MHz → CH32 DVP + DMA ping-pong, check that the sequence has no gap across lines/frames, then raise the rate
-- [ ] E2 **CH32 USB2 high-speed on J2** with the 12 MHz HSE (USBHS PLL via SYS_PLL ÷ USBHSPLL_IN_DIV): enumerate,
-      bulk throughput to the PC. Same PLL unlocks the 80 MHz ADC clock (ADC1 5 MS/s)
+- [ ] E2 **CH32 USB2 high-speed on J1** (USBHS PB8/PB9 → TS3USB221 → J1 D±; J2 is the 12 Mbps USBFS port): clock
+      prerequisite done (D84: USBHS PLL from PLLCLK/8 = 24 MHz, no crystal swap needed). Next: port a USBHS vendor-bulk
+      device (WCH EVT CH372Device registers, ch32fun hsusb has no H41x clock code), enumerate, bulk throughput to the PC.
+      **Needs: J1 cabled to the PC (user).**
 - [x] E3 (done 2026-12-02, D82: unbuffered INL ±1–3 LSB, ADC cal bimodal) **DAC → ADC loopback on PA4/PA5** (DAC1/DAC2 outputs, RP lines tri-stated): ramp the DAC, read ADC1
       (and HSADC on PC0–3 not possible) → ADC+DAC linearity (INL/DNL) without the generator
 - [x] E4 (done 2026-12-02, D82: HSE −27.5 ppm, Si −4.6 ppm vs RP; die 34 °C) Quick ones: internal temperature + Vrefint (TSVREFE), as a baseline for the USB3 thermal test (D25);

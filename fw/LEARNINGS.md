@@ -9,6 +9,22 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E2 prerequisite: USBHS PLL from the 12 MHz HSE
+- **Commit:** see `.claude/commits.md` (E2 PLL entry). **Archive:** none yet (no USB firmware; `usbpll` is in the next
+  archive). Decision: D84. **Results:** `fw/tests/2026-12-02-6-sd-stream-clocks/e2_pll.txt`.
+- **Setup:** `usbpll <src> <div> <ref>` writes RCC PLLCFGR2 (USBHSPLLSRC bits 1:0, REFSEL 3:2, IN_DIV 12:8 = div − 1),
+  sets USBHS_PLLON, then UTMION; MCO source 0x08 = UTMI, counted by the RP (`freq 34 1000`).
+- **Learned:**
+  - **The USBHS PLL multiplies by 480 MHz / REFSEL, whatever the input:** UTMI = 60 MHz × f_in / f_ref. Measured
+    29.999 MHz for 12 MHz in with REFSEL 24 MHz and 28.799 MHz with REFSEL 25 MHz, both at the HSE's −27 ppm.
+  - **PLLCLK / 8 = 24 MHz with REFSEL 24 MHz therefore gives the correct 60 MHz UTMI** on rev A without the 25 MHz
+    crystal (the RP PIO counter can't count 60 MHz: it reads an alias near 30 MHz).
+  - **RCC USBHS_PLLRDY is not a validity check:** it sets 171 µs after PLLON for every setting tried, including inputs at
+    half the reference frequency.
+  - HSI as source: UTMI ×1.004 (HSI 25.10 MHz) = 4000 ppm, far outside USB's ±500 ppm.
+- **Refs:** WCH EVT `USBHS/DEVICE/CH372Device` (`USBHS_RCC_Init`: HSE, 25 MHz ref, /1); WCH lib `ch32h417_rcc.c/.h`
+  (RCC_MCO_UTMI = 0x08, RCC_USBHSPLL_*).
+
 ## 2026-12-02 — E5: SD as capture storage, CMD6 high speed; E6: clock headroom 48/96/120 MHz
 - **Commit:** 72fe197. **Archive:** `fw/tests/2026-12-02-6-sd-stream-clocks` (three CH32 binaries). Decision: D83.
 - **Setup:** `sdstream` writes 64- or 32-block chunks cyclically over a 256-block window (saved in RAM, restored after),

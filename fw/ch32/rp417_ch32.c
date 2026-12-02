@@ -94,6 +94,7 @@ static const struct { const char *name; uint32_t sel; } mco_srcs[] = {
 	{ "hsi", RCC_CFGR0_MCO_HSI },
 	{ "hse", RCC_CFGR0_MCO_HSE },      // HSE crystal (RP417_HSE_HZ): default, measured by the RP 'freq' command
 	{ "pll2", RCC_CFGR0_MCO_PLL_DIV2 },
+	{ "utmi", 0x08u << 24 },           // USBHS PHY UTMI clock (60 MHz when the USBHS PLL runs), WCH lib RCC_MCO_UTMI
 };
 
 static int mco_set( const char *name )
@@ -865,6 +866,31 @@ static void handle_line( char *line )
 		if( k > 0x80 ) k = 0x80;
 		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );   // also dacramp sums
 		printf( "\n" );
+	}
+	else if( !strcmp( cmd, "usbpll" ) )
+	{
+		// usbpll [src div ref] (hex): USBHS 480 MHz PLL. src 0 HSE, 1 HSI, 2 ETH 20M, 3 PLLCLK; div = input divider
+		// (1..32); ref 0 25 MHz, 1 20, 2 24, 3 32. Default 3 8 2: PLLCLK / 8 = 24 MHz (12 MHz HSE x 16 = 192 MHz). E2.
+		// "usbpll off" stops it. Enables the UTMI clock (MCO "utmi" shows it).
+		if( arg && !strcmp( arg, "off" ) ) { RCC->CFGR0 &= ~RCC_UTMION; RCC->CTLR &= ~RCC_USBHS_PLLON; printf( "usbpll off\n" ); }
+		else
+		{
+			char *a2 = next_word( &line ), *a3 = next_word( &line );
+			uint32_t src = arg ? parse_hex( arg ) : 3, div = a2 ? parse_hex( a2 ) : 8, ref = a3 ? parse_hex( a3 ) : 2;
+			RCC->CFGR0 &= ~RCC_UTMION;
+			RCC->CTLR &= ~RCC_USBHS_PLLON;
+			Delay_Us( 10 );
+			RCC->PLLCFGR2 = ( RCC->PLLCFGR2 & ~( RCC_USBHSPLLSRC | RCC_USBHSPLL_REFSEL | RCC_USBHSPLL_IN_DIV ) ) |
+			                ( src & 3 ) | ( ( ref & 3 ) << 2 ) | ( ( ( div - 1 ) & 0x1f ) << 8 );
+			RCC->CTLR |= RCC_USBHS_PLLON;
+			uint32_t t0 = SysTick->CNT, ok = 0;
+			while( SysTick->CNT - t0 < 10 * DELAY_MS_TIME ) if( RCC->CTLR & RCC_USBHS_PLLRDY ) { ok = 1; break; }
+			uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+			if( ok ) RCC->CFGR0 |= RCC_UTMION;
+			printf( "usbpll src %lu div %lu ref %lu: %s after %lu us, pllcfgr2 %08lx ctlr %08lx\n", (unsigned long)src,
+			        (unsigned long)div, (unsigned long)ref, ok ? "LOCKED" : "no lock", (unsigned long)us,
+			        (unsigned long)RCC->PLLCFGR2, (unsigned long)RCC->CTLR );
+		}
 	}
 	else if( !strcmp( cmd, "sdclkraw" ) )
 	{

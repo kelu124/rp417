@@ -1,0 +1,8 @@
+hse 11999676
+PLLCLK/8 = 24 MHz, ref 24 (correct)      UTMI on MCO: 30091597 Hz
+PLLCLK/16 = 12 MHz, ref 24 (x0.5)        UTMI on MCO: 29999183 Hz
+HSE 12 MHz, ref 24 (x0.5)                UTMI on MCO: 29999174 Hz
+HSE 12, ref 25 (x0.48)                   UTMI on MCO: 28799208 Hz
+24 MHz, ref 25 (x0.96)                   UTMI on MCO: 34803094 Hz
+HSI 25.1, ref 25 (~x1.004)               UTMI on MCO: 30744716 Hz
+correct again                            UTMI on MCO: 30094968 Hz

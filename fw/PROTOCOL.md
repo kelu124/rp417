@@ -48,6 +48,7 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `sdstream <lba> <win ≤ 100> <chunk ≤ 40> <total>` | `sdstream … KB/s; write us min/avg/max; verify …; restore ok` + histogram line | E5: cyclic writes over a saved window, per-chunk latency log2 histogram, verify, restore |
 | `sdhs [div]` | `cmd6 check …`, `cmd6 switch …`, `sd clkdiv …` | E5: CMD6 high-speed switch then SDCLK = PLL/div (default 48 MHz); works at PLL ×16 only (D83) |
 | `sdclkraw <hex>` | `clkdiv …` | raw SDMMC CLK_DIV (bit 10 phase invert, 9 high-speed mode, 8 output enable, 4:0 divider) |
+| `usbpll [src div ref] \| usbpll off` | `usbpll … LOCKED|no lock after … us, pllcfgr2 … ctlr …` | E2: USBHS PLL (src 0 HSE, 1 HSI, 2 ETH 20M, 3 PLLCLK; ref 0 25, 1 20, 2 24, 3 32 MHz); default 3 8 2; enables UTMI (`mco utmi`) |
 | `help` | command list | |
 
 RP console additions used by the tests (fw/rp `help`): `cnt <hex>|z` drives D0–D9 + PCLK on the counter bus;
