@@ -9,6 +9,29 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E5: SD as capture storage, CMD6 high speed; E6: clock headroom 48/96/120 MHz
+- **Commit:** 72fe197. **Archive:** `fw/tests/2026-12-02-6-sd-stream-clocks` (three CH32 binaries). Decision: D83.
+- **Setup:** `sdstream` writes 64- or 32-block chunks cyclically over a 256-block window (saved in RAM, restored after),
+  timing each `sd_write`; card = the 29.8 GB SDHC of board #1. E6: firmware rebuilt with `RP417_PLL_MUL` 16/32/40.
+- **Learned:**
+  - **Write latency is bimodal:** 32 KB writes take 3.6–4 ms at 24 MHz (2.5–2.8 ms at 48 MHz), and 1–3 times per
+    100 MB the card stalls ≈ 150 ms (a few 33–131 ms stalls at 24 MHz). A capture pipeline needs ≥ 150 ms of RAM buffer
+    at its data rate (e.g. 1.2 MB at 8 MB/s), beyond the CH32's 1 MB SRAM at full SD speed.
+  - **CMD6 switch status ends with TRANERR (CRC error)** although the 64 status bytes are valid (function 1 selected):
+    the card changes its output timing while sending the block. Accept it when the status says so.
+  - **After CMD6 high speed, SDCLK 48 MHz works at PLL ×16 (div 4) but not at PLL ×32/×40 (div 8/10)**: response CRC
+    errors, then timeouts until re-init. 48 MHz in default-speed timing (no CMD6, out of the SD spec) works at every PLL,
+    with or without CLK_DIV PHASEINV except 48 MHz + PHASEINV at ×32. Same SDCLK, different result → the controller's
+    sampling depends on the SYSPLL/divider, not only on SDCLK. Tuning registers (TUNE_DATI/CLK_CMD) not tried yet.
+  - **The V3F runs at 96 and 120 MHz from the 12 MHz HSE** (PLL ×32 = 384 MHz, ×40 = 480 MHz, HCLK = PLL / 4) with
+    flash latency HCLK/2: selftest 11/11, UART fine, SysTick timebase exact (`fcnt` of the RP clock identical to 0.4 ppm).
+  - **ADC1 follows HCLK:** ADC clock HCLK/2 = 48/60 MHz gives 3.42/4.28 MS/s (DS: f_ADC 14–80 MHz, 5 MS/s at 80 MHz).
+    At 60 MHz the noise on the PC0 bias grows to 14 LSB p-p (6 at 24 MHz).
+  - Faster HCLK shortens the DVP polling loop: 256-sample chunks at 75 MHz gave 58 / 19 / 2 bad steps at 48/96/120 MHz.
+  - Die temperature +1 °C from 48 to 120 MHz HCLK (V5F not running).
+- **Refs:** SD Physical Layer spec §4.3.10 (CMD6); RM V1.8 ch. 33 (CLK_DIV, PHASEINV, tuning), RCC; WCH EVT
+  `system_ch32h417.c` (480 MHz option, flash latency); `fw/tools/bringup/sdstream.py`, `clockspeed.py`.
+
 ## 2026-12-02 — E3: DAC → ADC loopback, ADC1 calibration; E4: crystals, temperature sensor, VREFINT
 - **Commit:** 0e9e9ba. **Archive:** `fw/tests/2026-12-02-5-dac-adc-clocks`. Decision: D82.
 - **Setup:** DAC1 → PA4 / DAC2 → PA5 (DS V1.9 Table 2-2-3), read by ADC_IN4/IN5 (ADC1, 6 MHz, ADC_BUFEN on, 55.5 or

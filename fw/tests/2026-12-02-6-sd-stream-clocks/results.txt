@@ -1,0 +1,103 @@
+# E5 SD streaming (sdstream.py), board #1, 2026-12-02. 24 MHz runs (first part) were taken before the CMD6 fix; their '48 MHz' half actually ran at 24 MHz (switch rejected).
+sd mid df oid 4( pnm SD... rev 2.0 psn 00000240 date 2020-01
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0308
+ok
+## 24 MHz default speed
+sd read 2048 blocks (1024 KiB) in 134097 us = 7636 KiB/s, chunk 16
+ok
+sd read 2048 blocks (1024 KiB) in 134151 us = 7633 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 46724 ms = 2244 KB/s; write us min 2019 avg 2402 max 72525; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:333 11:6029 13:2 15:35 16:1
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 43800 ms = 2394 KB/s; write us min 3588 avg 3925 max 151692; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3191 12:1 15:5 16:1 17:2
+ok
+cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+cmd6 switch -4: fn sel 1 (1 = high speed)
+## 48 MHz high speed
+sd read 2048+16 failed -4 flags 00000020
+ok
+sd read 2048 blocks (1024 KiB) in 133678 us = 7660 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 45981 ms = 2280 KB/s; write us min 2017 avg 2286 max 150683; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:340 11:6039 13:1 15:19 17:1
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 43473 ms = 2412 KB/s; write us min 3583 avg 3822 max 151707; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3197 12:1 17:2
+ok
+
+# E5 48 MHz after CMD6 (accepted with the TRANERR quirk)
+sd mid df oid 4( pnm SD... rev 2.0 psn 00000240 date 2020-01
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0308
+ok
+cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+cmd6 switch -4 flags 00000020: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+sd clkdiv 0304
+ok
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+ok
+## 48 MHz high speed
+sd read 2048 blocks (1024 KiB) in 98083 us = 10440 KiB/s, chunk 16
+ok
+sd read 2048 blocks (1024 KiB) in 125250 us = 8175 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 41475 ms = 2528 KB/s; write us min 1505 avg 1583 max 150263; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:6397 11:1 12:1 17:1
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 40110 ms = 2614 KB/s; write us min 2533 avg 2771 max 150562; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3197 17:3
+ok
+
+# E6 clock headroom (clockspeed.py), bins: rp417_ch32.bin = x16, _pllx32, _pllx40
+#### PLL x16: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 16:48:17 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+fcnt of RP 12.5 MHz: 12500352 Hz (+28.2 ppm; x16 reference +27.8 ppm)
+selftest: ['--- 0 failure(s)']
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0308
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd read 2048 blocks (1024 KiB) in 131874 us = 7764 KiB/s, chunk 64
+48 MHz default-speed timing (div 4, no CMD6): clkdiv 0304 | sd check 64 blocks x2, chunk 1: 0 bytes differ | sd read 2048 blocks (1024 KiB) in 88932 us = 11514 KiB/s, chunk 64
+sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1696 ms = 2473 KB/s; write us min 2541 avg 2634 max 2810; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+CMD6 high speed: sd clkdiv 0304 | sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0308
+adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 4096: 2391.16 us -> 1712976 S/s; min 2049 max 2055 mean 2051; rises 303,
+hsrun div 1 (HSADC 96 MHz): hsrun ch 0 div 1 (96 MHz) n 4096: 214.83 us -> 19066238 S/s; min 488 max 514 mean 500; statr 003
+dvpcap 75 MHz: dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 1270 us (255 chunks) = 51401574 S/s; steps!=1: 58 (at chunk boundaries 0), first a
+dvpcap 75 MHz: dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 861 us (63 chunks) = 74926829 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+dvpstream 75 MHz: dvpstream chunk 256 2000 ms: chunks 365020 = 93445120 samples (46722560 S/s), bad chunks 365020, ifr|st 1103, waited 148 ms
+ts n 256: vsense 1361.91 mV, vrefint 1196.14 mV (codes 432643/379982 x100: 169001 148430); T = 33.8 C (DS typ); AVDD from vrefint 3338 mV
+#### PLL x32: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 16:48:14 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+fcnt of RP 12.5 MHz: 12500348 Hz (+27.8 ppm; x16 reference +27.8 ppm)
+selftest: ['--- 0 failure(s)']
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd read 2048 blocks (1024 KiB) in 131669 us = 7777 KiB/s, chunk 64
+48 MHz default-speed timing (div 8, no CMD6): clkdiv 0308 | sd check 64 blocks x2, chunk 1: 0 bytes differ | sd read 2048 blocks (1024 KiB) in 88666 us = 11548 KiB/s, chunk 64
+sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1467 ms = 2859 KB/s; write us min 2450 avg 2472 max 2672; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+CMD6 high speed: sd clkdiv 0308 | sd read 2048 failed -3 flags 00000002
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 4096: 1196.33 us -> 3423804 S/s; min 2048 max 2055 mean 2051; rises 295,
+hsrun div 3 (HSADC 96 MHz): hsrun ch 0 div 3 (96 MHz) n 4096: 214.91 us -> 19059141 S/s; min 487 max 514 mean 500; statr 003
+dvpcap 75 MHz: dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 997 us (255 chunks) = 65476429 S/s; steps!=1: 19 (at chunk boundaries 0), first at
+dvpcap 75 MHz: dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 861 us (63 chunks) = 74926829 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+dvpstream 75 MHz: dvpstream chunk 256 2000 ms: chunks 397517 = 101764352 samples (50882176 S/s), bad chunks 397517, ifr|st 1103, waited 149 ms
+ts n 256: vsense 1360.02 mV, vrefint 1195.75 mV (codes 432042/379860 x100: 168766 148382); T = 34.2 C (DS typ); AVDD from vrefint 3339 mV
+#### PLL x40: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 16:48:15 hse 12000000 pll x40 = 480000000 hclk 120000000 flash actlr 4801
+fcnt of RP 12.5 MHz: 12500348 Hz (+27.8 ppm; x16 reference +27.8 ppm)
+selftest: ['--- 0 failure(s)']
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0314
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd read 2048 blocks (1024 KiB) in 131152 us = 7807 KiB/s, chunk 64
+48 MHz default-speed timing (div 10, no CMD6): clkdiv 030a | sd check 64 blocks x2, chunk 1: 0 bytes differ | sd read 2048 blocks (1024 KiB) in 88086 us = 11625 KiB/s, chunk 64
+sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1342 ms = 3125 KB/s; write us min 2652 avg 2675 max 2853; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+CMD6 high speed: sd clkdiv 030a | sd read 2048 failed -3 flags 00000006
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0314
+adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 4096: 957.20 us -> 4279147 S/s; min 2046 max 2060 mean 2049; rises 275, 
+hsrun div 4 (HSADC 96 MHz): hsrun ch 0 div 4 (96 MHz) n 4096: 215.13 us -> 19039650 S/s; min 488 max 514 mean 500; statr 003
+dvpcap 75 MHz: dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 873 us (255 chunks) = 74776632 S/s; steps!=1: 2 (at chunk boundaries 0), first at 
+dvpcap 75 MHz: dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+dvpstream 75 MHz: dvpstream chunk 256 2000 ms: chunks 496895 = 127205120 samples (63602560 S/s), bad chunks 496895, ifr|st 1103, waited 148 ms
+ts n 256: vsense 1357.82 mV, vrefint 1197.87 mV (codes 431343/380533 x100: 168493 148645); T = 34.8 C (DS typ); AVDD from vrefint 3333 mV

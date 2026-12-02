@@ -85,6 +85,15 @@ holds the *how to work* part.
   reading (−9 ppm) wrong; 1–3 s gates agree to 0.4 ppm. Close the loop by measuring the same pair both ways.
 - Clamp sums to the buffer type (avg 64 × 4095 saturated a uint16 buffer and produced nonsense, not an error).
 
+### E5/E6 (2026-12-02)
+- **A test script that runs another test in the middle must restore the state it relies on:** `selftest` put the
+  capture switch back on the ADC side and every following DVP run "failed" (no data), at every clock.
+- **Same interface clock, different source divider, different result:** SD 48 MHz worked from PLL/4 and failed from
+  PLL/8 after CMD6. When raising a core clock, re-test every peripheral that shares the PLL, not only the CPU.
+- **Flag a rejected step loudly:** the first E5 run labelled a section "48 MHz" while the CMD6 switch had been
+  rejected and the clock never changed. Print the actual divider next to each result.
+- Non-destructive storage tests on a card with data: cycle over a small window saved in RAM, verify, restore, compare.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

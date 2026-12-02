@@ -36,3 +36,5 @@
 - 2026-12-02 — E1: gapless DVP capture of the RP counter, 0 errors up to 75 MS/s, 2 s streams (D81, fw/tests/2026-12-02-4-dvp-gapless)
 - 2026-12-02 — E3: DAC → ADC loopback on PA4/PA5, INL/calibration results (D82, fw/tests/2026-12-02-5-dac-adc-clocks)
 - 2026-12-02 — E4: crystal triangle (HSE −27.5 ppm, Si5351 −4.6 ppm vs RP XOSC), die temperature and VREFINT baseline (D82)
+- 2026-12-02 — E5: SD 100 MB verified streams, latency histogram, CMD6 high speed (D83, fw/tests/2026-12-02-6-sd-stream-clocks)
+- 2026-12-02 — E6: CH32 at HCLK 48/96/120 MHz, PLL multiplier build option (D83)
