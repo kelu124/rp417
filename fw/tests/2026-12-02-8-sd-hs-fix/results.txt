@@ -1,0 +1,233 @@
+## 1. sdtune.py sweep before the fixes (bin/before-fix): x32 then x16. NOTE: PASS column of this first run used a
+##    substring test and is wrong; the warm-up column of run 2 shows the read-length effect.
+#### tune_x32.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:23:51 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+NEGSMP PHINV DATI  result
+     1     0    0  FAIL  clkdiv 0308  sd read 2048 failed -3 flags 00000002
+     1     0    4  FAIL  clkdiv 0308  sd read 2048 failed -3 flags 00000002
+     1     0    8  FAIL  clkdiv 0308  sd read 2048 failed -3 flags 00000002
+     1     0    f  FAIL  clkdiv 0308  sd read 2048 failed -3 flags 00000002
+     1     1    0  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 343 bytes differ, first at byte 1049965 (block 2050 + 365)
+     1     1    4  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 344 bytes differ, first at byte 1049964 (block 2050 + 364)
+     1     1    8  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 344 bytes differ, first at byte 1049964 (block 2050 + 364)
+     1     1    f  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 345 bytes differ, first at byte 1049963 (block 2050 + 363)
+     0     0    0  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 345 bytes differ, first at byte 1049963 (block 2050 + 363)
+     0     0    4  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 345 bytes differ, first at byte 1049963 (block 2050 + 363)
+     0     0    8  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 343 bytes differ, first at byte 1049965 (block 2050 + 365)
+     0     0    f  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 343 bytes differ, first at byte 1049965 (block 2050 + 365)
+     0     1    0  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 344 bytes differ, first at byte 1049964 (block 2050 + 364)
+     0     1    4  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 344 bytes differ, first at byte 1049964 (block 2050 + 364)
+     0     1    8  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 345 bytes differ, first at byte 1049963 (block 2050 + 363)
+     0     1    f  FAIL  clkdiv 0308  sd check 64 blocks x2, chunk 32: 345 bytes differ, first at byte 1049963 (block 2050 + 363)
+#### tune_x16.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:23:49 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+NEGSMP PHINV DATI  result
+     1     0    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
+     1     0    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
+     1     0    8  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)
+     1     0    f  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)
+     1     1    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
+     1     1    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
+     1     1    8  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
+     1     1    f  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 463 bytes differ, first at byte 1049845 (block 2050 + 245)
+     0     0    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
+     0     0    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 467 bytes differ, first at byte 1049841 (block 2050 + 241)
+     0     0    8  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
+     0     0    f  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
+     0     1    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 462 bytes differ, first at byte 1049846 (block 2050 + 246)
+     0     1    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
+     0     1    8  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 467 bytes differ, first at byte 1049841 (block 2050 + 241)
+     0     1    f  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 467 bytes differ, first at byte 1049841 (block 2050 + 241)
+
+## 2. sdtune.py with warm-up + exact PASS match (before-fix bins)
+#### tune_x32.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:23:51 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+NEGSMP PHINV DATI  result
+     1     0    0  FAIL  clkdiv 0308  warm-up: sd read 2048 failed -3 flags 00000002  sd read 2048 failed -3 flags 00000001
+     1     0    4  FAIL  clkdiv 0308  warm-up: sd read 2048 failed -3 flags 00000002  sd read 2048 failed -3 flags 00000001
+     1     0    8  FAIL  clkdiv 0308  warm-up: sd read 2048 failed -3 flags 00000002  sd read 2048 failed -3 flags 00000001
+     1     0    f  FAIL  clkdiv 0308  warm-up: sd read 2048 failed -3 flags 00000002  sd read 2048 failed -3 flags 00000001
+     1     1    0  PASS  clkdiv 0308  warm-up: 340 bytes differ, first at byte 1049968 (block 2050 + 368)  
+     1     1    4  PASS  clkdiv 0308  warm-up: 342 bytes differ, first at byte 1049966 (block 2050 + 366)  
+     1     1    8  PASS  clkdiv 0308  warm-up: 343 bytes differ, first at byte 1049965 (block 2050 + 365)  
+     1     1    f  PASS  clkdiv 0308  warm-up: 343 bytes differ, first at byte 1049965 (block 2050 + 365)  
+     0     0    0  PASS  clkdiv 0308  warm-up: 344 bytes differ, first at byte 1049964 (block 2050 + 364)  
+     0     0    4  PASS  clkdiv 0308  warm-up: 342 bytes differ, first at byte 1049966 (block 2050 + 366)  
+     0     0    8  PASS  clkdiv 0308  warm-up: 344 bytes differ, first at byte 1049964 (block 2050 + 364)  
+     0     0    f  PASS  clkdiv 0308  warm-up: 344 bytes differ, first at byte 1049964 (block 2050 + 364)  
+     0     1    0  PASS  clkdiv 0308  warm-up: 342 bytes differ, first at byte 1049966 (block 2050 + 366)  
+     0     1    4  PASS  clkdiv 0308  warm-up: 344 bytes differ, first at byte 1049964 (block 2050 + 364)  
+     0     1    8  PASS  clkdiv 0308  warm-up: 345 bytes differ, first at byte 1049963 (block 2050 + 363)  
+     0     1    f  PASS  clkdiv 0308  warm-up: 344 bytes differ, first at byte 1049964 (block 2050 + 364)  
+#### tune_x16.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:23:49 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+NEGSMP PHINV DATI  result
+     1     0    0  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+     1     0    4  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+     1     0    8  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+     1     0    f  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     1     1    0  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     1     1    4  PASS  clkdiv 0304  warm-up: 463 bytes differ, first at byte 1049845 (block 2050 + 245)  
+     1     1    8  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     1     1    f  PASS  clkdiv 0304  warm-up: 471 bytes differ, first at byte 1049837 (block 2050 + 237)  
+     0     0    0  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     0     0    4  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+     0     0    8  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     0     0    f  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     0     1    0  PASS  clkdiv 0304  warm-up: 462 bytes differ, first at byte 1049846 (block 2050 + 246)  
+     0     1    4  PASS  clkdiv 0304  warm-up: 469 bytes differ, first at byte 1049839 (block 2050 + 239)  
+     0     1    8  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+     0     1    f  PASS  clkdiv 0304  warm-up: 470 bytes differ, first at byte 1049838 (block 2050 + 238)  
+
+## 3. which read is wrong / single-block reads (before RST_LGC)
+(see fw/LEARNINGS.md D86 entry)
+
+## 4. Mixed read lengths after sdhs, warm-up reads only (no RST_LGC): still failing
+## fix2_x40.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:37:48 hse 12000000 pll x40 = 480000000 hclk 120000000 flash actlr 4801
+  run 0 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 0 chunk 40: sd check 64 blocks x2, chunk 64: 503 bytes differ, first at byte 1049817 (block 2050 + 217); still prefill: read1 208 read2 7
+  run 1 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 1 chunk 40: sd check 64 blocks x2, chunk 64: 504 bytes differ, first at byte 1049816 (block 2050 + 216); still prefill: read1 208 read2 7
+  run 2 chunk 40: sd check 64 blocks x2, chunk 64: 504 bytes differ, first at byte 1049816 (block 2050 + 216); still prefill: read1 208 read2 7
+  run 3 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 3 chunk 40: sd check 64 blocks x2, chunk 64: 464 bytes differ, first at byte 1063996 (block 2078 + 60); still prefill: read1 12 read2 7
+  17/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+## fix2_x32.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:37:46 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+  run 0 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 0 chunk 40: sd check 64 blocks x2, chunk 64: 358 bytes differ, first at byte 1049962 (block 2050 + 362); still prefill: read1 208 read2 7
+  run 1 chunk 40: sd check 64 blocks x2, chunk 64: 356 bytes differ, first at byte 1049964 (block 2050 + 364); still prefill: read1 208 read2 7
+  run 2 chunk 40: sd check 64 blocks x2, chunk 64: 356 bytes differ, first at byte 1049964 (block 2050 + 364); still prefill: read1 208 read2 7
+  run 3 chunk 40: sd check 64 blocks x2, chunk 64: 357 bytes differ, first at byte 1049963 (block 2050 + 363); still prefill: read1 208 read2 7
+  19/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+## fix2_x16.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:37:44 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+  run 0 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 1 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 1 chunk 40: sd check 64 blocks x2, chunk 64: 481 bytes differ, first at byte 1049839 (block 2050 + 239); still prefill: read1 208 read2 7
+  run 2 chunk 40: sd check 64 blocks x2, chunk 64: 481 bytes differ, first at byte 1049839 (block 2050 + 239); still prefill: read1 208 read2 7
+  run 3 chunk 1: sd read 2048 failed -4 flags 00008080
+  run 3 chunk 40: sd check 64 blocks x2, chunk 64: 60 bytes differ, first at byte 1064400 (block 2078 + 464); still prefill: read1 12 read2 7
+  18/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+
+## 5. Mixed read lengths with RST_LGC before every read (final firmware)
+## fix3_x40.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:41:08 hse 12000000 pll x40 = 480000000 hclk 120000000 flash actlr 4801
+  24/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+## fix3_x32.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:41:07 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+  24/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+## fix3_x16.bin reset
+rp417-ch32 0.1 Dec  2 2026 17:41:05 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+  24/24 sdchecks clean (each first one right after sdhs; chunks 1/64/3/1/32/2)
+
+## 6. sdhs_verify.py, final firmware: first reads + 10 MB streams at 24/48 MHz, x40 / x32 / x16
+#### fix3_x40.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:41:08 hse 12000000 pll x40 = 480000000 hclk 120000000 flash actlr 4801
+run 0: sd clkdiv 030a; control 0009 clkdiv 030a timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 1: sd clkdiv 030a; control 0009 clkdiv 030a timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 2: sd clkdiv 030a; control 0009 clkdiv 030a timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+sdstream 10 MB @24,48: 7813 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 3579 ms = 2929 KB/s; write us min 1968 avg 1984 max 2167; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:639 11:1
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 3423 ms = 3063 KB/s; write us min 3488 avg 3505 max 3687; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:320
+   ok
+   cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+   cmd6 switch -4 flags 00000020: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+   sd clkdiv 030a
+   ok
+   sd check 64 blocks x2, chunk 1: 0 bytes differ
+   ok
+   ## 48 MHz high speed
+   sd read 2048 blocks (1024 KiB) in 85638 us = 11957 KiB/s, chunk 16
+   ok
+   sd read 2048 blocks (1024 KiB) in 88485 us = 11572 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 3135 ms = 3344 KB/s; write us min 1271 avg 1290 max 1469; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:640
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 3118 ms = 3362 KB/s; write us min 2081 avg 2551 max 144146; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:319 17:1
+   ok 
+#### fix3_x32.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:41:07 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+run 0: sd clkdiv 0308; control 0009 clkdiv 0308 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 1: sd clkdiv 0308; control 0009 clkdiv 0308 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 2: sd clkdiv 0308; control 0009 clkdiv 0308 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+sdstream 10 MB @24,48: 7781 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 4586 ms = 2286 KB/s; write us min 2252 avg 2267 max 2438; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:640
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 4572 ms = 2293 KB/s; write us min 4050 avg 4525 max 151616; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:316 12:3 17:1
+   ok
+   cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+   cmd6 switch -4 flags 00000020: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+   sd clkdiv 0308
+   ok
+   sd check 64 blocks x2, chunk 1: 0 bytes differ
+   ok
+   ## 48 MHz high speed
+   sd read 2048 blocks (1024 KiB) in 87487 us = 11704 KiB/s, chunk 16
+   ok
+   sd read 2048 blocks (1024 KiB) in 89058 us = 11498 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 4056 ms = 2585 KB/s; write us min 1427 avg 1440 max 1613; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:640
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 3893 ms = 2693 KB/s; write us min 2386 avg 2403 max 2612; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:320
+   ok 
+#### fix3_x16.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 17:41:05 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+run 0: sd clkdiv 0304; control 0009 clkdiv 0304 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 1: sd clkdiv 0304; control 0009 clkdiv 0304 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+run 2: sd clkdiv 0304; control 0009 clkdiv 0304 timeout 0c
+   first sdcheck 800: sd check 64 blocks x2, chunk 32: 0 bytes differ
+   first sdcheck 1000: sd check 64 blocks x2, chunk 32: 0 bytes differ
+sdstream 10 MB @24,48:  us = 7769 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 4489 ms = 2335 KB/s; write us min 2031 avg 2117 max 2212; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:27 11:613
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 4324 ms = 2425 KB/s; write us min 3606 avg 3751 max 3930; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:320
+   ok
+   cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+   cmd6 switch -4 flags 00000020: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+   sd clkdiv 0304
+   ok
+   sd check 64 blocks x2, chunk 1: 0 bytes differ
+   ok
+   ## 48 MHz high speed
+   sd read 2048 blocks (1024 KiB) in 88912 us = 11517 KiB/s, chunk 16
+   ok
+   sd read 2048 blocks (1024 KiB) in 89386 us = 11455 KiB/s, chunk 64
+   ok
+   sdstream 20480 blocks (10 MB) chunk 32 over 256-block window: 4157 ms = 2522 KB/s; write us min 1546 avg 1599 max 1785; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:640
+   ok
+   sdstream 20480 blocks (10 MB) chunk 64 over 256-block window: 3993 ms = 2626 KB/s; write us min 2623 avg 2715 max 2898; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+   sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:320
+   ok 

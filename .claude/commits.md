@@ -60,4 +60,5 @@
 | 2026-12-02 | 13cd6d0 | E2 PLL: CH32 `usbpll`, MCO `utmi`; D84 (USBHS PLL from PLLCLK/8 on rev A); E2 moved to J1 in TODO |
 | 2026-12-02 | 1fb87fe | E9 code: ch32fun fsusb ported to H41x in fw/ch32 (USBFS CDC test device, `usbfs` command), `usbfs.py`; D85, SPEC, PROTOCOL, TODO, LEARNINGS, LESSONS |
 | 2026-12-02 | f7676f6 | E9 archive `fw/tests/2026-12-02-7-usbfs` (bins for HCLK 48/96 MHz, results) |
-| 2026-12-02 | (this commit) | D86 SD high-speed fixes: rising-edge sampling after CMD6, RST_LGC before each read; `sdtune`, sdcheck prefill counts; scripts `sdtune.py`, `sdhs_verify.py`; `sdstream.py` uses the firmware divider |
+| 2026-12-02 | 09767ad | D86 SD high-speed fixes: rising-edge sampling after CMD6, RST_LGC before each read; `sdtune`, sdcheck prefill counts; scripts `sdtune.py`, `sdhs_verify.py`; `sdstream.py` uses the firmware divider |
+| 2026-12-02 | (this commit) | D86 archive `fw/tests/2026-12-02-8-sd-hs-fix` (bins before/after, sweep results) |
