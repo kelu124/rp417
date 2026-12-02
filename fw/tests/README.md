@@ -21,5 +21,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-02-9-adc-5msps` | 3d0a9da | E11: ADC1 5 MS/s from the USBHS PLL, rate two ways, DC noise vs clock source (`adc5m.py`, D87); first PLL ×32 default build | `results.txt` |
 | `2026-12-02-10-adcdual-v5f-flash` | 678b68d | E12 dual ADC 11.43 MS/s (D89), E13 V5F core, E14 V3F flash vs RAM ×15 + USB ISR in RAM (D90), SD CMD6 stray-transfer fix (D91) (`adcdual.py`, `v5fbench.py`, `usbfs.py`, `sdstream.py`) | all pass, `results.txt` |
 | `2026-12-02-11-usbfs-direct` | 41fbb9f | E15: USBFS with J2 on a direct port, device-side IN timing, EP3 ping-pong (`usbfs.py`, D92) | OUT 1020 kB/s, IN host-limited, `results.txt` |
+| `2026-12-02-12-ramloops-v5f-156mhz` | see `.claude/commits.md` | E16 V3F loops flash vs RAM (D94), E17 V5F DVP checker (D95), E18 SD first read (D96), E19 V3F 156 MHz (D97); 10 CH32 variant bins (`ramloops.py`, `dvpv5f.py`, `sdfirst.py`, `v5fload.py`, `clockspeed.py`, `v5fbench.py`) | all pass (ADC poll 4.7 MS/s, DVP 32-sample chunks, V5F checks 75 MS/s), `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

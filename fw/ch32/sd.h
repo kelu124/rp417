@@ -16,6 +16,7 @@ typedef struct {
 } sd_card_t;
 
 extern sd_card_t sd;
+extern int sd_init_flush;   // E18: throw-away read at the end of sd_init (default 1)
 extern uint8_t sd_buf[];            // DMA buffer, SD_BUF_BLOCKS x 512 bytes, 16-byte aligned
 #define SD_BUF_BLOCKS 64
 

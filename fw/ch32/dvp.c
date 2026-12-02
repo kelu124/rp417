@@ -6,6 +6,7 @@
 // HSYNC PA4 AF13, VSYNC PA5 AF11.
 #include "ch32fun.h"
 #include "dvp.h"
+#include "v5f.h"
 
 uint8_t dvp_cr0_extra = 0;
 uint16_t dvp_buf[DVP_BUF_SAMPLES] __attribute__( ( aligned( 16 ) ) );
@@ -54,7 +55,7 @@ static void dvp_stop( void )
 	DVP->CR1 = 0;
 }
 
-int dvp_capture( uint32_t chunk, uint32_t nchunks, uint32_t timeout_ms, uint32_t *events, uint32_t *flags, uint32_t *us )
+RAMFN int dvp_capture( uint32_t chunk, uint32_t nchunks, uint32_t timeout_ms, uint32_t *events, uint32_t *flags, uint32_t *us )
 {
 	if( chunk * nchunks > DVP_BUF_SAMPLES || chunk > 4096 || !chunk || !nchunks ) return -1;
 	dvp_setup( chunk );
@@ -79,11 +80,11 @@ int dvp_capture( uint32_t chunk, uint32_t nchunks, uint32_t timeout_ms, uint32_t
 	dvp_stop();
 	*events = k;
 	*flags = f | ( DVP->STATUS << 8 );
-	*us = k > 1 ? ( tend - tfirst ) / DELAY_US_TIME : 0;   // from the 1st to the last ROW_DONE: (k - 1) chunks
+	*us = k > 1 ? ( tend - tfirst ) * 1000ull / DELAY_MS_TIME : 0;   // from the 1st to the last ROW_DONE: (k - 1) chunks
 	return k == nchunks ? 0 : -2;
 }
 
-uint32_t dvp_stream( uint32_t chunk, uint32_t ms, uint32_t *bad, uint32_t *flags, uint32_t *wait_ms )
+RAMFN uint32_t dvp_stream( uint32_t chunk, uint32_t ms, uint32_t *bad, uint32_t *flags, uint32_t *wait_ms )
 {
 	*bad = 0; *flags = 0; *wait_ms = 0;
 	if( chunk > 4096 || chunk < 2 ) return 0;
@@ -110,5 +111,45 @@ uint32_t dvp_stream( uint32_t chunk, uint32_t ms, uint32_t *bad, uint32_t *flags
 	dvp_stop();
 	*bad = nbad;
 	*flags = f | ( DVP->STATUS << 8 );
+	return k;
+}
+
+// E17 (D95): stream into a ring of R = DVP_BUF_SAMPLES / chunk slots (BUF0/BUF1 re-pointed to slot k + 2 after each
+// ROW_DONE) and publish the chunk count in the V5F mailbox; the V5F (started, cmd 5) checks every sample. The V3F does
+// no data check here. Returns chunks seen; *us = first to last ROW_DONE.
+RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t *wait_ms, uint32_t *us, uint32_t *catchup_ms )
+{
+	*flags = 0; *wait_ms = 0; *us = 0; *catchup_ms = 0;
+	if( v5f_mb.cmd ) return 0;   // V5F still busy with an earlier command
+	if( chunk > 4096 || chunk < 16 || ( chunk & ( chunk - 1 ) ) ) return 0;
+	uint32_t R = DVP_BUF_SAMPLES / chunk;
+	dvp_setup( chunk );
+	v5f_mb.dvp_k = 0; v5f_mb.dvp_stop = 0; v5f_mb.chk_k = 0;
+	v5f_mb.arg0 = (uint32_t)dvp_buf; v5f_mb.arg1 = chunk; v5f_mb.arg2 = R;
+	v5f_mb.cmd = V5F_CMD_DVPCHECK;
+	uint32_t k = 0, f = 0, t0 = SysTick->CNT, tstart = 0, tend = 0, lim = 3000u * DELAY_MS_TIME;
+	dvp_start( &dvp_buf[0], &dvp_buf[chunk] );
+	for( ;; )
+	{
+		uint8_t i = DVP->IFR;
+		if( i ) { DVP->IFR = i; f |= i; }
+		if( i & RB_DVP_IF_ROW_DONE )
+		{
+			if( !k ) { tstart = SysTick->CNT; lim = ms * DELAY_MS_TIME; *wait_ms = ( tstart - t0 ) / DELAY_MS_TIME; }
+			uint32_t a = (uint32_t)&dvp_buf[( ( k + 2 ) % R ) * chunk];
+			if( k & 1 ) DVP->DMA_BUF1 = a; else DVP->DMA_BUF0 = a;
+			k++;
+			v5f_mb.dvp_k = k;
+			tend = SysTick->CNT;
+		}
+		if( SysTick->CNT - ( k ? tstart : t0 ) > lim ) break;
+	}
+	dvp_stop();
+	v5f_mb.dvp_stop = 1;
+	uint32_t tw = SysTick->CNT;   // let a lagging V5F finish the backlog (up to 10 s), then report
+	while( v5f_mb.cmd && SysTick->CNT - tw < 10000u * DELAY_MS_TIME ) ;
+	*catchup_ms = ( SysTick->CNT - tw ) / DELAY_MS_TIME;
+	*flags = f | ( DVP->STATUS << 8 );
+	*us = k > 1 ? ( tend - tstart ) * 1000ull / DELAY_MS_TIME : 0;
 	return k;
 }

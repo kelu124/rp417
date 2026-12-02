@@ -269,7 +269,7 @@ Decided 2026-11-12:
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
     timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
     before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
-  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E15), linked from README; enforced by a Stop hook.
+  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E19), linked from README; enforced by a Stop hook.
   - **Dual ADC fast interleaved (E12, D89):** 11.43 MS/s evenly spaced (USBHS PLL / 6 = 80 MHz, 1.5-cycle sampling,
     rate = f_ADC / 7, RM V1.8 §11.2.7); same noise as E11.
   - **V5F core (E13, D90):** runs at SYSCLK = 384 MHz at ×32 (DS V1.9: ≤ 400 MHz), started from the V3F, shared-RAM
@@ -279,6 +279,18 @@ Decided 2026-11-12:
     read mode on at boot (RM §46.3). USBFS bulk IN 880 kB/s, OUT 775 kB/s through the dock hub.
   - **USBFS on a direct PC port (E15, D92):** bulk OUT 1020 kB/s, IN ≈ 850 kB/s host-limited (device re-arms EP3 in
     1.25 µs with ping-pong buffers; the host polls every ≈ 75 µs).
+  - **V3F loops in RAM (E16, D94):** ADC1 polling, DVP re-arm, SD waits run from RAM (`RAMFN`, `RP417_RAMLOOPS=0` for
+    flash): ADC1 polling follows the ADC up to 4 MS/s (≈ 4.6 MS/s CPU limit, was ≈ 0.45 MS/s from flash); DVP 75 MHz
+    with 32-sample chunks (was ≥ 512); SD per-command time is the card's, not the CPU's.
+  - **V5F as live data checker (E17, D95):** checks every DVP sample at 75 MS/s with 64–72 % load (44–52 % at the 156 MHz
+    build: shared-RAM reads are paced by HCLK). ⚠️ The V5F must never spin on shared RAM (a pure load loop locks the V3F
+    out); pauses of 100 nops by default. Shared SRAM contends per block (128 KB inferred from RM V1.8 §1, ⚠️ to verify): keep V5F-polled
+    data out of the V3F RAM-code block (D97).
+  - **SD init (E18, D96):** the throw-away read stays: without it the first transfer after init misses bytes 0–3 whenever
+    the code is slow (flash, or RAM at 48 MHz HCLK).
+  - **156 MHz V3F option (E19, D97):** `RP417_PLL_MUL=26 RP417_FPRE=2` → V3F 156 MHz (DS V1.9 ≤ 160 MHz), V5F 312 MHz
+    (both on the PLL); all checks pass. Default stays ×32 (V3F 96, V5F 384 MHz).
+  - **Experiment archives (D93):** every experiment page links a `fw/tests/` archive with sources and binaries.
   - **SD CMD6 (D91):** BLOCK_CFG BKNUM = 0 after the status read (a non-zero write starts a transfer, RM §33.2.5).
   - **Default clock = PLL ×32 (D87, user):** HCLK 96 MHz from firmware after 2026-12-02-8.
   - **ADC1 at 5 MS/s (E11, D87):** ADC clock = USBHS PLL / 6 = 80 MHz (RM 11: ≤ 80 MHz), 3.5-cycle sampling

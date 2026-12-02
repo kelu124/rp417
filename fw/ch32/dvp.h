@@ -11,3 +11,5 @@ void dvp_pins( void );
 // first == previous last + 1 and last == first + chunk - 1 (mod 1024). Returns chunks seen; *bad = failed checks.
 uint32_t dvp_stream( uint32_t chunk, uint32_t ms, uint32_t *bad, uint32_t *flags, uint32_t *wait_ms );
 int dvp_capture( uint32_t chunk, uint32_t nchunks, uint32_t timeout_ms, uint32_t *events, uint32_t *flags, uint32_t *us );
+// E17 (D95): ring stream checked by the V5F (v5f.c cmd 5). chunk = power of 2, 16..4096.
+uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t *wait_ms, uint32_t *us, uint32_t *catchup_ms );

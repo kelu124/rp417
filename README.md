@@ -124,7 +124,7 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
   RP counter → DVP pins bit-exact, CH32 ADC1 1.7 MS/s and HSADC 19.1 MS/s (D79), **gapless DVP capture up to 75 MS/s**
   (D81), DAC → ADC loopback and crystal/temperature baseline (D82), SD 48 MHz high-speed at every clock (D86), CH32
   USB full-speed on J2 (D85; IN ≈ 850 kB/s host-limited, OUT 1020 kB/s, D90/D92), ADC1 at 5 MS/s (D87), dual ADC 11.4 MS/s (D89),
-  V5F core at 384 MHz (D90); default CH32 clock HCLK 96 MHz (D87). V3F code runs ≈ 15× faster from RAM than flash (E14). Not yet tested: USB2 high-speed/USB3
+  V5F core at 384 MHz (D90); default CH32 clock HCLK 96 MHz (D87). V3F code runs ≈ 15× faster from RAM than flash (E14); with the polling loops in RAM, ADC polling reaches 4.6 MS/s and DVP 32-sample chunks at 75 MS/s (E16); the V5F checks a 75 MS/s DVP stream live (E17); V3F 156 MHz build option (E19). Not yet tested: USB2 high-speed/USB3
   on J1, ADC10065 (not fitted). Experiments: [below](#experiments); chip log: `fw/LEARNINGS.md`.
   Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
 
@@ -148,6 +148,10 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E13](docs/experiments/E13.md) — 2026-12-02 — V5F core started; SD CMD6 memory overwrite found — V5F runs at 384 MHz next to the V3F (shared-RAM mailbox), 106× the V3F on flash code; its mailbox exposed an SD DMA writing 448 bytes past a buffer (fixed, D91).
 - [E14](docs/experiments/E14.md) — 2026-12-02 — V3F code from flash vs RAM — The V3F runs a loop ≈ 15× faster from RAM than from flash (no V3F I-cache); USB ISR in RAM: IN 525 → 880 kB/s, OUT → 775 kB/s.
 - [E15](docs/experiments/E15.md) — 2026-12-02 — USBFS on a direct PC port — J2 on a direct PC port: OUT 775 → 1020 kB/s (the hub limited OUT); IN stays ≈ 840–880 kB/s, set by the host (device re-arms in 1.25 µs, next packet comes 75 µs later).
+- [E16](docs/experiments/E16.md) — 2026-12-02 — V3F polling loops from flash vs RAM — From RAM, ADC1 polling follows the ADC up to 4 MS/s (flash ≈ 0.45 MS/s) and DVP re-arm handles 32-sample chunks at 75 MS/s; SD per-command time is set by the card.
+- [E17](docs/experiments/E17.md) — 2026-12-02 — V5F as a live DVP data checker — The V5F checks every sample of a 75 MS/s DVP stream at 64–72 % load; a V5F loop that only reads shared RAM locks the V3F out.
+- [E18](docs/experiments/E18.md) — 2026-12-02 — SD first read after init — The first read after init misses bytes 0–3 whenever the code is slow (flash, or 48 MHz); never from RAM at 96 MHz; throw-away read kept.
+- [E19](docs/experiments/E19.md) — 2026-12-02 — V3F at 156 MHz — PLL ×26 + FPRE /2: V3F 156 MHz passes every check; the V5F drops to 312 MHz (shared PLL), so ×32 stays the default.
 
 ## License
 

@@ -21,6 +21,15 @@
 #endif
 #define FUNCONF_PLL_MULTIPLIER RP417_PLL_MUL
 #define RP417_PLL_HZ ( (uint32_t)RP417_HSE_HZ * RP417_PLL_MUL )
+// E19 (D97): V3F prescaler FPRE (RM V1.8 RCC_CFGR0 [17:16]: HCLK = SYSCLK / 1, 2, 4). ch32fun's SystemInit always sets
+// /4; with RP417_FPRE=2 main() switches to /2 at boot (flash interface clock HCLK/4 first, as WCH/WeAct's 143.75 MHz V3F
+// setup). DS V1.9: V3F <= 160 MHz, V5F <= 400 MHz. x26 + FPRE 2 = PLL 312 MHz, V3F 156 MHz, V5F 312 MHz.
+#ifndef RP417_FPRE
+#define RP417_FPRE 4
+#endif
+#if RP417_FPRE != 4
+#define FUNCONF_SYSTEM_CORE_CLOCK ( RP417_HSE_HZ * RP417_PLL_MUL / RP417_FPRE )   // no cast: used in #if
+#endif
 #define FUNCONF_USE_HSE 1
 #define FUNCONF_USE_HSI 0
 
@@ -28,6 +37,17 @@
 // J2_DP (USBFS / USB ISP). We run our own USART1 driver on PA9/PA10 (uart.c) instead.
 #define FUNCONF_USE_UARTPRINTF 0
 #define FUNCONF_USE_DEBUGPRINTF 0
+
+// E16 (D94): time-critical V3F loops (ADC polling, DVP re-arm, SD command/data waits) run from shared RAM: V3F code
+// fetch from flash is ~15x slower (E14). Build with RP417_RAMLOOPS=0 to put them back in flash (A/B measurement).
+#ifndef RP417_RAMLOOPS
+#define RP417_RAMLOOPS 1
+#endif
+#if RP417_RAMLOOPS
+#define RAMFN __attribute__( ( section( ".data.ramcode" ), noinline ) )
+#else
+#define RAMFN __attribute__( ( noinline ) )
+#endif
 
 // The V5F core is not started in this first firmware (V3F only, no StartV5F call).
 

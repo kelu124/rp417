@@ -9,6 +9,42 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E16–E19: V3F loops in RAM, V5F DVP checker, SD first read, V3F at 156 MHz (D94–D97)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-12-ramloops-v5f-156mhz` (10 CH32 variant
+  binaries + sources, `results.txt`). Decisions: D94, D95, D96, D97.
+- **Setup:** board #1, 12 MHz HSE. Build switches: `RP417_RAMLOOPS` (polling loops in RAM or flash), `RP417_SD_RSTLGC`,
+  `RP417_PLL_MUL` + `RP417_FPRE` (V3F prescaler). RP PIO counter at 75 MHz on the DVP; SD card read-only except the
+  saved/restored LBA 0x400 window.
+- **Learned:**
+  - **V3F polling from RAM (E16):** ADC1 polling follows the ADC at every rate up to 4.0 MS/s, CPU limit ≈ 4.6 MS/s at
+    HCLK 96 MHz (flash: 0.40–0.49 MS/s, CPU-bound everywhere); at 156 MHz it keeps up with 5.71 MS/s (80 MHz, 1.5
+    cycles). DVP re-arm at 75 MHz: 32-sample chunks clean in a capture, 64-sample chunks for a 2 s stream (one ROW_DONE
+    per 853 ns); from flash 256 failed. SD 1-block reads +5 % only, writes unchanged: ≈ 300 µs per read and
+    ≈ 850 µs per write are the card's.
+  - **V5F reads of shared RAM are paced by HCLK (E17/E19):** checking a 75 MS/s stream costs the V5F 64 % at
+    96/384 MHz but 44 % at 156/312 MHz, ≈ 1.7 HCLK cycles per 32-bit word either way; a shared-RAM sum loop is also
+    faster at 312 MHz (1485 µs) than at 384 MHz (1834 µs). No V5F D-cache (RM V1.8 §1, I-cache only, CSR 0xBC2), so
+    DMA data is coherent for it.
+  - **A V5F loop of back-to-back loads on one shared-RAM word locks the V3F out** (no console until reset), at both
+    clocks and wherever the word sits; one `nop` between loads avoids it. Not in the RM.
+  - **Shared SRAM contends per 128 KB block** (RM V1.8 §1: shared 512 KB allocated in 128 KB pieces): a V5F polling a
+    mailbox in the block holding the V3F's RAM code (0x2010xxxx) slowed that code 2.1× (96 MHz) / 1.66× (156 MHz); with
+    the mailbox in another block (0x20143740) the V3F time is identical at every polling rate. Only these two placements
+    were tested: the 128 KB granularity is inferred from the RM, not measured. With the V5F checking at
+    96 MHz, 64-sample DVP chunks still lose a few samples (212 in 150 M): the DVP buffer shares the code's block.
+  - **SD first read after init (E18):** without the throw-away read, the first transfer misses bytes 0–3 (first DMA
+    word) on every read with code from flash (48 or 96 MHz, with or without RST_LGC), on 4–6 of 10 from RAM at 48 MHz,
+    never from RAM at 96 MHz. Timing-dependent; cause unknown.
+  - **V3F at 156 MHz (E19):** FPRE /2 with PLL ×26 = 312 MHz; flash interface clock HCLK/4 (`FLASH_ACTLR_LATENCY_HCLK_DIV4`)
+    as WCH/WeAct's 143.75 MHz V3F setup. Selftest 11/11, SysTick timebase exact, SD incl. CMD6, ADC1 at HCLK/2 = 78 MHz
+    (5.55 MS/s), HSADC 78 MHz (15.5 MS/s; 312/3 = 104 MHz would exceed 96), DVP 75 MHz, die 36 °C. V3F RAM code ×1.62,
+    **flash code slower** (255 vs 218 ms: flash clock 39 vs 48 MHz). Both cores run from the PLL (V5F via HPRE /1), so
+    the V5F drops to 312 MHz. The E6 ×40 build ran SYSCLK at 480 MHz, over the DS 400 MHz V5F limit.
+  - ch32fun `DELAY_US_TIME` = HCLK/8/10⁶ truncates (19 for 19.5 at 156 MHz): convert ticks with DELAY_MS_TIME.
+- **Refs:** DS V1.9 (V3F ≤ 160 MHz, V5F ≤ 400 MHz, f_ADC ≤ 80 MHz); RM V1.8 §1 (SRAM blocks, I-cache), §3 RCC_CFGR0
+  FPRE [17:16], RCC_PLLCFGR2 USBHSPLL_IN_DIV (/1–/32), §4.2.3.9 CACHE_STRTG_CTLR; WeAct LogicAnalyzerV2
+  `system_ch32h417.c` (FPRE /2, flash HCLK/4); scripts `ramloops.py`, `dvpv5f.py`, `sdfirst.py`, `v5fload.py`.
+
 ## 2026-12-02 — E15: USBFS on a direct PC port, device-side IN timing (D92)
 - **Commit:** see `.claude/commits.md` (E15). **Archive:** `fw/tests/2026-12-02-11-usbfs-direct`. Decision: D92.
 - **Setup:** user moved J2 to a direct PC port (bus 1-1; the RP is now behind the dock hubs at 1-5.4.1). `usbfs.py 5`,

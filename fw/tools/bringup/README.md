@@ -21,6 +21,10 @@ also needs `pyusb`. Run with `python3 -I`.
 | `adcdual.py` | E12 (D89): dual ADC fast interleaved: rates per clock/sample time, sample order at square-wave edges, DC offset/noise per ADC and fs/2 mismatch tone |
 | `v5fbench.py` | E13/E14 (D90): V3F loop from flash vs RAM with EHMOD off/on, V5F start/clock, same loops on the V5F, V5F polling load vs V3F speed |
 | `usbfs.py` | E9 (D85): CH32 USBFS CDC device on J2 — off/on, enumeration time, bulk IN/OUT throughput with continuity checks; E15 (D92): device-side IN timing (`usbfs stat timing`) |
+| `ramloops.py` | E16 (D94): CPU-bound V3F loops from flash vs RAM, per build (`RP417_RAMLOOPS=0/1`): ADC1 polling at every sample time, DVP chunk re-arm at 75 MHz (`dvpcap`, `dvpstream`), SD 1-block reads/writes (LBA 0x400 window, restored) |
+| `dvpv5f.py` | E17 (D95): V5F checks every sample of a 75 MS/s DVP stream live (`dvpv5f`), chunk sizes, lower rates, a control that must fail |
+| `sdfirst.py` | E18 (D96): first SD read after `sdinit 0` (no throw-away read) vs the second, per build (clock × code location × RST_LGC); read-only |
+| `clockspeed.py` | E6 (D83) / E19 (D97): flash each CH32 clock build (name contains `mul<N>`), then timebase, selftest, SD, ADC, HSADC, DVP, temperature |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

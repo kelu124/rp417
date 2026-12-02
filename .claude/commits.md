@@ -71,3 +71,10 @@
 | 2026-12-02 | (this commit) | E15 archive `fw/tests/2026-12-02-11-usbfs-direct` |
 
 - 2026-12-02 206179b — LESSONS: the bench PC has a single direct USB port; RP (J3) keeps it, CH32 J2 swaps in only for USBFS throughput tests.
+
+- 2026-12-02 (this commit) — D93–D97, E16–E19: V3F polling loops in RAM with an A/B build switch (ADC polling 0.45 → 4.6 MS/s,
+  DVP 32-sample chunks at 75 MHz; SD card-bound); V5F checks every DVP sample live (`dvpv5f`), found the V5F lock-up on a
+  pure shared-RAM load loop and per-block SRAM contention (mailbox back in `.bss`); SD first-read glitch is code-speed
+  dependent, throw-away read kept; 156 MHz V3F build option (×26, FPRE /2), µs conversions via DELAY_MS_TIME; every
+  experiment page must link a firmware archive (hook check, `EXTRA_BINS` in archive.sh). Archive
+  fw/tests/2026-12-02-12-ramloops-v5f-156mhz (10 CH32 binaries). Lessons incl. the user's "156 MHz costs the V5F 384 → 312 MHz".

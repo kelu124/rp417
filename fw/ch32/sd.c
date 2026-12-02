@@ -10,6 +10,11 @@
 #include <string.h>
 #include "sd.h"
 
+#ifndef RP417_SD_RSTLGC
+#define RP417_SD_RSTLGC 1   // E18: build with 0 to test without the D86 RST_LGC pulse before each read
+#endif
+int sd_init_flush = 1;      // E18 (D96): 1 = throw-away read at the end of sd_init (`sdinit 0` clears it)
+
 #define RESP_NONE 0x0000
 #define RESP_136  0x0100
 #define RESP_48   0x0200
@@ -22,11 +27,11 @@
 sd_card_t sd;
 __attribute__( ( aligned( 16 ) ) ) uint8_t sd_buf[SD_BUF_BLOCKS * 512];
 
-static uint32_t now_us( void ) { return SysTick->CNT / DELAY_US_TIME; }   // deltas only (wraps)
+static inline __attribute__( ( always_inline ) ) uint32_t now_us( void ) { return SysTick->CNT / DELAY_US_TIME; }   // deltas only (wraps)
 
 // >= 16 SD clocks of gap between a response and the next command (spec Ncc >= 8). Low-speed mode at div 31 is
 // ~97 kHz (SYSPLL 192 MHz on rev A), so 16 clocks ~ 165 us; high-speed mode needs only a few us.
-static void sd_gap( void )
+RAMFN static void sd_gap( void )
 {
 	uint32_t t0 = now_us();
 	while( !( SDMMC->STATUS & SDMMC_CMDSTA ) && now_us() - t0 < 5000 ) ;   // CMD line back high
@@ -34,7 +39,7 @@ static void sd_gap( void )
 }
 
 // Send a command and wait for CMDDONE or a command error. Returns 0, or the INT_FG error bits.
-uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
+RAMFN uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
 {
 	sd_gap();
 	SDMMC->INT_FG = SDMMC_IF_CMDDONE | F_ERR;
@@ -51,7 +56,7 @@ uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
 }
 
 // Wait for TRANDONE (or a data error) for up to ms. 0 = ok.
-static uint32_t sd_wait_data( uint32_t ms )
+RAMFN static uint32_t sd_wait_data( uint32_t ms )
 {
 	uint32_t t0 = now_us();
 	while( 1 )
@@ -168,12 +173,12 @@ int sd_init( void )
 
 	// Board #1: the first data transfer after init leaves bytes 0..3 and 0x1f0..0x1ff of the buffer unwritten (DMA/FIFO
 	// start-up, not understood yet); every later transfer is complete. Do one throw-away read so callers never see it.
-	sd_read( 0, 1, sd_buf );
+	if( sd_init_flush ) sd_read( 0, 1, sd_buf );
 	return 0;
 }
 
 // Read n blocks (CMD17 for one, CMD18 + CMD12 for more: rp569 found a single-block CMD18 never raises TRANDONE).
-int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
+RAMFN int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 {
 	if( !sd.ok || !n || lba + n > sd.sectors ) return -1;
 	uint32_t addr = sd.hc ? lba : lba * 512;
@@ -184,8 +189,10 @@ int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 	// D86: reset the transmit/receive logic first (CONTROL RST_LGC, RM 33.3.4). In high-speed mode the data the card
 	// streams after the last block of a CMD18, until CMD12 stops it, stays in the controller and corrupts the next read
 	// of a different length (3rd block from byte ~240 for 64 after 1; 1 after 32 fails with INT_FG 0x8080).
+#if RP417_SD_RSTLGC
 	SDMMC->CONTROL |= SDMMC_RST_LGC;
 	SDMMC->CONTROL &= ~SDMMC_RST_LGC;
+#endif
 	SDMMC->INT_FG = 0xffff;
 	SDMMC->DMA_BEG1 = (uint32_t)buf;
 	SDMMC->TRAN_MODE = 0;   // card -> controller
@@ -199,7 +206,7 @@ int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 	return 0;
 }
 
-static int sd_wait_ready( uint32_t ms )   // card releases DAT0 when it has finished programming
+RAMFN static int sd_wait_ready( uint32_t ms )   // card releases DAT0 when it has finished programming
 {
 	uint32_t t0 = now_us();
 	while( !( SDMMC->STATUS & SDMMC_DAT0STA ) )
@@ -210,7 +217,7 @@ static int sd_wait_ready( uint32_t ms )   // card releases DAT0 when it has fini
 // Write n blocks: CMD24 (n = 1) or CMD25 + CMD12, then wait for the card to leave busy. rp569 SDCardWriteMulSec:
 // TRAN_MODE bit 6 for a single block only (with it, a multi-block DMA stops after block 1), RESPONSE3 written at
 // every block gap.
-int sd_write( uint32_t lba, uint32_t n, const uint8_t *buf )
+RAMFN int sd_write( uint32_t lba, uint32_t n, const uint8_t *buf )
 {
 	if( !sd.ok || !n || lba + n > sd.sectors ) return -1;
 	if( sd_wait_ready( 500 ) ) return -2;

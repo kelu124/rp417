@@ -37,6 +37,9 @@ static uint32_t millis( void )
 	return SysTick->CNT / DELAY_MS_TIME;   // 32-bit SysTick wraps after ~10.7 s at HCLK; only used for deltas
 }
 
+// E19 (D97): tick -> us conversions use DELAY_MS_TIME (exact): SysTick = HCLK/8, and ch32fun's DELAY_US_TIME is an
+// integer (156 MHz / 8 = 19.5 ticks/us -> 19, 2.6 % error at 156 MHz). Delay_Us and sd.c timeouts keep DELAY_US_TIME.
+
 // ---------------------------------------------------------------- USART1
 // Same BRR formula as ch32fun's own UART printf for H41x (uartdemo example).
 // ⚠️ To verify on hardware: USART1 kernel clock vs FUNCONF_SYSTEM_CORE_CLOCK (baud may be off by the HB divider).
@@ -247,7 +250,7 @@ static void cmd_sdwtest( uint32_t lba, uint32_t n, uint32_t chunk )
 		for( uint32_t i = 0; i < k * 512; i += 4 ) { uint32_t v = ( b * 512 + i ) ^ seed; memcpy( sd_buf + i, &v, 4 ); }
 		uint32_t t0 = SysTick->CNT;
 		r = sd_write( b, k, sd_buf );
-		wus += ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+		wus += ( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME;
 		if( r ) { printf( "write %lu+%lu failed %d flags %08lx (original saved, not restored)\n", (unsigned long)b, (unsigned long)k, r, (unsigned long)sd.last_flags ); return; }
 		memset( sd_buf, 0x5a, k * 512 );
 		if( ( r = sd_read( b, k, sd_buf ) ) ) { printf( "readback %lu failed %d\n", (unsigned long)b, r ); return; }
@@ -283,7 +286,7 @@ static void cmd_sdstream( uint32_t lba, uint32_t win, uint32_t chunk, uint32_t t
 		for( uint32_t i = 0; i < chunk * 512; i += 4 ) { uint32_t v = ( ( b * 512 + i ) ^ ( pass * 0x9e3779b9u ) ); memcpy( sd_buf + i, &v, 4 ); }
 		uint32_t t0 = SysTick->CNT;
 		int r = sd_write( b, chunk, sd_buf );
-		uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+		uint32_t us = ( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME;
 		if( r ) { printf( "write %lu failed %d flags %08lx at block %lu (window NOT restored: sdstream again restores nothing)\n", (unsigned long)b, r, (unsigned long)sd.last_flags, (unsigned long)done ); break; }
 		n++; sum += us; if( us < mn ) mn = us; if( us > mx ) mx = us;
 		int k = 0; while( ( 2u << k ) <= us && k < 23 ) k++;
@@ -323,7 +326,7 @@ static void cmd_sdbench( uint32_t lba, uint32_t n, uint32_t chunk )
 		if( r ) { printf( "sd read %lu+%lu failed %d flags %08lx\n", (unsigned long)( lba + done ), (unsigned long)k, r, (unsigned long)sd.last_flags ); return; }
 		done += k;
 	}
-	uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+	uint32_t us = ( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME;
 	printf( "sd read %lu blocks (%lu KiB) in %lu us = %lu KiB/s, chunk %lu\n", (unsigned long)n, (unsigned long)( n / 2 ),
 	        (unsigned long)us, (unsigned long)( us ? (uint64_t)n * 512 * 1000000 / 1024 / us : 0 ), (unsigned long)chunk );
 }
@@ -497,13 +500,37 @@ static void cmd_adcdual( int ch, int pre, int smp, uint32_t n, int flags )
 	uint32_t thr = ( mn + mx ) / 2, rises = 0, first = 0, last = 0;
 	for( uint32_t i = 1; i < n; i++ )
 		if( adc_buf[i - 1] < thr && adc_buf[i] >= thr ) { if( !rises ) first = i; last = i; rises++; }
-	uint32_t us100 = ticks * 100 / DELAY_US_TIME;
+	uint32_t us100 = ticks * 100 * 1000ull / DELAY_MS_TIME;
 	printf( "adcdual ch %d pre /%d%s smp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean adc1 %lu adc2 %lu; rises %lu, "
 	        "samples/period x100 %lu\n", ch, ( flags & 8 ) ? pre + 5 : 2 * ( pre + 1 ), ( flags & 8 ) ? " usbhs" : "", smp, flags,
 	        (unsigned long)n, (unsigned long)( us100 / 100 ), (unsigned long)( us100 % 100 ),
 	        (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn, (unsigned long)mx,
 	        (unsigned long)( s1 / ( n / 2 ) ), (unsigned long)( s2 / ( n / 2 ) ), (unsigned long)rises,
 	        (unsigned long)( rises > 1 ? ( last - first ) * 100 / ( rises - 1 ) : 0 ) );
+}
+
+// CPU polling of ADC1 in continuous mode (E16: RAMFN = from RAM unless RP417_RAMLOOPS=0). Returns SysTick ticks for
+// n samples; *ovr counts samples where the next EOC was already set when the loop came back (the CPU is the limit).
+RAMFN static uint32_t adc_poll( uint32_t n, uint32_t *ovr )
+{
+	volatile uint32_t *st = &ADC1->STATR, *dr = &ADC1->RDATAR;
+	uint32_t o = 0;
+	ADC1->CTLR2 |= 2;   // CONT
+	ADC1->STATR = 0;
+	ADC1->CTLR2 |= 0x00500000;
+	while( !( *st & 2 ) ) ;
+	(void)*dr;
+	uint32_t t0 = SysTick->CNT;
+	for( uint32_t i = 0; i < n; i++ )
+	{
+		while( !( *st & 2 ) ) ;
+		adc_buf[i] = *dr;   // reading RDATAR clears EOC
+		if( *st & 2 ) o++;
+	}
+	uint32_t ticks = SysTick->CNT - t0;
+	ADC1->CTLR2 &= ~2;
+	*ovr = o;
+	return ticks;
 }
 
 // flags: bit0 = DMA (else CPU polling), bit1 = input buffer off (WCH ADC_DMA example: off for speed),
@@ -516,7 +543,6 @@ static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags 
 	adc_setup( pre, smp, lp, ch, flags & 8 );
 	if( flags & 2 ) ADC1->CTLR1 &= ~ADC_BUFEN;
 	if( flags & 4 ) ADC1->AUX |= 1u << ch; else ADC1->AUX &= ~( 1u << ch );
-	volatile uint32_t *st = &ADC1->STATR, *dr = &ADC1->RDATAR;
 	uint32_t ovr = 0, t0, ticks;
 	if( flags & 1 )
 	{
@@ -540,20 +566,7 @@ static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags 
 	}
 	else
 	{
-		ADC1->CTLR2 |= 2;   // CONT
-		ADC1->STATR = 0;
-		ADC1->CTLR2 |= 0x00500000;
-		while( !( *st & 2 ) ) ;
-		(void)*dr;
-		t0 = SysTick->CNT;
-		for( uint32_t i = 0; i < n; i++ )
-		{
-			while( !( *st & 2 ) ) ;
-			adc_buf[i] = *dr;   // reading RDATAR clears EOC
-			if( *st & 2 ) ovr++;   // next conversion already done before we came back: the CPU is the limit
-		}
-		ticks = SysTick->CNT - t0;
-		ADC1->CTLR2 &= ~2;
+		ticks = adc_poll( n, &ovr );
 	}
 	adc_n = n;
 	uint32_t mn = 0xffff, mx = 0, sum = 0;
@@ -561,7 +574,7 @@ static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags 
 	uint32_t thr = ( mn + mx ) / 2, rises = 0, first = 0, last = 0;
 	for( uint32_t i = 1; i < n; i++ )
 		if( adc_buf[i - 1] < thr && adc_buf[i] >= thr ) { if( !rises ) first = i; last = i; rises++; }
-	uint32_t us100 = ticks * 100 / DELAY_US_TIME;   // 0.01 us
+	uint32_t us100 = ticks * 100 * 1000ull / DELAY_MS_TIME;   // 0.01 us
 	printf( "adcrun ch %d pre /%d%s smp %d lp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; rises %lu, "
 	        "samples/period x100 %lu; late %lu\n", ch, ( flags & 8 ) ? pre + 5 : 2 * ( pre + 1 ), ( flags & 8 ) ? " usbhs" : "",
 	        smp, lp, flags, (unsigned long)n,
@@ -598,7 +611,7 @@ static void cmd_hsrun( int ch, int div, uint32_t n )
 	adc_n = n;
 	uint32_t mn = 0xffff, mx = 0, sum = 0, got = 0;
 	for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_buf[i] & 0x3ff; adc_buf[i] = v; sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; got++; }
-	uint32_t us100 = ticks * 100 / DELAY_US_TIME;
+	uint32_t us100 = ticks * 100 * 1000ull / DELAY_MS_TIME;
 	printf( "hsrun ch %d div %d (%lu MHz) n %lu: %s%lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; statr %03lx\n", ch, div,
 	        (unsigned long)( RP417_PLL_HZ / 1000000 / ( div + 1 ) ), (unsigned long)n, to ? "TIMEOUT " : "", (unsigned long)( us100 / 100 ),
 	        (unsigned long)( us100 % 100 ), (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn,
@@ -732,9 +745,9 @@ static void handle_line( char *line )
 	if( !cmd ) return;
 
 	if( !strcmp( cmd, "ping" ) ) printf( "pong\n" );
-	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hclk %lu flash actlr %lx\n",
+	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hclk %lu fpre %d flash actlr %lx ramloops %d\n",
 	                                          (unsigned long)RP417_HSE_HZ, RP417_PLL_MUL, (unsigned long)RP417_PLL_HZ,
-	                                          (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK, (unsigned long)FLASH->ACTLR );
+	                                          (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK, RP417_FPRE, (unsigned long)FLASH->ACTLR, RP417_RAMLOOPS );
 	else if( !strcmp( cmd, "clk" ) )
 		printf( "sysclk %lu hse %lu cfgr0 %08lx\n", (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
 		        (unsigned long)HSE_VALUE, (unsigned long)RCC->CFGR0 );
@@ -775,6 +788,8 @@ static void handle_line( char *line )
 	else if( !strcmp( cmd, "sdinit" ) )
 	{
 		// SD_CD (PD0, 47 k pull-up): 0 = card in, 1 = no card (measured on board #1, 2026-12-02)
+		// sdinit [flush]: flush 0 skips the throw-away read at the end of sd_init (E18), any later sdinit keeps the last value
+		if( arg ) sd_init_flush = parse_hex( arg ) != 0;
 		if( funDigitalRead( PIN_SD_CD ) ) printf( "sd no card (sd_cd 1)\n" );
 		else sd_print_init( sd_init() );
 	}
@@ -931,13 +946,28 @@ static void handle_line( char *line )
 			uint32_t t0 = SysTick->CNT;
 			while( v5f_mb.magic != V5F_MAGIC && SysTick->CNT - t0 < 100 * DELAY_MS_TIME ) ;
 			printf( "v5f start: magic %08lx after %lu us, hart %lu sp %08lx\n", (unsigned long)v5f_mb.magic,
-			        (unsigned long)( ( SysTick->CNT - t0 ) / DELAY_US_TIME ), (unsigned long)v5f_mb.hart, (unsigned long)v5f_mb.sp );
+			        (unsigned long)( ( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME ), (unsigned long)v5f_mb.hart, (unsigned long)v5f_mb.sp );
+		}
+		else if( arg && !strcmp( arg, "chk" ) )   // debug: start the DVP checker with nothing to check, then stop it
+		{
+			v5f_mb.dvp_k = 0; v5f_mb.dvp_stop = 0; v5f_mb.chk_k = 0;
+			v5f_mb.arg0 = (uint32_t)dvp_buf; v5f_mb.arg1 = 1024; v5f_mb.arg2 = 64;
+			v5f_mb.cmd = V5F_CMD_DVPCHECK;
+			uint32_t t0 = SysTick->CNT;
+			while( SysTick->CNT - t0 < 10 * DELAY_MS_TIME ) ;
+			printf( "chk: cmd %lu loops %lu\n", (unsigned long)v5f_mb.cmd, (unsigned long)v5f_mb.loops );
+			v5f_mb.dvp_stop = 1;
+			t0 = SysTick->CNT;
+			while( v5f_mb.cmd && SysTick->CNT - t0 < 100 * DELAY_MS_TIME ) ;
+			printf( "chk: cmd %lu after stop, done %lu\n", (unsigned long)v5f_mb.cmd, (unsigned long)v5f_mb.done );
 		}
 		else if( arg && !strcmp( arg, "idle" ) )
 		{
 			char *a2 = next_word( &line );
+			char *a3 = next_word( &line );
 			v5f_mb.idle_nops = a2 ? parse_hex( a2 ) : 0;
-			printf( "v5f idle nops %lu\n", (unsigned long)v5f_mb.idle_nops );
+			if( a3 ) v5f_mb.chk_idle = parse_hex( a3 );   // v5f idle <mailbox nops> [checker nops] (E17)
+			printf( "v5f idle nops %lu chk %lu\n", (unsigned long)v5f_mb.idle_nops, (unsigned long)v5f_mb.chk_idle );
 		}
 		else if( arg && !strcmp( arg, "bench" ) )
 		{
@@ -948,7 +978,7 @@ static void handle_line( char *line )
 			uint32_t t0 = SysTick->CNT;
 			uint32_t r3 = ( kind == 3 ) ? v5f_bench_mem( (const volatile uint32_t *)adc_buf, n, 16 ) : ( kind == 4 ) ? v5f_bench_alu_ram( n ) : v5f_bench_alu( n );
 			uint32_t t3 = SysTick->CNT - t0;
-			if( v5f_mb.magic != V5F_MAGIC ) { printf( "v5f bench %lu n %lu: v3f %lu us result %08lx | v5f not running\n", (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 / DELAY_US_TIME ), (unsigned long)r3 ); return; }
+			if( v5f_mb.magic != V5F_MAGIC ) { printf( "v5f bench %lu n %lu: v3f %lu us result %08lx | v5f not running\n", (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 * 1000ull / DELAY_MS_TIME ), (unsigned long)r3 ); return; }
 			uint32_t d0 = v5f_mb.done;
 			v5f_mb.arg0 = n; v5f_mb.arg1 = (uint32_t)adc_buf; v5f_mb.arg2 = 16;
 			t0 = SysTick->CNT;
@@ -956,8 +986,8 @@ static void handle_line( char *line )
 			while( v5f_mb.done == d0 && SysTick->CNT - t0 < 900 * DELAY_MS_TIME ) ;
 			uint32_t t5 = SysTick->CNT - t0;
 			printf( "v5f bench %lu n %lu: v3f %lu us result %08lx | v5f %lu us (mailbox) %lu cycles result %08lx %s\n",
-			        (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 / DELAY_US_TIME ), (unsigned long)r3,
-			        (unsigned long)( t5 / DELAY_US_TIME ), (unsigned long)v5f_mb.cycles, (unsigned long)v5f_mb.result,
+			        (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 * 1000ull / DELAY_MS_TIME ), (unsigned long)r3,
+			        (unsigned long)( t5 * 1000ull / DELAY_MS_TIME ), (unsigned long)v5f_mb.cycles, (unsigned long)v5f_mb.result,
 			        v5f_mb.done == d0 ? "TIMEOUT" : ( v5f_mb.result == r3 ? "match" : "MISMATCH" ) );
 		}
 		else
@@ -966,7 +996,7 @@ static void handle_line( char *line )
 			uint32_t l0 = v5f_mb.loops, m0 = v5f_mb.mcycle, t0 = SysTick->CNT;
 			while( SysTick->CNT - t0 < 100 * DELAY_MS_TIME ) ;
 			uint32_t l1 = v5f_mb.loops, m1 = v5f_mb.mcycle, t1 = SysTick->CNT;
-			uint32_t us = ( t1 - t0 ) / DELAY_US_TIME;
+			uint32_t us = ( t1 - t0 ) * 1000ull / DELAY_MS_TIME;
 			printf( "v5f magic %08lx hart %lu: loops +%lu, mcycle +%lu in %lu us -> %lu Hz\n", (unsigned long)v5f_mb.magic,
 			        (unsigned long)v5f_mb.hart, (unsigned long)( l1 - l0 ), (unsigned long)( m1 - m0 ), (unsigned long)us,
 			        (unsigned long)( (uint64_t)( m1 - m0 ) * 1000000ull / us ) );
@@ -1044,6 +1074,23 @@ static void handle_line( char *line )
 		        (unsigned long)( (uint64_t)k * chunk * 1000u / ( ms ? ms : 1 ) ), (unsigned long)bad, (unsigned long)fl,
 		        (unsigned long)w );
 	}
+	else if( !strcmp( cmd, "dvpv5f" ) )
+	{
+		// dvpv5f <chunk> <ms> (hex), E17 (D95): ring stream, every sample checked live by the V5F (needs `v5f start`)
+		char *a2 = next_word( &line );
+		uint32_t chunk = arg ? parse_hex( arg ) : 0x400, ms = a2 ? parse_hex( a2 ) : 0x3e8, fl, w, us, cu;
+		if( v5f_mb.magic != V5F_MAGIC ) { printf( "err v5f not started\n" ); return; }
+		uint32_t k = dvp_ring( chunk, ms, &fl, &w, &us, &cu );
+		uint64_t cyc = (uint64_t)us * ( RP417_PLL_HZ / 1000000u );   // V5F clock = PLL (E13)
+		printf( "dvpv5f chunk %lu %lu ms: chunks %lu = %lu samples (%lu S/s), ifr|st %04lx, waited %lu ms; v5f %s checked %lu chunks, "
+		        "bad samples %lu (first %ld), lag max %lu of %lu slots, overrun %lu, busy %lu.%lu %% of the stream time, caught up %lu ms after\n",
+		        (unsigned long)chunk, (unsigned long)ms, (unsigned long)k, (unsigned long)( k * chunk ),
+		        (unsigned long)( us ? (uint64_t)( k - 1 ) * chunk * 1000000u / us : 0 ), (unsigned long)fl, (unsigned long)w,
+		        v5f_mb.cmd ? "STUCK" : "done", (unsigned long)v5f_mb.chk_k, (unsigned long)v5f_mb.chk_bad,
+		        (long)( v5f_mb.chk_first == 0xffffffffu ? -1 : (long)v5f_mb.chk_first ), (unsigned long)v5f_mb.chk_lagmax,
+		        (unsigned long)( DVP_BUF_SAMPLES / chunk ), (unsigned long)v5f_mb.chk_over,
+		        (unsigned long)( cyc ? v5f_mb.chk_busy * 1000ull / cyc / 10 : 0 ), (unsigned long)( cyc ? v5f_mb.chk_busy * 1000ull / cyc % 10 : 0 ), (unsigned long)cu );
+	}
 	else if( !strcmp( cmd, "dvppol" ) )
 	{
 		dvp_cr0_extra = arg ? parse_hex( arg ) : 0;
@@ -1091,10 +1138,10 @@ static void handle_line( char *line )
 		{
 			uint32_t n = ufs.in_timed ? ufs.in_timed : 1;
 			printf( "usbfs in timed %lu wait avg_ns %lu max_us %lu dev avg_ns %lu max_ns %lu hist",
-			        (unsigned long)ufs.in_timed, (unsigned long)( (uint64_t)ufs.in_wait_sum * 1000 / DELAY_US_TIME / n ),
-			        (unsigned long)( ufs.in_wait_max / DELAY_US_TIME ),
-			        (unsigned long)( (uint64_t)ufs.in_dev_sum * 1000 / DELAY_US_TIME / ( ufs.in_pkts ? ufs.in_pkts : 1 ) ),
-			        (unsigned long)( (uint64_t)ufs.in_dev_max * 1000 / DELAY_US_TIME ) );
+			        (unsigned long)ufs.in_timed, (unsigned long)( (uint64_t)ufs.in_wait_sum * 1000 * 1000ull / DELAY_MS_TIME / n ),
+			        (unsigned long)( ufs.in_wait_max * 1000ull / DELAY_MS_TIME ),
+			        (unsigned long)( (uint64_t)ufs.in_dev_sum * 1000 * 1000ull / DELAY_MS_TIME / ( ufs.in_pkts ? ufs.in_pkts : 1 ) ),
+			        (unsigned long)( (uint64_t)ufs.in_dev_max * 1000 * 1000ull / DELAY_MS_TIME ) );
 			for( int i = 0; i < 12; i++ ) printf( " %lu", (unsigned long)ufs.in_hist[i] );
 			printf( "\n" );
 		}
@@ -1117,7 +1164,7 @@ static void handle_line( char *line )
 			RCC->CTLR |= RCC_USBHS_PLLON;
 			uint32_t t0 = SysTick->CNT, ok = 0;
 			while( SysTick->CNT - t0 < 10 * DELAY_MS_TIME ) if( RCC->CTLR & RCC_USBHS_PLLRDY ) { ok = 1; break; }
-			uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+			uint32_t us = ( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME;
 			if( ok ) RCC->CFGR0 |= RCC_UTMION;
 			printf( "usbpll src %lu div %lu ref %lu: %s after %lu us, pllcfgr2 %08lx ctlr %08lx\n", (unsigned long)src,
 			        (unsigned long)div, (unsigned long)ref, ok ? "LOCKED" : "no lock", (unsigned long)us,
@@ -1159,8 +1206,13 @@ static void handle_line( char *line )
 int main( void )
 {
 	SystemInit();
-#if FUNCONF_SYSTEM_CORE_CLOCK > 60000000
+#if FUNCONF_SYSTEM_CORE_CLOCK > 120000000
+	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV4;   // E19: as WeAct's 143.75 MHz V3F setup
+#elif FUNCONF_SYSTEM_CORE_CLOCK > 60000000
 	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV2;   // as WCH EVT SetSysClock at 100/120 MHz HCLK
+#endif
+#if RP417_FPRE == 2
+	RCC->CFGR0 = ( RCC->CFGR0 & ~RCC_FPRE ) | RCC_FPRE_DIV2;   // E19 (D97): V3F = HCLK = SYSCLK / 2 (flash clock set first)
 #endif
 	// D90: FLASH enhanced read mode (RM V1.8 46.3, ACTLR EHMOD bit 7, needs the FPEC keys): V3F code from flash +17 %.
 	// The firmware never erases/programs flash (UART ISP runs in the bootloader after a reset, which exits the mode).

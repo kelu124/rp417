@@ -145,6 +145,33 @@ holds the *how to work* part.
 - **Know the resolution of a host-side rate:** `usbfs.py` reads 64 KiB chunks over 5 s, so its IN rate moves in ≈ 1.5 %
   steps and the 880 vs 833 kB/s "drop" was mostly that. Prefer a device-side count over a short window.
 
+### E16–E19 RAM loops, V5F checker, SD init, 156 MHz (2026-12-02)
+- **Re-measure every "CPU-limited" result after moving the loop to RAM, with an A/B build of the same source**
+  (`RP417_RAMLOOPS=0/1`): ADC polling went from 0.45 to 4.6 MS/s and DVP chunks from 512 to 32 samples; SD did not move
+  (the card was the limit). One build switch, two binaries, one script: the comparison is clean.
+- **Running the CH32's main core at 156 MHz means slowing its second core from 384 to 312 MHz, because both share one
+  clock** (user's lesson). V3F = PLL / FPRE, V5F = PLL / HPRE (/1): with FPRE /4 the V3F caps at 100 MHz (PLL ≤ 400 MHz for the V5F; the E6 ×40 build ran SYSCLK at 480 MHz, over that limit:
+  WCH's 480 MHz presets halve the V5F with HPRE /2),
+  with FPRE /2 the PLL must drop to ≤ 320 MHz for the V3F's 160 MHz limit. Pick the split per experiment: 96/384 (default)
+  for V5F work, 156/312 when the V3F is the bottleneck.
+- **A second core can starve the first on shared RAM:** a V5F loop of plain loads on one mailbox word locked the V3F out
+  completely (looked like a firmware hang: no console, needs a reset). Add a pause to every V5F polling loop. When a
+  two-core test hangs, first suspect the idle loop.
+- **Shared SRAM contends per 128 KB block, not per clock ratio.** A polling V5F slowed V3F RAM code 1.66–2.1×, which I first
+  blamed on the 156 MHz clock ratio. The real change was mine: an initializer moved the mailbox from `.bss` into `.data`,
+  next to the RAM code. Back in `.bss` (another block): no slowdown at any rate, either clock. When a result flips between
+  two builds, list everything that moved (`nm -n`), not only the parameter you meant to change.
+- **Make the debug path minimal before guessing:** the `v5f chk` command (start and stop the checker with no data) hung
+  too, which ruled out the DVP, the ring logic and the printf in one step.
+- **Integer time constants lie at odd clocks:** ch32fun `DELAY_US_TIME` = HCLK/8/1e6 = 19 at 156 MHz (19.5): every µs
+  printed was 2.6 % off and rates looked 2.6 % low. Cross-check one rate against a known source (RP counter at 75 MHz)
+  whenever the clock changes.
+- **A bug that "went away" can be hidden by speed:** the SD first-read glitch vanished at 96 MHz with RAM code and came
+  back with flash code or at 48 MHz. Bisect the factors (clock × code location × the suspected fix) before deleting a
+  workaround.
+- **Report live state from a worker core:** the first V5F checker wrote its stats only at the end, so lagging runs
+  printed stale numbers from the previous run. Publish counters as they change and wait for the worker to finish.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked
@@ -161,4 +188,8 @@ holds the *how to work* part.
   only for a USBFS throughput run (the hub costs ~25 % OUT, E15), and ask the user before any RP reflash while J3 is on the hub.
 - `lsusb` hangs on a wedged device: poll `/sys/bus/usb/devices/*/idVendor` instead, with `timeout` on every USB tool.
 - A physical action (replug, second cable) needs the user: stop, say exactly which connector, and wait.
+- **One board, one test process.** A background suite that looked dead (no output: Python buffers stdout into a file)
+  was still running when a second copy started, and a manual `wchuart.py info` (= `pwr cycle`) hit the middle of both.
+  Run suites with `PYTHONUNBUFFERED=1` under `flock`, refuse to start if `fuser /dev/ttyACM*` shows a user, and never
+  touch the board by hand while a suite runs.
 - Keep bring-up scripts in the repo (`fw/tools/bringup/`) with what each one showed; scratch files get lost.

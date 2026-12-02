@@ -66,15 +66,27 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E13 (done 2026-12-02, D90/D91) V5F core started (384 MHz, mailbox); found + fixed the SD CMD6 stray transfer
 - [x] E15 (done 2026-12-02, D92) USBFS with J2 on a direct port: OUT 1020 kB/s, IN ≈ 850 kB/s host-limited (device re-arm 1.25 µs)
 - [x] E14 (done 2026-12-02, D90) V3F code from flash ≈ 15× slower than from RAM; USB ISR in RAM: IN 880 kB/s, OUT 775 kB/s
+- [x] E16 (done 2026-12-02, D94) V3F polling loops from RAM: ADC polling 0.45 → 4.6 MS/s, DVP 75 MHz with 32-sample chunks; SD unchanged (card-bound)
+- [x] E17 (done 2026-12-02, D95) V5F checks every DVP sample at 75 MS/s (64–72 % load); a V5F spinning on shared RAM locks the V3F out
+- [x] E18 (done 2026-12-02, D96) SD first read after init: glitch depends on code speed (flash / 48 MHz); throw-away read kept
+- [x] E19 (done 2026-12-02, D97) V3F at 156 MHz (PLL ×26, FPRE /2, V5F 312 MHz): all checks pass; default stays ×32
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
 ## Firmware — from board #1 bring-up (2026-12-02)
 - [x] SD high-speed (CMD6) at PLL ×32/×40 (done 2026-12-02, D86: rising-edge sampling after CMD6 + RST_LGC before each read; TUNE delays not needed)
 - [x] Start the V5F core (done 2026-12-02, E13/D90: 384 MHz, shared-RAM mailbox, `v5f` console command)
-- [ ] V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
-- [ ] E14 follow-ups: move the remaining V3F polling loops to RAM and re-measure (ADC1 polling, DVP chunk re-arm,
-      SD per-command path); use the V5F for a capture/processing task (it has the cache; e.g. DVP re-arm or ADC block stats)
+- [x] V3F 156 MHz build (done 2026-12-02, E19/D97: `RP417_PLL_MUL=26 RP417_FPRE=2`)
+- [ ] ×40 build (E6) runs SYSCLK = V5F clock at 480 MHz, over the DS 400 MHz V5F limit (V5F was not started then): set
+      HPRE /2 for ×40 (as WCH's 480 MHz presets) or drop the option
+- [ ] SD first-read glitch (E18/D96): find the cause (time between the clock switch to high-speed mode and the first
+      CMD17? DMA start-up?) — the throw-away read hides it meanwhile
+- [ ] V5F: try the DVP re-arm from the V5F itself (peripheral access from hart 1), so the V3F is free
+- [ ] SRAM layout (D97): put the V3F RAM code, the DVP/ADC buffers and V5F-shared data in different 128 KB blocks
+      (linker script): 64-sample DVP chunks lost 212 samples in 150 M at 96 MHz with the V5F checking (buffer + code share a block)
+- [ ] 156 MHz build: flash code is slower (flash clock HCLK/4 = 39 MHz); check the RM for the flash clock limit before
+      trying HCLK/2 = 78 MHz
+- [x] E14 follow-ups (done 2026-12-02): remaining V3F polling loops in RAM (E16/D94); V5F as a live DVP checker (E17/D95)
 - [x] USBFS on a direct PC port (done 2026-12-02, E15/D92: OUT 1020 kB/s; IN host-limited, EP3 ping-pong done).
       Optional: host-side libusb reader with large bulk transfers to approach 1.2 MB/s IN
 - [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: ~~dual-ADC fast interleaved~~ (done E12/D89: 11.43 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
@@ -83,7 +95,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] Next feature tests: CH32 USB2 high-speed on J1 (E2; clock done D84, USBFS on J2 done E9/D85); USB3 on J1 (E7)
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
-- [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
+- [x] (2026-12-02, E18/D96: reproduced with slow code only; throw-away read kept, cause still open above) SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
       (2026-12-02: probably the same leftover-data effect fixed by D86's RST_LGC pulse: retest by removing the throw-away read in sd_init)
       (2026-12-02, D91: the leftover data was most likely a stray transfer armed by sd_cmd6; sd_init does not use CMD6, so retest anyway)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
