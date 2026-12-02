@@ -69,6 +69,13 @@ holds the *how to work* part.
 - **Keep the binaries:** each test session's firmware pair now goes to `fw/tests/` (D78). Rebuilding an old commit
   takes a git worktree plus `CH32FUN=` / `-DCH32FUN_PATH=` and `-DPICO_SDK_PATH=`.
 
+### Hooks (2026-12-02)
+- **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
+  The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked
+  "acknowledged". Hash the diff content too.
+- A hook cannot judge "significant": make it detect *work without a matching record* and leave the judgement to
+  Claude, with an explicit acknowledge path and a `stop_hook_active` loop guard.
+
 ### Host / tooling
 - **Find the board by USB identity, never by `/dev/ttyACMx`** (user request): pyserial `list_ports`, VID:PID 1209:0001,
   product "rp417 supervisor", `location` ending `:1.0` (console) / `:1.2` (CDC1). USB serial = RP chip ID.

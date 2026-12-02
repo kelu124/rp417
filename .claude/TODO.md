@@ -38,6 +38,21 @@ Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add e
 - [ ] **J5 + U10 (ADC10065, user-fitted, D42) → DVP capture** of the generator via capture switch B1, PCLK = Si5351
       CLK1 (path already verified to 100 MHz). Needs the DVP + DMA firmware (see below).
 
+## Proposed experiments, board #1 (Claude, 2026-12-02): need the user's pick
+No hardware change needed unless marked. Order = recommended.
+- [ ] E1 **DVP gapless capture of the RP counter** (SPEC §3 open point, D16/D55): RP PIO counter on GPIO20–30 at
+      a few MHz → CH32 DVP + DMA ping-pong, check that the sequence has no gap across lines/frames, then raise the rate
+- [ ] E2 **CH32 USB2 high-speed on J2** with the 12 MHz HSE (USBHS PLL via SYS_PLL ÷ USBHSPLL_IN_DIV): enumerate,
+      bulk throughput to the PC. Same PLL unlocks the 80 MHz ADC clock (ADC1 5 MS/s)
+- [ ] E3 **DAC → ADC loopback on PA4/PA5** (DAC1/DAC2 outputs, RP lines tri-stated): ramp the DAC, read ADC1
+      (and HSADC on PC0–3 not possible) → ADC+DAC linearity (INL/DNL) without the generator
+- [ ] E4 Quick ones: internal temperature + Vrefint (TSVREFE), as a baseline for the USB3 thermal test (D25);
+      three-crystal ppm table (CH32 HSE vs Si5351 vs RP XOSC, each counted by the others)
+- [ ] E5 **SD for capture storage**: sustained write over 100+ MB, CMD6 high-speed → 48 MHz, write latency histogram
+- [ ] E6 Clock headroom: raise HCLK/V3F above 48 MHz (PLL 192 MHz) and re-run selftest + ADC; start the V5F core
+- [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
+- [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
+
 ## Firmware — from board #1 bring-up (2026-12-02)
 - [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
