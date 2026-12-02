@@ -3,6 +3,10 @@
 How to order the v1.0 board, fabricated and assembled by JLCPCB. Background: [bill of materials](bom.md),
 [layout and routing](layout.md).
 
+> ⚠️ **Known BOM error in v1.0 (found 2026-12-02):** `bom.csv` lists **C50430 (12 MHz)** on Y1, Y2 *and* Y3. Only Y3
+> (RP2354B) should be 12 MHz: Y2 (CH32 HSE) must be **C9006** 25 MHz 12 pF and Y1 (Si5351) **C70582** 25 MHz 10 pF,
+> as in the schematic. Fix the two lines before re-ordering. Boards already built run with the 12 MHz part (D72).
+
 ## Files
 
 | File | Where it goes |

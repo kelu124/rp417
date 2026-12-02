@@ -90,7 +90,7 @@ static const struct { const char *name; uint32_t sel; } mco_srcs[] = {
 	{ "off", RCC_CFGR0_MCO_NOCLOCK },
 	{ "sys", RCC_CFGR0_MCO_SYSCLK },   // 400 MHz: too fast for the RP counter, scope only
 	{ "hsi", RCC_CFGR0_MCO_HSI },
-	{ "hse", RCC_CFGR0_MCO_HSE },      // 25 MHz crystal: default, measured by the RP 'freq' command
+	{ "hse", RCC_CFGR0_MCO_HSE },      // HSE crystal (RP417_HSE_HZ): default, measured by the RP 'freq' command
 	{ "pll2", RCC_CFGR0_MCO_PLL_DIV2 },
 };
 
@@ -225,7 +225,7 @@ int main( void )
 	funPinMode( PIN_SD_CD, GPIO_CNF_IN_PUPD, GPIO_Speed_10MHz );
 	funDigitalWrite( PIN_SD_CD, FUN_HIGH );   // pull-up
 
-	// MCO = HSE (25 MHz) on PB0 so the RP can check the crystal and that we run.
+	// MCO = HSE (RP417_HSE_HZ) on PB0 so the RP can check the crystal and that we run.
 	funPinAF( PIN_MCO, 0 );
 	funPinMode( PIN_MCO, GPIO_CNF_OUT_PP_AF, GPIO_Speed_100MHz );
 	mco_set( "hse" );

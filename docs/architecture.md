@@ -44,6 +44,8 @@ CH32 domain is off (D29). Full list: [pin map](pinmap.md).
 
 - **Primary:** the RP2354B runs a port of ch32fun's *funprog* programmer and appears to the host as a USB device
   that `minichlink` drives. It bit-bangs 1-wire SWIO or 2-wire RVSWD on PB9/PB8 (D11).
+  On rev A this link is intermittent (no SWIO pull-up), so the CH32 is flashed by **UART ISP through the RP**: CDC1
+  bridges the host to CH32 PA9/PA10, and `pwr cycle` enters the bootloader (D73, verified on board #1).
 - **PB8/PB9 are also the CH32's USB HS D+/D−.** A TS3USB221A (U4, RP GPIO39 `USB_SEL`) connects them either to J1
   (default, also when the RP is absent) or to the RP's SWD pins. It doubles as a software "unplug" for USB HS tests (D26).
 - **Fallback:** the CH32 has no BOOT0 pin; it enters its bootloader by power-cycling. The RP can drive the WCH UART

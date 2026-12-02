@@ -3,7 +3,14 @@
 
 // rp417 CH32H417MEU6 — ch32fun configuration
 //
-// 25 MHz crystal Y2 on XI/XO (hw/gen/build.py) -> HSE, PLL x16 -> 400 MHz (ch32fun H41x default).
+// HSE crystal Y2 on XI/XO. Design value 25 MHz (hw/gen/build.py, C9006), but rev A boards were assembled with
+// the 12 MHz part C50430 on Y2 (production bom.csv error, measured on board #1: MCO=HSE 12.000 MHz, D72).
+// ch32fun H41x: SYSCLK = HSE/4 x 16 -> 48 MHz with 12 MHz, 100 MHz with 25 MHz.
+// Build for a reworked/fixed board (25 MHz on Y2) with: make RP417_HSE_HZ=25000000
+#ifndef RP417_HSE_HZ
+#define RP417_HSE_HZ 12000000
+#endif
+#define HSE_VALUE RP417_HSE_HZ
 #define FUNCONF_USE_HSE 1
 #define FUNCONF_USE_HSI 0
 

@@ -32,7 +32,7 @@ static void cmd_help(void)
 	       "  si <0|1|2> <hz|off>         Si5351 output; si phase <0|1> <n>; si reg <n>\n"
 	       "  freq [gpio] [gate_ms]       count edges (default MCO GPIO34, 100 ms)\n"
 	       "  ch <line>                   send a command to the CH32 (fw/PROTOCOL.md)\n"
-	       "  swd                         probe the CH32 debug module\n"
+	       "  swd | swd rd <reg> [n] | swd t [i cyc]  probe / read stats / SWIO timings\n"
 	       "  selftest                    bring-up tests\n"
 	       "  bootsel                     reboot the RP into its USB bootloader\n");
 }
@@ -115,7 +115,10 @@ static void selftest(void)
 
 		ch_cmd("mco hse", NULL, 0, 200);
 		uint32_t f = freq_measure(PIN_MCO, 100);
-		check("MCO = HSE 25 MHz +/-0.1%", f > 24975000 && f < 25025000, "%lu Hz", (unsigned long)f);
+		// rev A as assembled: 12 MHz on Y2 (D72); a reworked board shows 25 MHz. Either passes, the value is printed.
+		bool hse12 = f > 11988000 && f < 12012000, hse25 = f > 24975000 && f < 25025000;
+		check("MCO = HSE 12 or 25 MHz +/-0.1%", hse12 || hse25, "%lu Hz%s", (unsigned long)f,
+		      hse12 ? " (12 MHz: rev A BOM part, D72)" : "");
 
 		// LOGIC0..7, RP -> CH32
 		ch_cmd("lz", NULL, 0, 200);
@@ -247,10 +250,34 @@ static void run(char *s)
 		if (d[0]) printf("%s\n", d);
 		printf("%s\n", r == 0 ? "ok" : r == -1 ? "err" : "timeout");
 	} else if (!strcmp(cmd, "swd")) {
-		int opmode;
-		uint32_t dm;
-		int r = prog_probe(&opmode, &dm);
-		printf("probe %d  mode %d  dmstatus %08lx\n", r, opmode, (unsigned long)dm);
+		if (a1 && !strcmp(a1, "t")) {
+			// swd t [idx cycles]: show / set SWIO timings
+			if (a2) { char *a3 = strtok(NULL, " \t"); if (a3) bb_swio_cyc[atoi(a2) % 7] = atoi(a3); }
+			printf("swio cyc: 1lo %lu 0lo %lu hi %lu rdlo %lu rdpre %lu rdsmp %lu rdrec %lu\n",
+			       bb_swio_cyc[0], bb_swio_cyc[1], bb_swio_cyc[2], bb_swio_cyc[3], bb_swio_cyc[4],
+			       bb_swio_cyc[5], bb_swio_cyc[6]);
+		} else if (a1 && !strcmp(a1, "raw")) {
+			uint32_t v = 0;
+			uint8_t reg = a2 ? (uint8_t)strtoul(a2, NULL, 16) : 0x11;
+			for (int i = 0; i < 4; i++) { prog_raw_read(reg, &v); printf("raw %02x: %08lx\n", reg, (unsigned long)v); }
+		} else if (a1 && !strcmp(a1, "rd")) {
+			// swd rd <reg hex> [n]: read n times, list distinct values
+			uint32_t vals[8];
+			int cnt[8], nerr;
+			int n = a2 ? atoi(strtok(NULL, " \t") ?: "100") : 100;
+			uint8_t reg = a2 ? (uint8_t)strtoul(a2, NULL, 16) : 0x11;
+			int nv = prog_read_stats(reg, n, vals, cnt, 8, &nerr);
+			if (nv < 0) printf("probe failed %d\n", nv);
+			else {
+				printf("reg %02x x%d: %d distinct, %d err/overflow\n", reg, n, nv, nerr);
+				for (int k = 0; k < nv; k++) printf("  %08lx x%d\n", (unsigned long)vals[k], cnt[k]);
+			}
+		} else {
+			int opmode;
+			uint32_t dm;
+			int r = prog_probe(&opmode, &dm);
+			printf("probe %d  mode %d  dmstatus %08lx\n", r, opmode, (unsigned long)dm);
+		}
 	} else if (!strcmp(cmd, "selftest")) selftest();
 	else if (!strcmp(cmd, "bootsel")) {
 		printf("rebooting to BOOTSEL\n");

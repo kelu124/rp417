@@ -24,8 +24,9 @@ manual RM V1.8, EVB reference, UHSIF reference manual.
   - ⇒ controlling the CH32's power is itself a programming mechanism.
 - **Debug (SDI):** 1-wire SWIO (default) or 2-wire SWDIO/SWCLK on **PB9/PB8 — the USB HS D−/D+ pins.** WCH's EVB
   wires them to both the USB connector and the debug header; rp417 uses an analog switch instead.
-- ch32fun's minichlink knows the chip (model 0x4170, 960 KB flash at 0x08000000); flashing an H41x through
-  funprog is still to be confirmed on hardware.
+- ch32fun's minichlink knows the chip (model 0x4170, 960 KB flash at 0x08000000), but on board #1 it stops at
+  "Unknown chip type" (HARTINFO reads 0x00212340). The WCH bootloader identifies the QFN88 part as device_type 0x28,
+  chip_id 0x71 (BTVER 2.40); UART ISP on PA9/PA10 works on blank and programmed chips (D73).
 
 ## USB
 

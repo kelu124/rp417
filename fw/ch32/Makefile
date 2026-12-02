@@ -13,6 +13,9 @@ CH32FUN ?= $(abspath ../../projects/tools/ch32fun/ch32fun)
 
 ADDITIONAL_C_FILES :=
 EXTRA_CFLAGS := -Wextra -Wno-unused-parameter -Wno-cpp
+ifdef RP417_HSE_HZ
+EXTRA_CFLAGS += -DRP417_HSE_HZ=$(RP417_HSE_HZ)
+endif
 
 include $(CH32FUN)/ch32fun.mk
 

@@ -85,3 +85,40 @@ int prog_probe(int *opmode, uint32_t *dmstatus)
 	last_cmd = get_absolute_time();
 	return r;
 }
+
+// Console 'swd rd': read one DM register n times (after a probe), report distinct values.
+int prog_read_stats(uint8_t reg, int n, uint32_t *vals, int *cnt, int maxv, int *nerr)
+{
+	struct SWIOState st;
+	memset(&st, 0, sizeof st);
+	prog_attach();
+	int r = InitializeSWDSWIO(&st);
+	if (r) return r;
+	int nv = 0, shown = 0;
+	*nerr = 0;
+	for (int i = 0; i < n; i++) {
+		uint32_t v;
+		if (MCFReadReg32(&st, reg, &v)) { (*nerr)++; continue; }
+		int k;
+		if ((i < 3 || (nv && v != vals[0])) && shown < 8) { printf("  [%d] %08lx\n", i, (unsigned long)v); shown++; }   // first reads + first anomalies
+		for (k = 0; k < nv && vals[k] != v; k++) ;
+		if (k == nv) { if (nv == maxv) { (*nerr)++; continue; } vals[nv] = v; cnt[nv++] = 0; }
+		cnt[k]++;
+	}
+	last_cmd = get_absolute_time();
+	return nv;
+}
+
+// Console 'swd raw': SWIO read without the funprog init sequence (pull-up on, mux to RP).
+int prog_raw_read(uint8_t reg, uint32_t *v)
+{
+	struct SWIOState st;
+	memset(&st, 0, sizeof st);
+	prog_attach();
+	ConfigureIOForRVSWIO(&st);
+	st.opmode = 1;
+	busy_wait_us_32(100);
+	int r = MCFReadReg32(&st, reg, v);
+	last_cmd = get_absolute_time();
+	return r;
+}

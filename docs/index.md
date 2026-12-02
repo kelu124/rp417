@@ -34,7 +34,8 @@ JLCPCB production files generated with an LCSC number on every BOM line. Not fab
 - **Inter-chip links**: UART, I2C, QSPI (CH32 master, RP PIO slave), an 8-line GPIO logic bus, HSYNC/VSYNC and a
   shot marker — every line with a series resistor.
 - **Programming**: the RP2354B is a ch32fun / minichlink "funprog" programmer on the CH32's SDI pins (PB8/PB9,
-  shared with USB HS through a TS3USB221A switch). Fallback: the CH32 bootloader, entered by power-cycling it.
+  shared with USB HS through a TS3USB221A switch). The CH32 bootloader, entered by power-cycling it, is the other path;
+  on rev A, UART ISP through the RP's second CDC port is what actually flashes the CH32 (D73, `fw/tools/wchuart.py`).
 - **Power**: any of the three USB-C ports powers the whole board (3 × LM66100 ideal diodes); one always-on 3V3 buck;
   the CH32 domain sits behind an RP-controlled load switch.
 

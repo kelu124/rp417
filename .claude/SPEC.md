@@ -98,6 +98,11 @@ Claims from `.claude/userinputs/tocheck.md` — checked:
 - ⚠️ To verify on hardware: funprog + H41x flash path (minichlink lists the chip, no H417 report seen yet).
 - Implemented in `fw/rp` v0.1 (D71, §9a): `minichlink -c 0x12090001 -C funprog -w fw.bin flash -b`.
 
+**Rev A in practice (D73, board #1 2026-12-02): UART ISP through CDC1 is the primary path** — `fw/tools/wchuart.py`
+(flash + verify OK, re-entry on a programmed chip 3/3). Bootloader identifies as device_type 0x28, chip_id 0x71 (MEU6;
+wchisp upstream lists only QEU6 = 0x70), BTVER 2.40. SDI over SWIO is intermittent on rev A (first session after a power
+cycle only) and minichlink does not identify the H417 (HARTINFO reads 0x00212340); both open in `/TODO.md`, `.claude/TODO.md`.
+
 **Fallback: bootloader ISP** (no debugger needed) — RP2350 power-cycles the CH32 and talks the WCH
 UART ISP protocol on PA9/PA10 (QFN88, D54). USB ISP on J2 (PA11/PA12) works only on a blank chip in rev A:
 nothing on the board can hold DP (PA12) high at power-on (no pull-up, no RP GPIO on `J2_DP`) — rev B fix proposed in
@@ -209,9 +214,13 @@ Decided 2026-11-12:
   footprints (LCSC library geometry: GND shell/pin pads vs the footprint's own NPTH pegs; J1 shell pad 25 ring) are waived in
   `hw/gen/finish.py` (21 on the D57 placement). Re-check against the connector drawings before fab.
 
-## 9a. Firmware (D71) — v0.1 written, not hardware-tested
+## 9a. Firmware (D71) — v0.1, selftest 11/11 PASS on board #1 (2026-12-02)
 
-- `fw/ch32` (ch32fun, V3F only): HSE 25 MHz → PLL 400 MHz, USART1 PA9/PA10 115200 command protocol (`fw/PROTOCOL.md`),
+- ⚠️ **Rev A boards carry a 12 MHz crystal on Y2** (production BOM put C50430 on Y1/Y2/Y3; design = 25 MHz C9006 on Y2,
+  C70582 on Y1). Measured on board #1: MCO = HSE 12.000 MHz. Firmware builds for 12 MHz by default (D72); Y1 (Si5351) is
+  probably 12 MHz too — to verify (marking / scope). USBHS_PLL refs are 25/20/24/32 MHz and USBSS_PLL refs 20–80 MHz
+  (RM V1.8 RCC_PLLCFGR2), so a 12 MHz HSE cannot feed them directly (SYS_PLL ÷ USBHSPLL_IN_DIV can, for USBHS).
+- `fw/ch32` (ch32fun, V3F only): HSE `RP417_HSE_HZ` (12 MHz rev A as assembled, D72) → SYSCLK = HSE/4 × 16 (48 MHz; 100 MHz with 25 MHz), USART1 PA9/PA10 115200 command protocol (`fw/PROTOCOL.md`),
   green heartbeat on D7, MCO = HSE on PB0, LOGIC0..7 / HSYNC / VSYNC / MARK / SD_CD access. All RP-facing pins are inputs
   after reset (D29). ch32fun's UART printf is not used: on H41x it also drives PA12 (= J2_DP) as USART6 TX.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite

@@ -31,6 +31,13 @@
 
 static uint32_t bb_irq;
 
+// SWIO timings in clk_sys cycles, runtime-tunable from the console ('swd t', bring-up aid).
+// Index: 0 1-low, 1 0-low, 2 high, 3 rd-low, 4 rd-pre, 5 rd-smp, 6 rd-rec
+uint32_t bb_swio_cyc[7] = {
+	BB_CYC(SWIO_1_LOW_NS), BB_CYC(SWIO_0_LOW_NS), BB_CYC(SWIO_HIGH_NS), BB_CYC(SWIO_RD_LOW_NS),
+	BB_CYC(SWIO_RD_PRE_NS), BB_CYC(SWIO_RD_SMP_NS), BB_CYC(SWIO_RD_REC_NS),
+};
+
 static inline void bb_delay(uint32_t cycles) { busy_wait_at_least_cycles(cycles); }
 
 static inline void bb_swd_out(int v)
@@ -54,31 +61,31 @@ static inline void Send1BitSWIO(struct SWIOState *state)
 {
 	(void)state;
 	bb_swd_out(0);
-	bb_delay(BB_CYC(SWIO_1_LOW_NS));
+	bb_delay(bb_swio_cyc[0]);
 	gpio_put(BB_SWD, 1);
-	bb_delay(BB_CYC(SWIO_HIGH_NS));
+	bb_delay(bb_swio_cyc[2]);
 }
 
 static inline void Send0BitSWIO(struct SWIOState *state)
 {
 	(void)state;
 	bb_swd_out(0);
-	bb_delay(BB_CYC(SWIO_0_LOW_NS));
+	bb_delay(bb_swio_cyc[1]);
 	gpio_put(BB_SWD, 1);
-	bb_delay(BB_CYC(SWIO_HIGH_NS));
+	bb_delay(bb_swio_cyc[2]);
 }
 
 static inline int ReadBitSWIO(struct SWIOState *state)
 {
 	(void)state;
 	bb_swd_out(0);
-	bb_delay(BB_CYC(SWIO_RD_LOW_NS));
+	bb_delay(bb_swio_cyc[3]);
 	gpio_put(BB_SWD, 1);                // short precharge: no external pull-up on rev A
-	bb_delay(BB_CYC(SWIO_RD_PRE_NS));
+	if (bb_swio_cyc[4]) bb_delay(bb_swio_cyc[4]);
 	bb_swd_in();
-	bb_delay(BB_CYC(SWIO_RD_SMP_NS));
+	bb_delay(bb_swio_cyc[5]);
 	int r = gpio_get(BB_SWD);
-	bb_delay(BB_CYC(SWIO_RD_REC_NS));
+	bb_delay(bb_swio_cyc[6]);
 	bb_swd_out(1);
 	return r;
 }
