@@ -21,3 +21,4 @@ reliability) need hardware changes and have no page yet.
 - [E12](E12.md) — 2026-12-02 — Dual ADC fast interleaved — ADC1 + ADC2 interleaved at 11.43 MS/s, evenly spaced (80 MHz ADC clock, 1.5-cycle sampling); order verified, mismatch tone below the noise.
 - [E13](E13.md) — 2026-12-02 — V5F core started; SD CMD6 memory overwrite found — V5F runs at 384 MHz next to the V3F (shared-RAM mailbox), 106× the V3F on flash code; its mailbox exposed an SD DMA writing 448 bytes past a buffer (fixed, D91).
 - [E14](E14.md) — 2026-12-02 — V3F code from flash vs RAM — The V3F runs a loop ≈ 15× faster from RAM than from flash (no V3F I-cache); USB ISR in RAM: IN 525 → 880 kB/s, OUT → 775 kB/s.
+- [E15](E15.md) — 2026-12-02 — USBFS on a direct PC port — J2 on a direct PC port: OUT 775 → 1020 kB/s (the hub limited OUT); IN stays ≈ 840–880 kB/s, set by the host (device re-arms in 1.25 µs, next packet comes 75 µs later).

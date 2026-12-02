@@ -22,7 +22,7 @@ __ITCM uint32_t v5f_bench_alu_itcm( uint32_t n )
 	return s;
 }
 // Same loop placed in shared RAM (.data is copied from flash at reset): V3F fetch from RAM vs flash.
-__attribute__( ( section( ".data" ), noinline ) ) uint32_t v5f_bench_alu_ram( uint32_t n )
+__attribute__( ( section( ".data.ramcode" ), noinline ) ) uint32_t v5f_bench_alu_ram( uint32_t n )
 {
 	uint32_t x = 0x12345678u, s = 0;
 	for( uint32_t i = 0; i < n; i++ ) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; s += x; }

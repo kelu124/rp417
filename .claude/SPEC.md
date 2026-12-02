@@ -269,7 +269,7 @@ Decided 2026-11-12:
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
     timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
     before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
-  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E14), linked from README; enforced by a Stop hook.
+  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E15), linked from README; enforced by a Stop hook.
   - **Dual ADC fast interleaved (E12, D89):** 11.43 MS/s evenly spaced (USBHS PLL / 6 = 80 MHz, 1.5-cycle sampling,
     rate = f_ADC / 7, RM V1.8 §11.2.7); same noise as E11.
   - **V5F core (E13, D90):** runs at SYSCLK = 384 MHz at ×32 (DS V1.9: ≤ 400 MHz), started from the V3F, shared-RAM
@@ -277,6 +277,8 @@ Decided 2026-11-12:
   - **V3F code location (E14, D90):** code from flash runs ≈ 15× slower than from shared RAM (no V3F I-cache; RM V1.8
     p. 6: shared SRAM = V3F zero-wait code area). Time-critical V3F code (USB ISR now) lives in RAM; FLASH enhanced
     read mode on at boot (RM §46.3). USBFS bulk IN 880 kB/s, OUT 775 kB/s through the dock hub.
+  - **USBFS on a direct PC port (E15, D92):** bulk OUT 1020 kB/s, IN ≈ 850 kB/s host-limited (device re-arms EP3 in
+    1.25 µs with ping-pong buffers; the host polls every ≈ 75 µs).
   - **SD CMD6 (D91):** BLOCK_CFG BKNUM = 0 after the status read (a non-zero write starts a transfer, RM §33.2.5).
   - **Default clock = PLL ×32 (D87, user):** HCLK 96 MHz from firmware after 2026-12-02-8.
   - **ADC1 at 5 MS/s (E11, D87):** ADC clock = USBHS PLL / 6 = 80 MHz (RM 11: ≤ 80 MHz), 3.5-cycle sampling

@@ -12,20 +12,27 @@
 volatile usbfs_stats_t ufs;
 static uint32_t in_word, out_expect;
 static uint8_t out_synced;
+static uint32_t t_arm;   // SysTick at the last EP3 re-arm, 0 = none
+// EP3 IN ping-pong: the handler re-arms with the pre-filled buffer first, then refills the one just sent.
+static uint8_t inbuf[2][64] __attribute__( ( aligned( 4 ) ) );
+static uint8_t in_cur;   // buffer the SIE is sending
 static const uint8_t line_coding[7] = { 0x00, 0xc2, 0x01, 0x00, 0, 0, 8 };   // 115200 8N1 (ignored)
 
-__attribute__( ( section( ".data" ), noinline ) ) static void fill( uint8_t *b )
+__attribute__( ( section( ".data.ramcode" ), noinline ) ) static void fill( uint8_t *b )
 {
 	uint32_t *w = (uint32_t *)b;
 	for( int i = 0; i < 16; i++ ) w[i] = in_word++;
 }
 
-__attribute__( ( section( ".data" ), noinline ) ) static void arm_in( void )
+__attribute__( ( section( ".data.ramcode" ), noinline ) ) static void arm_in( void )
 {
-	fill( USBFSCTX.endpoints[3].in );
+	in_cur = 0;
+	fill( inbuf[0] );
+	UEP_DMA( 3 ) = (uintptr_t)inbuf[0];
 	UEP_CTRL_LEN( 3 ) = 64;
 	UEP_CTRL_TX( 3 ) = ( UEP_CTRL_TX( 3 ) & ~USBFS_UEP_T_RES_MASK ) | USBFS_UEP_T_RES_ACK;
 	USBFSCTX.endpoints[3].busy = 1;
+	fill( inbuf[1] );
 }
 
 int HandleInRequest( struct _USBState *ctx, int endp, uint8_t *data, int len )
@@ -42,10 +49,27 @@ int HandleInRequest( struct _USBState *ctx, int endp, uint8_t *data, int len )
 	}
 	if( endp == 3 )
 	{
+		uint32_t now = SysTick->CNT;
 		ufs.in_pkts++;
-		if( !ufs.streaming ) return 0;
-		fill( data );
-		return 64;
+		if( !ufs.streaming ) { t_arm = 0; return 0; }
+		if( t_arm )
+		{
+			uint32_t w = now - t_arm, us = w / DELAY_US_TIME;
+			ufs.in_wait_sum += w; if( w > ufs.in_wait_max ) ufs.in_wait_max = w;
+			int k = 0; while( us > 1 && k < 11 ) { us >>= 1; k++; }
+			ufs.in_hist[k]++; ufs.in_timed++;
+		}
+		in_cur ^= 1;
+		UEP_DMA( 3 ) = (uintptr_t)inbuf[in_cur];
+		UEP_CTRL_TX( 3 ) ^= USBFS_UEP_T_TOG;
+		UEP_CTRL_LEN( 3 ) = 64;
+		UEP_CTRL_TX( 3 ) = ( UEP_CTRL_TX( 3 ) & ~USBFS_UEP_T_RES_MASK ) | USBFS_UEP_T_RES_ACK;
+		t_arm = SysTick->CNT;
+		uint32_t dv = t_arm - now;
+		ufs.in_dev_sum += dv; if( dv > ufs.in_dev_max ) ufs.in_dev_max = dv;
+		fill( inbuf[in_cur ^ 1] );
+		USBFSCTX.endpoints[3].busy = 1;
+		return -2;
 	}
 	return 0;
 }
@@ -58,7 +82,12 @@ void HandleDataOut( struct _USBState *ctx, int endp, uint8_t *data, int len )
 	{
 		if( data[0] == 'S' && !ufs.streaming ) { ufs.streaming = 1; if( !USBFSCTX.endpoints[3].busy ) arm_in(); }
 		else if( data[0] == 'P' ) ufs.streaming = 0;
-		else if( data[0] == 'Z' ) { ufs.in_pkts = ufs.out_bytes = ufs.out_pkts = ufs.out_errs = 0; out_synced = 0; }
+		else if( data[0] == 'Z' )
+		{
+			ufs.in_pkts = ufs.out_bytes = ufs.out_pkts = ufs.out_errs = 0; out_synced = 0;
+			ufs.in_wait_sum = ufs.in_wait_max = ufs.in_dev_sum = ufs.in_dev_max = ufs.in_timed = 0; t_arm = 0;
+			for( int i = 0; i < 12; i++ ) ufs.in_hist[i] = 0;
+		}
 		return;
 	}
 	ufs.out_pkts++;

@@ -51,6 +51,10 @@ def main():
     dt = time.time() - t0
     s.write(b"P"); time.sleep(0.3); s.reset_input_buffer()
     print(f"IN  {n} bytes in {dt:.2f} s = {n / dt / 1e3:.0f} kB/s ({n * 8 / dt / 1e6:.2f} Mbit/s), word gaps {errs}")
+    # device-side IN timing (E14 follow-up): wait = re-arm -> next completion (host), dev = refill time in the ISR
+    tl = d.B("usbfs stat timing").splitlines()
+    if len(tl) > 1 and tl[1].startswith("usbfs in timed"):
+        print("IN timing (device side):", tl[1][len("usbfs in "):], " [hist bins: waits in [2^k, 2^k+1) us, k = 0..11]")
     # OUT: host -> device
     s.write(b"Z"); time.sleep(0.05)
     blk = int(sys.argv[2]) if len(sys.argv) > 2 else 4096; w0 = 0; n = 0; t0 = time.time()

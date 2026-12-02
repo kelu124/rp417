@@ -1086,6 +1086,18 @@ static void handle_line( char *line )
 			printf( "usbfs addr %u mis %02x setups %lu stream %u in_pkts %lu out_pkts %lu out_bytes %lu out_errs %lu\n",
 			        usbfs_addr(), usbfs_mis(), (unsigned long)ufs.setups, ufs.streaming, (unsigned long)ufs.in_pkts,
 			        (unsigned long)ufs.out_pkts, (unsigned long)ufs.out_bytes, (unsigned long)ufs.out_errs );
+		char *a2 = next_word( &line );
+		if( a2 && !strcmp( a2, "timing" ) )
+		{
+			uint32_t n = ufs.in_timed ? ufs.in_timed : 1;
+			printf( "usbfs in timed %lu wait avg_ns %lu max_us %lu dev avg_ns %lu max_ns %lu hist",
+			        (unsigned long)ufs.in_timed, (unsigned long)( (uint64_t)ufs.in_wait_sum * 1000 / DELAY_US_TIME / n ),
+			        (unsigned long)( ufs.in_wait_max / DELAY_US_TIME ),
+			        (unsigned long)( (uint64_t)ufs.in_dev_sum * 1000 / DELAY_US_TIME / ( ufs.in_pkts ? ufs.in_pkts : 1 ) ),
+			        (unsigned long)( (uint64_t)ufs.in_dev_max * 1000 / DELAY_US_TIME ) );
+			for( int i = 0; i < 12; i++ ) printf( " %lu", (unsigned long)ufs.in_hist[i] );
+			printf( "\n" );
+		}
 	}
 	else if( !strcmp( cmd, "usbpll" ) )
 	{

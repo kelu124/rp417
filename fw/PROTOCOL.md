@@ -54,6 +54,7 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `flashcfg [ehmod 0\|1] [sck 0-2]` | `flash actlr … (ehmod …, enhance_status …, sck …)` | E14/D90: FLASH_ACTLR enhanced read mode / wait states (EHMOD on at boot) |
 | `bc0 [hex]` | `bc0 <hex>` | V3F CSR 0xBC0 CPU_RUN_CTLR (prefetch `pipe_acc`), read/write |
 | `peek <addr> [words ≤ 32]` | `peek <addr>: <words>` | debug: dump RAM/registers (found D91) |
+| `usbfs stat timing` | stat line + `usbfs in timed <n> wait avg_ns … max_us … dev avg_ns … max_ns … hist <12 bins>` | E15/D92: EP3 IN re-arm → next completion (host) and completion → re-arm (device); hist bin k = waits in [2^k, 2^k+1) µs |
 | `usbfs on \| off \| stat` | `usbfs on: 0` / `usbfs addr … mis … setups … stream … in_pkts … out_pkts … out_bytes … out_errs …` | E9 (D85): CDC ACM test device on J2 (1209:d035); data protocol in `fw/ch32/usbfs_test.c`, host side `fw/tools/bringup/usbfs.py` |
 | `usbpll [src div ref] \| usbpll off` | `usbpll … LOCKED|no lock after … us, pllcfgr2 … ctlr …` | E2: USBHS PLL (src 0 HSE, 1 HSI, 2 ETH 20M, 3 PLLCLK; ref 0 25, 1 20, 2 24, 3 32 MHz); default 3 8 2; enables UTMI (`mco utmi`) |
 | `help` | command list | |

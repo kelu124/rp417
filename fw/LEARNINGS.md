@@ -9,6 +9,25 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E15: USBFS on a direct PC port, device-side IN timing (D92)
+- **Commit:** see `.claude/commits.md` (E15). **Archive:** `fw/tests/2026-12-02-11-usbfs-direct`. Decision: D92.
+- **Setup:** user moved J2 to a direct PC port (bus 1-1; the RP is now behind the dock hubs at 1-5.4.1). `usbfs.py 5`,
+  twice per firmware. New `usbfs stat timing`: SysTick at each EP3 IN completion (handler entry) and at the re-arm →
+  "wait" = re-arm → next completion (includes the packet's wire time), "dev" = entry → re-arm, histogram of waits.
+  EP3 IN made ping-pong (two 64-byte buffers, UEP_DMA swapped, re-arm before the refill).
+- **Learned:**
+  - **OUT was hub-limited:** 770–775 kB/s behind the dock hub → **1011–1022 kB/s** direct (≈ 16 packets/ms), 0 errors.
+  - **IN is host-limited:** 830–881 kB/s on either path. Device side: re-arm 2.47 µs after the completion with the
+    single buffer, **1.25 µs with ping-pong, and the throughput did not change**: the next completion arrives 74–76 µs
+    after the re-arm on average, never < 32 µs, max 176 µs. A 64-byte full-speed IN transaction is ≈ 52 µs on the wire,
+    so the host (Linux xHCI + cdc_acm 64-byte reads) leaves ≈ 23 µs between packets → ≈ 13 packets/ms.
+    Reaching the ≈ 1.2 MB/s full-speed ceiling would need a host-side change (bigger URBs / libusb bulk reads), not firmware.
+  - **Code in `section(".data")` can fail to assemble** ("ignoring changed section attributes for .data", then "value
+    of 260 too large for field of 1 byte") once a TU has both RAM functions and `.data` variables: the section gets
+    data attributes. Use **`section(".data.ramcode")`** (the linker's `*(.data.*)` still copies it to RAM; GCC marks
+    it executable). ch32fun's `.highcode` RAM-code section exists only for other families (TARGET_MCU_LD 8–10).
+- **Refs:** USB 2.0 §5.8 (bulk full speed: ≤ 19 × 64 B per frame), ch32fun `fsusb.c` (IN completion path), `ch32fun.ld`.
+
 ## 2026-12-02 — E14: the V3F runs code ≈ 15× faster from RAM than from flash (D90)
 - **Commit:** see `.claude/commits.md` (D89–D91 entries). **Archive:** `fw/tests/2026-12-02-10-adcdual-v5f-flash`.
   Decision: D90.

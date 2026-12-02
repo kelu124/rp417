@@ -138,6 +138,13 @@ holds the *how to work* part.
 - In dual fast-interleaved mode, check the sample spacing, not only the average rate: 3.5-cycle sampling gives
   10.0 MS/s on average but alternating 7/9-clock gaps.
 
+### E15 USB direct port (2026-12-02)
+- **Timestamp both sides of a handshake on the device** (re-arm → next completion vs completion → re-arm): one counter
+  pair settled "device or host?" that throughput numbers alone could not. Then halve the device time: no change in
+  throughput = not the device.
+- **Know the resolution of a host-side rate:** `usbfs.py` reads 64 KiB chunks over 5 s, so its IN rate moves in ≈ 1.5 %
+  steps and the 880 vs 833 kB/s "drop" was mostly that. Prefer a device-side count over a short window.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

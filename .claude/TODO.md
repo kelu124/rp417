@@ -64,6 +64,7 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E11 (done 2026-12-02, D87) ADC1 at 5 MS/s from the USBHS PLL (80 MHz); DC noise sd 3–9 LSB with that clock source
 - [x] E12 (done 2026-12-02, D89) Dual ADC fast interleaved: 11.43 MS/s evenly spaced (80 MHz, 1.5 cycles)
 - [x] E13 (done 2026-12-02, D90/D91) V5F core started (384 MHz, mailbox); found + fixed the SD CMD6 stray transfer
+- [x] E15 (done 2026-12-02, D92) USBFS with J2 on a direct port: OUT 1020 kB/s, IN ≈ 850 kB/s host-limited (device re-arm 1.25 µs)
 - [x] E14 (done 2026-12-02, D90) V3F code from flash ≈ 15× slower than from RAM; USB ISR in RAM: IN 880 kB/s, OUT 775 kB/s
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
@@ -74,8 +75,8 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
 - [ ] E14 follow-ups: move the remaining V3F polling loops to RAM and re-measure (ADC1 polling, DVP chunk re-arm,
       SD per-command path); use the V5F for a capture/processing task (it has the cache; e.g. DVP re-arm or ADC block stats)
-- [ ] USBFS: IN 880 kB/s of ≈ 1.2 MB/s possible: rerun on a direct PC port (needs the user to move the J2 cable) to
-      separate the hub from the device; then double-buffered EP3
+- [x] USBFS on a direct PC port (done 2026-12-02, E15/D92: OUT 1020 kB/s; IN host-limited, EP3 ping-pong done).
+      Optional: host-side libusb reader with large bulk transfers to approach 1.2 MB/s IN
 - [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: ~~dual-ADC fast interleaved~~ (done E12/D89: 11.43 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`

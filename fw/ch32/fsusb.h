@@ -33,7 +33,7 @@
 #elif defined(CH32H41x)
 // rp417 (D90): the V3F fetches flash at a near-fixed ~2 us per short loop iteration; run the USB IRQ path from RAM
 // (.data is copied from flash at reset).
-#define __USBFS_FUN_ATTRIBUTE __attribute__((section(".data"), used, noinline))
+#define __USBFS_FUN_ATTRIBUTE __attribute__((section(".data.ramcode"), used, noinline))
 #else
 #define __USBFS_FUN_ATTRIBUTE
 #endif

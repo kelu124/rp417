@@ -101,6 +101,8 @@ void USBFS_IRQHandler()
 #if FUSB_USER_HANDLERS
 					len = HandleInRequest( ctx, ep, ctx->endpoints[ep].in, 0 );
 #endif
+					// rp417 (E14 follow-up): -2 = the handler already toggled and re-armed the endpoint itself
+					if( len == -2 ) break;
 					UEP_CTRL_TX(ep) ^= USBFS_UEP_T_TOG;
 					if( len )
 					{
