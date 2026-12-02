@@ -79,7 +79,7 @@
   experiment page must link a firmware archive (hook check, `EXTRA_BINS` in archive.sh). Archive
   fw/tests/2026-12-02-12-ramloops-v5f-156mhz (10 CH32 binaries). Lessons incl. the user's "156 MHz costs the V5F 384 → 312 MHz".
 
-- 2026-12-02 (this commit) — D98, E20: shared SRAM split into its four 128 KB blocks (own linker script
+- 2026-12-02 410f7e0 — D98, E20: shared SRAM split into its four 128 KB blocks (own linker script
   fw/ch32/rp417_sram_split.ld, `SRAM_BLK(n)`, `RP417_SRAM_SPLIT=0` for A/B): V3F code/data/stack | DVP buffer | ADC/SD
   buffers | V5F mailbox. 75 MS/s DVP with 32-sample chunks now clean at 96 MHz, V5F-checked 32-sample chunks clean at
   156 MHz. archive.sh also copies *.ld. Archive fw/tests/2026-12-02-13-sram-split (4 CH32 binaries). User: "do the SRAM layout split next".
