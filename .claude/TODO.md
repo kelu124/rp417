@@ -40,7 +40,7 @@ Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add e
 
 ## Proposed experiments, board #1 (Claude, 2026-12-02): need the user's pick
 No hardware change needed unless marked. Order = recommended.
-- [ ] E1 **DVP gapless capture of the RP counter** (SPEC §3 open point, D16/D55): RP PIO counter on GPIO20–30 at
+- [x] E1 (done 2026-12-02, D81: 0 errors up to 75 MS/s) **DVP gapless capture of the RP counter** (SPEC §3 open point, D16/D55): RP PIO counter on GPIO20–30 at
       a few MHz → CH32 DVP + DMA ping-pong, check that the sequence has no gap across lines/frames, then raise the rate
 - [ ] E2 **CH32 USB2 high-speed on J2** with the 12 MHz HSE (USBHS PLL via SYS_PLL ÷ USBHSPLL_IN_DIV): enumerate,
       bulk throughput to the PC. Same PLL unlocks the 80 MHz ADC clock (ADC1 5 MS/s)

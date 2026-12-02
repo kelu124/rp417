@@ -50,4 +50,6 @@
 | 2026-12-02 | 5ed38cf | SD_CD polarity verified with the card removed (1 = no card), sdinit checks card-detect; J5/J6 generator → ADC/HSADC tests listed as high priority |
 | 2026-12-02 | 118ba79 | D79 CH32 ADC1 (DMA, 1.714 MS/s) and HSADC (19.1 MS/s) speed tests (adcrun/adcdump/hsrun, RP sq, adcspeed.py); D78 fw/tests/ firmware archives (3 sessions, archive.sh); D80 fw/LEARNINGS.md + Stop hook ch32-learnings.py; SPEC/PROTOCOL/TODO/LESSONS/CLAUDE.md |
 | 2026-12-02 | 0e88d7c | Fill 118ba79 into fw/LEARNINGS.md, fw/tests archive 3 and commits.md |
-| 2026-12-02 | (this commit) | LESSONS: hook testing; proposed experiments E1–E8 in .claude/TODO.md |
+| 2026-12-02 | 7f4d720 | LESSONS: hook testing; proposed experiments E1–E8 in .claude/TODO.md |
+| 2026-12-02 | 05e0380 | E1 code: RP PIO counter `cnt run`, `hv`; CH32 `dvp.c` (dvpcap/dvpstream/dvpreg/dvppol/dvpdump); D81, SPEC, PROTOCOL |
+| 2026-12-02 | (this commit) | E1 archive `fw/tests/2026-12-02-4-dvp-gapless`, LEARNINGS entry, TODO E1 done |

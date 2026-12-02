@@ -9,6 +9,28 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E1: gapless DVP capture up to 75 MS/s
+- **Commit:** 05e0380. **Archive:** `fw/tests/2026-12-02-4-dvp-gapless`. Decision: D81.
+- **Setup:** RP PIO counter (pio0, `mov pins, ~x side 0` / `jmp x-- side 1`, PCLK = 150 MHz / 2 / div) on GPIO20–29 +
+  PCLK GPIO30 → CBTLV3257 switch → CH32 DVP pins (DS V1.9 Table 2-2-23, AF11/13/15). HSYNC/VSYNC = RP GPIO31/32 static
+  levels (`hv`). DVP 10-bit, JPEG mode, COL_NUM = chunk, DMA BUF0/BUF1. HCLK 48 MHz, CPU polls IFR.
+- **Learned:**
+  - **The DVP needs a VSYNC inactive→active edge after enable, then stores from the next HSYNC rising edge**, even in
+    JPEG mode. VSYNC alone: STR_FRM (IFR 0x01) and an empty FIFO forever. HSYNC already high at the frame start: no data
+    either. Polarity bits (CR0 0x02/0x04) only invert which level counts as active.
+  - With VSYNC low (V_POLAR = 0) and HSYNC high held static afterwards, the stream never stops: ROW_DONE every COL_NUM
+    samples, buffers alternate BUF0/BUF1 starting at BUF0.
+  - **A buffer address can be rewritten while the other buffer fills** (WCH example does the same): re-pointing the
+    just-finished buffer to chunk k + 2 gives one linear, gap-free capture.
+  - **Throughput:** bit-exact 64 K captures 1–75 MHz; 2 s streams (150 M samples at 75 MS/s = 150 MB/s into RAM)
+    with 0 bad chunks and no FIFO overflow (IFR 0x08 never set). 75 MHz is the RP's PIO limit, not the DVP's (RM: PCLK ≤ 96 MHz
+    for sensors, DS: DVP 150 MHz).
+  - **The CPU poll loop is the limit for short chunks:** 256-sample chunks at 75 MHz (3.4 µs) lost data at 23 chunk
+    boundaries; ≥ 512 samples are safe at 48 MHz HCLK.
+  - 10-bit samples are zero-extended to 16 bit as the RM says (no value > 0x3FF in 150 M samples).
+  - STATUS after stop often shows 0x11 (FIFO_RDY + count 1): a sample left in the FIFO, harmless.
+- **Refs:** RM V1.8 ch. 29; WCH EVT `DVP/DVP_UART`; `fw/ch32/dvp.c`, `fw/tools/bringup/dvpcap.py`.
+
 ## 2026-12-02 — ADC1 and HSADC speed, step response, noise
 - **Commit:** 118ba79. **Archive:** `fw/tests/2026-12-02-3-adc-hsadc-speed`. Decision: D79.
 - **Setup:** RP PWM square wave on VSYNC (RP GPIO32 → 33 Ω → CH32 PA5 = ADC_IN5). CH32 ADC1 continuous with DMA; HSADC with DMA.

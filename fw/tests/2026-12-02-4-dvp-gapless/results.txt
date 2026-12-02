@@ -1,0 +1,38 @@
+# E1 results, board #1, 2026-12-02 (fw 05e0380). dvpcap.py sweep: 64 K-sample linear captures
+capsel rp
+cnt run 1000000.0            dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 64511 us (63 chunks) = 1000015 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 1000000.0            dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 61439 us (15 chunks) = 1000016 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 1000000.0            dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 65280 us (255 chunks) = 1000000 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 12905 us (63 chunks) = 4998992 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 12287 us (15 chunks) = 5000406 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 13056 us (255 chunks) = 5000000 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 6451 us (63 chunks) = 10000310 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 6146 us (15 chunks) = 9996745 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 6528 us (255 chunks) = 10000000 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 3442 us (63 chunks) = 18742591 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 3278 us (15 chunks) = 18743136 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 3484 us (255 chunks) = 18737083 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 2582 us (63 chunks) = 24985282 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 2459 us (15 chunks) = 24985766 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 2614 us (255 chunks) = 24973221 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 1721 us (63 chunks) = 37485183 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 1639 us (15 chunks) = 37486272 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 1741 us (255 chunks) = 37495692 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 861 us (63 chunks) = 74926829 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 1103; 65536 samples in 821 us (15 chunks) = 74835566 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 1034 us (255 chunks) = 63133462 S/s; steps!=1: 23 (at chunk boundaries 23), first at 2816; unwritten 0; >10bit 0
+
+# sustained ping-pong streams, 2 s each
+dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 6451 us (63 chunks) = 10000310 S/
+cnt run 10000000.0         dvpstream chunk 512 2000 ms: chunks 39064 = 20000768 samples (10000384 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 10000000.0         dvpstream chunk 1024 2000 ms: chunks 19532 = 20000768 samples (10000384 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 10000000.0         dvpstream chunk 4096 2000 ms: chunks 4883 = 20000768 samples (10000384 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 37500000.0         dvpstream chunk 512 2000 ms: chunks 146489 = 75002368 samples (37501184 S/s), bad chunks 0, ifr|st 0003, waited 148 ms
+cnt run 37500000.0         dvpstream chunk 1024 2000 ms: chunks 73245 = 75002880 samples (37501440 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 37500000.0         dvpstream chunk 4096 2000 ms: chunks 18312 = 75005952 samples (37502976 S/s), bad chunks 0, ifr|st 1103, waited 149 ms
+cnt run 50000000.0         dvpstream chunk 512 2000 ms: chunks 195318 = 100002816 samples (50001408 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 50000000.0         dvpstream chunk 1024 2000 ms: chunks 97660 = 100003840 samples (50001920 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 50000000.0         dvpstream chunk 4096 2000 ms: chunks 24415 = 100003840 samples (50001920 S/s), bad chunks 0, ifr|st 1103, waited 149 ms
+cnt run 75000000.0         dvpstream chunk 512 2000 ms: chunks 292977 = 150004224 samples (75002112 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 75000000.0         dvpstream chunk 1024 2000 ms: chunks 146489 = 150004736 samples (75002368 S/s), bad chunks 0, ifr|st 0003, waited 149 ms
+cnt run 75000000.0         dvpstream chunk 4096 2000 ms: chunks 36623 = 150007808 samples (75003904 S/s), bad chunks 0, ifr|st 1103, waited 149 ms
