@@ -1,0 +1,151 @@
+# E12 dual ADC, E13 V5F, E14 flash vs RAM, D91 CMD6 fix — board #1, 2026-12-02, firmware 678b68d (PLL x32, HCLK 96 MHz)
+
+## E12 adcdual.py (run on the 19:00 build, same adcdual code)
+rp417-ch32 0.1 Dec  2 2026 19:00:46 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
+== 1. rates; RP square wave 100 kHz on PA5
+  USBHS/6  f_ADC  80.0 MHz smp 1.5 cyc: SysTick  11415432 S/s, square wave  11428000 S/s, expected  11428571 (even 7-clock spacing)
+  USBHS/6  f_ADC  80.0 MHz smp 2.5 cyc: SysTick  10652241 S/s, square wave  10666000 S/s, expected  10666667 (spacing alternates 7/8 clocks)
+  USBHS/6  f_ADC  80.0 MHz smp 3.5 cyc: SysTick   9985190 S/s, square wave   9999000 S/s, expected  10000000 (spacing alternates 7/9 clocks)
+  USBHS/7  f_ADC  68.6 MHz smp 1.5 cyc: SysTick   9783478 S/s, square wave   9795000 S/s, expected   9795918 (even 7-clock spacing)
+  USBHS/8  f_ADC  60.0 MHz smp 1.5 cyc: SysTick   8559725 S/s, square wave   8571000 S/s, expected   8571429 (even 7-clock spacing)
+  HCLK/2   f_ADC  48.0 MHz smp 1.5 cyc: SysTick   6851188 S/s, square wave   6857000 S/s, expected   6857143 (even 7-clock spacing)
+== 2. sample order at the 100 kHz edges (11.43 MS/s)
+  buffers on : 143 rising edges, 0 with a reversal; first edge: [16, 16, 644, 4043, 4071, 4079, 4079]
+  buffers off: 143 rising edges, 0 with a reversal; first edge: [24, 20, 24, 3652, 3715, 4039, 4032]
+== 3. DC, DAC1 buffered -> PA4, 16384 samples (ADC1 = odd, ADC2 = even indices); ref = adcrun HCLK/8, 239.5 cyc
+  code  300 (ref   289.0; offset/sd in LSB): 11.4M: ADC1  -9.8/5.94  ADC2  -9.8/6.62  merged sd 6.29, fs/2 tone  0.0 LSB | 10.0M: ADC1  +5.7/8.58  ADC2  +9.7/9.21  merged sd 9.12, fs/2 tone  2.0 LSB
+  code 2048 (ref  2054.4; offset/sd in LSB): 11.4M: ADC1 -10.0/4.33  ADC2 -12.3/3.54  merged sd 4.12, fs/2 tone  1.2 LSB | 10.0M: ADC1  -7.8/5.43  ADC2  -9.1/2.02  merged sd 4.15, fs/2 tone  0.7 LSB
+  code 3800 (ref  3803.3; offset/sd in LSB): 11.4M: ADC1  +9.1/4.56  ADC2  +9.9/5.16  merged sd 4.89, fs/2 tone  0.4 LSB | 10.0M: ADC1  +1.3/5.41  ADC2  -4.4/9.65  merged sd 8.33, fs/2 tone  2.9 LSB
+
+## E13/E14 v5fbench.py (final build)
+rp417-ch32 0.1 Dec  2 2026 19:28:13 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+== 1. V3F, V5F stopped
+  flash actlr 4801 (ehmod 0, enhance_status 0, sck 1) ctlr 00008000
+    v5f bench 1 n 131072: v3f 262149 us result 0ee4523c
+    v5f bench 4 n 131072: v3f 17752 us result 0ee4523c
+    v5f bench 3 n 8192: v3f 131099 us result bc0824b0
+  flash actlr 48c1 (ehmod 1, enhance_status 1, sck 1) ctlr 00008000
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c
+    v5f bench 4 n 131072: v3f 17752 us result 0ee4523c
+    v5f bench 3 n 8192: v3f 109249 us result bc0824b0
+== 2. V5F
+  v5f start: magic 5f5f0001 after 52 us, hart 1 sp 200fffe0
+  v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400692 in 100001 us -> 384003079 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2066 us (mailbox) 790758 cycles result 0ee4523c match
+    v5f bench 2 n 131072: v3f 218457 us result 0ee4523c | v5f 2056 us (mailbox) 789161 cycles result 0ee4523c match
+    v5f bench 4 n 131072: v3f 17752 us result 0ee4523c | v5f 9564 us (mailbox) 3671082 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 109249 us result bc0824b0 | v5f 1832 us (mailbox) 703000 cycles result bc0824b0 match
+== 3. V5F mailbox polling load vs V3F speed
+  v5f idle nops 0 | v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400736 in 100001 us -> 384003519 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2049 us (mailbox) 786456 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 109249 us result bc0824b0 | v5f 1823 us (mailbox) 699288 cycles result bc0824b0 match
+  v5f idle nops 256 | v5f magic 5f5f0001 hart 1: loops +69066, mcycle +38400696 in 100001 us -> 384003119 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2050 us (mailbox) 786456 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 109249 us result bc0824b0 | v5f 1823 us (mailbox) 699284 cycles result bc0824b0 match
+  v5f idle nops 65536 | v5f magic 5f5f0001 hart 1: loops +293, mcycle +38416988 in 100001 us -> 384166038 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2338 us (mailbox) 786456 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 109249 us result bc0824b0 | v5f 2131 us (mailbox) 699284 cycles result bc0824b0 match
+
+## E14 V3F loop at PLL x16 (HCLK 48 MHz, flash SCK = HCLK), separate build
+rp417-ch32 0.1 Dec  2 2026 19:14:31 hse 12000000 pll x16 = 192000000 hclk 48000000 flash actlr 4800
+default flash actlr 4800 (ehmod 0, enhance_status 0, sck 0) ctlr 00008000
+     v5f bench 1 n 131072: v3f 283995 us result 0ee4523c
+     v5f bench 4 n 131072: v3f 35502 us result 0ee4523c
+     v5f bench 3 n 8192: v3f 142024 us result e61ac230
+ehmod 1 flash actlr 48c0 (ehmod 1, enhance_status 1, sck 0) ctlr 00008000
+     v5f bench 1 n 131072: v3f 240303 us result 0ee4523c
+     v5f bench 4 n 131072: v3f 35501 us result 0ee4523c
+     v5f bench 3 n 8192: v3f 120174 us result e61ac230
+v5f start: magic 5f5f0001 after 54 us, hart 1 sp 200fffe0
+v5f magic 5f5f0001 hart 1: loops +436371, mcycle +19200368 in 100001 us -> 192001759 Hz
+v5f bench 1 n 131072: v3f 240303 us result 0ee4523c | v5f 4113 us (mailbox) 788494 cycles result 0ee4523c match
+
+## E14 usbfs.py with the USB ISR in RAM (J2 behind the dock hub, 1-5.4.1); E9 had IN 525-530 kB/s, OUT 290-390 kB/s
+rp417-ch32 0.1 Dec  2 2026 19:28:13 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.27 s
+usbfs on: 0
+enumerated in 1.00 s: /dev/ttyACM2 1-5.4.1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4390912 bytes in 5.01 s = 877 kB/s (7.01 Mbit/s), word gaps 0
+OUT (4096-byte writes) 3854336 bytes in 5.00 s = 770 kB/s (6.16 Mbit/s); CH32 counted 3854336 bytes in 60224 packets, continuity errors 0
+final: {'addr': '57', 'mis': '20', 'setups': '3', 'stream': '0', 'in_pkts': '0', 'out_pkts': '60224', 'out_bytes': '3854336', 'out_errs': '0'}
+
+## D91 CMD6: RAM after sdhs, before the fix (st.4 at 0x20142a20, 64 bytes; v5f_mb at 0x20142a80)
+after peek 20142a20: 01803200 01800180 01800180 00000380 00000001 00000000 ... 00000000 aa90b30b a829b028 ffffffff ... (0xFF up to 0x20142c20 = 512 bytes)
+
+## D91 after the fix
+v5f start: magic 5f5f0001 after 52 us, hart 1 sp 200fffe0
+['cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1', 'cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100', 'sd clkdiv 0308']
+['cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1', 'cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100', 'sd clkdiv 0308']
+peek 20142a60: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 5f5f0001 00000001 200fffe0 0029d126 0734d371 00000000 00000000 00000000
+v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400736 in 100001 us -> 384003519 Hz
+sd check 64 blocks x2, chunk 32: 0 bytes differ
+sd check 1 blocks x2, chunk 1: 0 bytes differ
+sd check 3 blocks x2, chunk 3: 0 bytes differ
+sd check 64 blocks x2, chunk 64: 0 bytes differ
+v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400692 in 100001 us -> 384003079 Hz
+
+## D91 after the fix, RST_LGC pulse removed (temporary build)
+cmd6 switch 0 flags 00000000: 
+sdcheck 800 1 1 -> sd check 1 blocks x2, chunk 1: 0 bytes differ
+sdcheck 800 2 2 -> sd check 2 blocks x2, chunk 2: 0 bytes differ
+sdcheck 800 3 3 -> sd check 3 blocks x2, chunk 3: 0 bytes differ
+sdcheck 800 40 40 -> sd check 64 blocks x2, chunk 64: 0 bytes differ
+sdcheck 800 1 1 -> sd check 1 blocks x2, chunk 1: 0 bytes differ
+sdcheck 800 40 20 -> sd check 64 blocks x2, chunk 32: 0 bytes differ
+sdcheck 800 7 7 -> sd check 7 blocks x2, chunk 7: 0 bytes differ
+sdcheck 800 1 1 -> sd check 1 blocks x2, chunk 1: 0 bytes differ
+sdcheck 800 2 2 -> sd check 2 blocks x2, chunk 2: 0 bytes differ
+sdcheck 800 3 3 -> sd check 3 blocks x2, chunk 3: 0 bytes differ
+sdcheck 800 40 40 -> sd check 64 blocks x2, chunk 64: 0 bytes differ
+sdcheck 800 1 1 -> sd check 1 blocks x2, chunk 1: 0 bytes differ
+sdcheck 800 40 20 -> sd check 64 blocks x2, chunk 32: 0 bytes differ
+sdcheck 800 7 7 -> sd check 7 blocks x2, chunk 7: 0 bytes differ
+
+## Final sanity (final build)
+rp417-ch32 0.1 Dec  2 2026 19:28:13 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+flash actlr 48c1 (ehmod 1, enhance_status 1, sck 1) ctlr 00008000
+bc0 12370003
+v5f start: magic 5f5f0001 after 52 us, hart 1 sp 200fffe0
+v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400736 in 100001 us -> 384003519 Hz
+v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2066 us (mailbox) 790742 cycles result 0ee4523c match
+v5f bench 2 n 131072: v3f 218457 us result 0ee4523c | v5f 2056 us (mailbox) 789165 cycles result 0ee4523c match
+v5f bench 4 n 131072: v3f 17752 us result 0ee4523c | v5f 9564 us (mailbox) 3671082 cycles result 0ee4523c match
+v5f bench 3 n 8192: v3f 109249 us result 87efd7d0 | v5f 1832 us (mailbox) 703020 cycles result 87efd7d0 match
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+sd check 64 blocks x2, chunk 32: 0 bytes differ
+adcrun ch 5 pre /6 usbhs smp 5 lp 0 fl 15 n 16384: 3278.33 us -> 4997666 S/s; min 1082 max 3652 mean 3510; rises 1, samples/period x100 0; late 0
+adcdual ch 5 pre /6 usbhs smp 0 fl 8 n 16384: 1435.91 us -> 11410185 S/s; min 2378 max 2455 mean adc1 2405 adc2 2403; rises 688, samples/period x100 1924
+v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400692 in 100001 us -> 384003079 Hz
+selftest: 11 PASS, 0 FAIL
+
+## sdstream.py (final build). Note: the first command arrived as 'ssdbench' (one byte repeated over the RP bridge), so the first read bench is missing
+## 24 MHz default speed
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 31553 ms = 3323 KB/s; write us min 2177 avg 2239 max 149733; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3199 17:1
+ok
+err unknown ssdbench
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 33327 ms = 3146 KB/s; write us min 1321 avg 1384 max 150144; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:6397 11:1 17:2
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 31697 ms = 3308 KB/s; write us min 2177 avg 2284 max 149689; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3198 17:2
+ok
+cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+sd clkdiv 0308
+ok
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+ok
+## 48 MHz high speed
+sd read 2048 blocks (1024 KiB) in 86279 us = 11868 KiB/s, chunk 16
+ok
+sd read 2048 blocks (1024 KiB) in 88631 us = 11553 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 33327 ms = 3146 KB/s; write us min 1321 avg 1384 max 150144; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:6397 11:1 17:2
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 31697 ms = 3308 KB/s; write us min 2177 avg 2284 max 149710; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3198 17:2
+ok

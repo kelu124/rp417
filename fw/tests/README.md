@@ -19,5 +19,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-02-7-usbfs` | 1fb87fe | E9: CH32 USBFS CDC device on J2, enumeration + bulk IN/OUT at HCLK 48/96 MHz (`usbfs.py`, D85) | 0 errors, `results.txt` |
 | `2026-12-02-8-sd-hs-fix` | 09767ad | D86: SD 48 MHz high-speed at HCLK 48/96/120 MHz, timing sweep, read-length fix (`sdtune.py`, `sdhs_verify.py`) | 0 errors after fix, `results.txt` |
 | `2026-12-02-9-adc-5msps` | 3d0a9da | E11: ADC1 5 MS/s from the USBHS PLL, rate two ways, DC noise vs clock source (`adc5m.py`, D87); first PLL ×32 default build | `results.txt` |
+| `2026-12-02-10-adcdual-v5f-flash` | 678b68d | E12 dual ADC 11.43 MS/s (D89), E13 V5F core, E14 V3F flash vs RAM ×15 + USB ISR in RAM (D90), SD CMD6 stray-transfer fix (D91) (`adcdual.py`, `v5fbench.py`, `usbfs.py`, `sdstream.py`) | all pass, `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.
