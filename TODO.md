@@ -40,7 +40,10 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | CH32 ADC1 | PC0 (CH_AIN0 bias) = 1.652 V ≈ 3.3/2 (PASS); PC1/PC3 float (J6 DNP) |
 | CH32 ADC1 speed (D79) | **1.714 MS/s** with DMA at 24 MHz (HCLK/2, the limit with HCLK 48 MHz), every sample time at its theoretical rate, step settles in 1 sample, 800 kHz squares full swing (stimulus: RP PWM on VSYNC → PA5) |
 | CH32 HSADC speed (D79) | **19.1 MS/s** at 96 MHz (PLL 192/2); 192 MHz garbage (out of spec); noise sd 8–9 LSB on the 5 kΩ bias → needs a driven source |
-| J1 (USB3), J2 (USB2 app), DVP peripheral capture | not tested; ADC10065 (U10) not fitted on board #1 |
+| DVP gapless capture (E1, D81) | **works**: RP PIO counter 1–75 MHz → DVP 10-bit JPEG mode, 64 K captures bit-exact, 2 s streams at 75 MS/s with 0 gaps |
+| DAC → ADC loopback (E3, D82) | **works** on PA4/PA5: unbuffered DAC + ADC1 INL ±1–3 LSB (128-code means), buffered DAC bows ±10 LSB and drifts; ADC1 calibration is bimodal (±7 LSB) |
+| Crystals / die temperature (E4, D82) | HSE (Y2) −27.5 ppm vs RP XOSC (Y3), Si5351 (Y1) −4.6 ppm vs Y3, triangle closes to 0.4 ppm; die 34 °C idle (DS typical constants, ±12 °C); VREFINT reads 1.197 V |
+| J1 (USB3), J2 (USB2 app) | not tested; ADC10065 (U10) not fitted on board #1 |
 
 ## Must fix
 
@@ -119,6 +122,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 - [ ] SWIO/RVSWD bit timings vs the H417, once item 2 is worked around (external 1 kΩ bodge on board #2?).
 - [x] Y1 frequency (Si5351 crystal): 12 MHz, from the batch BOM and a measurement on CLK1 (2026-12-02, D76).
 - [ ] LC filter (L3/L4 470 nH) corner and Si5351 amplitude into the ADC10065.
-- [ ] CH32 temperature at full USB3 load (D25 estimate +20–25 °C).
+- [ ] CH32 temperature at full USB3 load (D25 estimate +20–25 °C). Idle baseline on board #1: 34 °C with DS typical V25/slope (E4).
+- [ ] Y2 (CH32 HSE) runs −27.5 ppm vs Y3 and −23 ppm vs Y1 (E4): check its load capacitors against the C50430 load
+      capacitance (to verify) before relying on the HSE for USB (±500 ppm USB2 HS budget is fine; tighter uses are not).
 - [ ] Thermal reliefs (23 starved), EP via-grid stencil, QR silkscreen over vias/J3 pads: check on the assembled
       boards whether any caused a soldering defect.

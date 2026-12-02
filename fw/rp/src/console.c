@@ -33,7 +33,7 @@ static void cmd_help(void)
 	       "  capsel adc|rp               DVP bus source\n"
 	       "  sq hsync|vsync <hz>|off     PWM square wave to CH32 PA4/PA5 (ADC_IN4/5)\n"
 	       "  cnt run <hz> | cnt stop      PIO counter on D0..D9 + PCLK (E1, D55)\n"
-	       "  hv <h> <v> | hv z            static HSYNC/VSYNC levels\n"
+	       "  hv <h> <v> | hv z | hv off   static HSYNC/VSYNC levels; z = input, off = input buffer off too\n"
 	       "  cnt <hex>|z                 drive D0..D9 + PCLK (bit 10) on the counter bus / release\n"
 	       "  si <0|1|2> <hz|off>         Si5351 output; si phase <0|1> <n>; si reg <n>\n"
 	       "  freq [gpio] [gate_ms]       count edges (default MCO GPIO34, 100 ms)\n"
@@ -241,7 +241,14 @@ static void run(char *s)
 		printf("ok\n");
 	} else if (!strcmp(cmd, "hv") && a1) {
 		// hv <h> <v> | hv z: static HSYNC/VSYNC levels to CH32 PA4/PA5 (DVP sync), or release
-		if (!strcmp(a1, "z")) { gpio_set_dir(PIN_HSYNC, GPIO_IN); gpio_set_dir(PIN_VSYNC, GPIO_IN); printf("ok\n"); }
+		if (!strcmp(a1, "z") || !strcmp(a1, "off")) {
+			// z: input (pad input buffer on); off: input buffer disabled too (RP2350-E9 leakage, for analog use, E3)
+			gpio_set_function(PIN_HSYNC, GPIO_FUNC_SIO); gpio_set_function(PIN_VSYNC, GPIO_FUNC_SIO);
+			gpio_set_dir(PIN_HSYNC, GPIO_IN); gpio_set_dir(PIN_VSYNC, GPIO_IN);
+			gpio_disable_pulls(PIN_HSYNC); gpio_disable_pulls(PIN_VSYNC);
+			gpio_set_input_enabled(PIN_HSYNC, a1[0] == 'z'); gpio_set_input_enabled(PIN_VSYNC, a1[0] == 'z');
+			printf("ok\n");
+		}
 		else if (!ch_power_is_on()) printf("err ch32 off\n");
 		else {
 			gpio_set_function(PIN_HSYNC, GPIO_FUNC_SIO); gpio_set_function(PIN_VSYNC, GPIO_FUNC_SIO);

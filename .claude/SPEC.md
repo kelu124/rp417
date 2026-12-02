@@ -253,6 +253,14 @@ Decided 2026-11-12:
     COL_NUM = chunk, ping-pong BUF0/BUF1. Bit-exact 64 K-sample captures 1–75 MHz (chunks ≥ 1 K at 75 MHz; 256-sample
     chunks at 75 MHz are too short for the CPU re-pointing loop at HCLK 48 MHz). Sustained 2 s streams: 0 bad chunks at
     10/37.5/50/75 MS/s for 512/1024/4096-sample chunks. 75 MHz is the RP limit (clk_sys/2), not the CH32's.
+  - **DAC → ADC loopback (E3, D82):** DAC1/DAC2 on PA4/PA5 (DS V1.9 Table 2-2-3) read by ADC_IN4/IN5, RP lines released
+    with `hv off`. Unbuffered DAC: offset/gain < 0.1 %, INL ±1–3 LSB as 128-code means (DS: DAC INL ±4, DNL ±2 LSB);
+    buffered DAC: ±10 LSB bow that changes between runs. Per-code DNL is not resolvable here (single-reading spikes of
+    6–9 LSB). **ADC1 calibration is bimodal**: the same input reads ≈ 2040 or ≈ 2055 depending on the calibration run,
+    stable within one calibration, with or without ADC_BUFEN during calibration.
+  - **Crystals and die temperature (E4, D82):** HSE (Y2) −27.5 ppm vs RP XOSC (Y3), Si5351 (Y1) −4.6 ppm vs Y3; the RP→CH32
+    and CH32→RP measurements agree to 0.4 ppm. RP `freq` needs ≥ 1 s gates (100 ms scatters ±25 ppm). Die temperature
+    34 °C idle, VREFINT 1.197 V (DS Table 3-5: 1.17/1.21/1.24 V; temperature sensor ±12 °C, so use it for changes only).
   - Details: `fw/LEARNINGS.md`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,

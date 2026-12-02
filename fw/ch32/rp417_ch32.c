@@ -308,6 +308,7 @@ static uint32_t fcnt( uint32_t ms )
 }
 
 // ADC1, software trigger, one channel (WCH EVT ADC/Internal_Temperature sequence, registers only).
+static int adc_cal_bufen;   // 1: enable the ADC input buffer before the calibration (E3 test)
 static void adc_init( void )
 {
 	RCC->HB2PCENR |= RCC_HB2Periph_ADC1;
@@ -320,6 +321,7 @@ static void adc_init( void )
 	Delay_Us( 50 );
 	ADC1->CTLR2 |= 8; while( ADC1->CTLR2 & 8 ) ;   // reset calibration
 	ADC1->SAMPTR1 |= 7u << 27;
+	if( adc_cal_bufen ) { ADC1->CTLR1 |= ADC_BUFEN; Delay_Us( 50 ); }
 	ADC1->CTLR2 |= 4; while( ADC1->CTLR2 & 4 ) ;   // calibrate
 	ADC1->CTLR1 |= ADC_BUFEN;
 }
@@ -473,6 +475,16 @@ static void cmd_dvpcap( uint32_t chunk, uint32_t nchunks, uint32_t tmo )
 	adc_n = 0;
 }
 
+static uint16_t adc_read_raw( int ch )   // no sample-time change
+{
+	ADC1->RSQR3 = ch;
+	ADC1->STATR = 0;
+	ADC1->CTLR2 |= 0x00500000;
+	uint32_t t0 = SysTick->CNT;
+	while( !( ADC1->STATR & 2 ) ) if( SysTick->CNT - t0 > 10 * DELAY_MS_TIME ) return 0xffff;
+	return ADC1->RDATAR;
+}
+
 static uint16_t adc_read( int ch )
 {
 	if( ch > 9 ) ADC1->SAMPTR1 = ( ADC1->SAMPTR1 & ~( 7u << ( 3 * ( ch - 10 ) ) ) ) | ( 5u << ( 3 * ( ch - 10 ) ) );
@@ -483,6 +495,68 @@ static uint16_t adc_read( int ch )
 	uint32_t t0 = SysTick->CNT;
 	while( !( ADC1->STATR & 2 ) ) if( SysTick->CNT - t0 > 10 * DELAY_MS_TIME ) return 0xffff;   // EOC
 	return ADC1->RDATAR;
+}
+
+// ---- E3: DAC1 (PA4) / DAC2 (PA5) -> ADC_IN4 / ADC_IN5 loopback (DS V1.9 Table 2-2-3). The RP HSYNC/VSYNC lines on
+// the same nets must be high-Z (RP `hv off`). Software trigger off: the output follows DHR one APB clock later.
+static void dac_set( int ch, uint16_t code, int boff )
+{
+	RCC->HB1PCENR |= RCC_HB1Periph_DAC;
+	funPinMode( ch == 1 ? PA4 : PA5, GPIO_CNF_IN_ANALOG, GPIO_Speed_10MHz );
+	uint32_t sh = ch == 1 ? 0 : 16;
+	DAC->CTLR = ( DAC->CTLR & ~( 0xffffu << sh ) ) | ( ( 1u | ( boff ? 2u : 0 ) ) << sh );
+	if( ch == 1 ) DAC->R12BDHR1 = code & 0xfff; else DAC->R12BDHR2 = code & 0xfff;
+}
+
+static void dac_off( void )
+{
+	DAC->CTLR = 0;
+	funPinMode( PA4, GPIO_CNF_IN_FLOATING, GPIO_Speed_10MHz );
+	funPinMode( PA5, GPIO_CNF_IN_FLOATING, GPIO_Speed_10MHz );
+}
+
+// Ramp DAC ch over 0..4095 in steps of step, read the paired ADC channel avg times after settle_us; the sums go to
+// adc_buf (adcdump), the other DAC channel is off. Returns the number of points.
+static uint32_t dac_ramp( int ch, uint32_t step, uint32_t avg, int boff, uint32_t settle_us, int smp )
+{
+	adc_init();
+	int ach = ch == 1 ? 4 : 5;
+	ADC1->SAMPTR2 = ( ADC1->SAMPTR2 & ~( 7u << ( 3 * ach ) ) ) | ( (uint32_t)smp << ( 3 * ach ) );
+	uint32_t n = 0;
+	for( uint32_t code = 0; code < 4096 && n < 16384; code += step )
+	{
+		dac_set( ch, code, boff );
+		Delay_Us( settle_us );
+		uint32_t s = 0;
+		for( uint32_t i = 0; i < avg; i++ )
+		{
+			ADC1->RSQR3 = ach;
+			ADC1->STATR = 0;
+			ADC1->CTLR2 |= 0x00500000;
+			while( !( ADC1->STATR & 2 ) ) ;
+			s += ADC1->RDATAR;
+		}
+		adc_buf[n++] = s > 0xffff ? 0xffff : s;
+	}
+	adc_n = n;
+	return n;
+}
+
+// ---- E4: internal temperature sensor (ADC_IN16) and VREFINT (ADC_IN17), TSVREFE = CTLR2 bit 23 (RM V1.8 §11.2.6).
+// DS V1.9: V25 1.34/1.40/1.46 V, Avg_Slope 3.8/4.3/4.8 mV/°C (negative), ±12 °C; VREFINT 1.17/1.21/1.24 V (Table 3-5).
+// Sampling >= 17.1 us recommended: 239.5 cycles at 6 MHz = 40 us. Returns sums of n samples.
+static void ts_read( uint32_t n, uint32_t *ts, uint32_t *vr )
+{
+	adc_init();
+	ADC1->CTLR2 |= 1u << 23;
+	Delay_Us( 100 );
+	ADC1->SAMPTR1 |= ( 7u << 18 ) | ( 7u << 21 );   // ch16, ch17: 239.5 cycles
+	*ts = *vr = 0;
+	for( uint32_t i = 0; i < n; i++ )
+	{
+		*ts += adc_read_raw( 16 );
+		*vr += adc_read_raw( 17 );
+	}
 }
 
 // ---------------------------------------------------------------- commands (fw/PROTOCOL.md)
@@ -627,6 +701,48 @@ static void handle_line( char *line )
 		char *a2 = next_word( &line ), *a3 = next_word( &line );
 		cmd_dvpcap( arg ? parse_hex( arg ) : 0x400, a2 ? parse_hex( a2 ) : 0x40, a3 ? parse_hex( a3 ) : 0x3e8 );
 	}
+	else if( !strcmp( cmd, "dac" ) )
+	{
+		// dac <1|2> <code hex> [boff] | dac off
+		if( arg && !strcmp( arg, "off" ) ) { dac_off(); printf( "dac off\n" ); }
+		else
+		{
+			char *a2 = next_word( &line ), *a3 = next_word( &line );
+			int ch = arg ? parse_hex( arg ) : 1;
+			dac_set( ch, a2 ? parse_hex( a2 ) : 0x800, a3 ? parse_hex( a3 ) : 0 );
+			printf( "dac %d ctlr %08lx dor %03lx\n", ch, (unsigned long)DAC->CTLR, (unsigned long)( ch == 1 ? DAC->DOR1 : DAC->DOR2 ) );
+		}
+	}
+	else if( !strcmp( cmd, "dacramp" ) )
+	{
+		// dacramp <ch> <step> <avg> [boff] [settle_us] [smp] (hex): ADC sums per code in adc_buf, see adcdump
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line ), *a5 = next_word( &line ), *a6 = next_word( &line );
+		uint32_t t0 = SysTick->CNT, av = a3 ? parse_hex( a3 ) : 0x10;
+		if( av > 0x10 ) av = 0x10;   // sums are uint16: 16 x 4095 max
+		uint32_t n = dac_ramp( arg ? parse_hex( arg ) : 1, a2 ? parse_hex( a2 ) : 1, av,
+		                       a4 ? parse_hex( a4 ) : 0, a5 ? parse_hex( a5 ) : 0x14, a6 ? parse_hex( a6 ) : 5 );
+		printf( "dacramp points %lu in %lu ms\n", (unsigned long)n, (unsigned long)( ( SysTick->CNT - t0 ) / DELAY_MS_TIME ) );
+	}
+	else if( !strcmp( cmd, "adccal" ) )
+	{
+		// adccal: re-run adc_init (reset + calibration), print the calibration result register
+		adc_cal_bufen = arg ? parse_hex( arg ) : 0;
+		adc_init();
+		printf( "adccal bufen-before-cal %d rdatar after cal %lu\n", adc_cal_bufen, (unsigned long)ADC1->RDATAR );
+	}
+	else if( !strcmp( cmd, "ts" ) )
+	{
+		// ts [n]: temperature sensor + VREFINT, sums -> mV at AVDD 3300 and deg C with the DS typical V25 / slope
+		uint32_t n = arg ? parse_hex( arg ) : 0x100, ts, vr;
+		ts_read( n, &ts, &vr );
+		uint32_t tmv = (uint32_t)( (uint64_t)ts * 3300 * 100 / 4095 / n ), vmv = (uint32_t)( (uint64_t)vr * 3300 * 100 / 4095 / n );
+		int32_t t10 = 250 + ( 140000 - (int32_t)tmv ) * 10 / 430;   // 0.1 degC: (V25 1400 mV - V) / 4.3 mV + 25
+		int32_t avdd = (int32_t)( (uint64_t)1210 * 4095 * n / ( vr ? vr : 1 ) );   // AVDD from VREFINT typ 1.21 V
+		printf( "ts n %lu: vsense %lu.%02lu mV, vrefint %lu.%02lu mV (codes %lu/%lu x100: %lu %lu); T = %ld.%ld C (DS typ); AVDD from vrefint %ld mV\n",
+		        (unsigned long)n, (unsigned long)( tmv / 100 ), (unsigned long)( tmv % 100 ), (unsigned long)( vmv / 100 ),
+		        (unsigned long)( vmv % 100 ), (unsigned long)ts, (unsigned long)vr, (unsigned long)( ts * 100 / n ),
+		        (unsigned long)( vr * 100 / n ), (long)( t10 / 10 ), (long)( t10 < 0 ? -t10 % 10 : t10 % 10 ), (long)avdd );
+	}
 	else if( !strcmp( cmd, "dvpstream" ) )
 	{
 		// dvpstream <chunk> <ms> (hex): sustained ping-pong stream, per-chunk continuity check
@@ -668,7 +784,7 @@ static void handle_line( char *line )
 		char *a2 = next_word( &line );
 		uint32_t s0 = arg ? parse_hex( arg ) : 0, k = a2 ? parse_hex( a2 ) : 0x40;
 		if( k > 0x80 ) k = 0x80;
-		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%03x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );
+		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );   // also dacramp sums
 		printf( "\n" );
 	}
 	else if( !strcmp( cmd, "sdclk" ) )
