@@ -9,12 +9,12 @@
 #include "v5f.h"
 
 uint8_t dvp_cr0_extra = 0;
-uint16_t dvp_buf[DVP_BUF_SAMPLES] __attribute__( ( aligned( 16 ) ) );
+SRAM_BLK( 1 ) uint16_t dvp_buf[DVP_BUF_SAMPLES] __attribute__( ( aligned( 16 ) ) );   // exactly block 1 (E20)
 
 static const uint8_t pin[13] = { PE0, PE1, PB13, PE3, PE4, PF14, PE5, PE6, PF4, PF3, PB12, PA4, PA5 };
 static const uint8_t af[13] = { 11, 11, 13, 13, 13, 11, 13, 13, 11, 11, 15, 13, 11 };
 
-static uint16_t dummy[4096] __attribute__( ( aligned( 16 ) ) );
+SRAM_BLK( 3 ) static uint16_t dummy[4096] __attribute__( ( aligned( 16 ) ) );
 
 void dvp_pins( void )
 {

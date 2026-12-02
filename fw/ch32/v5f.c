@@ -4,10 +4,10 @@
 #include "ch32fun.h"
 #include "v5f.h"
 
-// E19 (D97): keep the mailbox out of the 128 KB shared-SRAM block that holds the V3F's RAM code (.data.ramcode at
-// 0x20100000): there, a polling V5F slowed V3F RAM code 2.1x (block-level contention). .bss lands in a later block;
-// v5f_start() checks the address. Defaults are set in v5f_start(), since an initializer would move it into .data.
-volatile v5f_mbox_t v5f_mb __attribute__( ( aligned( 64 ) ) );
+// E19/E20 (D97, D98): keep the mailbox out of the 128 KB shared-SRAM block that holds the V3F's RAM code: there, a
+// polling V5F slowed V3F RAM code 2.1x. Split layout: block 3 (zeroed in main()); unsplit: .bss, a later block.
+// Defaults are set in v5f_start(): an initializer would move it into .data, next to the code.
+SRAM_BLK( 3 ) volatile v5f_mbox_t v5f_mb __attribute__( ( aligned( 64 ) ) );   // block 3 (E20), zeroed in main()
 
 static inline uint32_t rd_mcycle( void ) { uint32_t v; __asm volatile( "csrr %0, mcycle" : "=r"( v ) ); return v; }
 

@@ -70,6 +70,7 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E17 (done 2026-12-02, D95) V5F checks every DVP sample at 75 MS/s (64–72 % load); a V5F spinning on shared RAM locks the V3F out
 - [x] E18 (done 2026-12-02, D96) SD first read after init: glitch depends on code speed (flash / 48 MHz); throw-away read kept
 - [x] E19 (done 2026-12-02, D97) V3F at 156 MHz (PLL ×26, FPRE /2, V5F 312 MHz): all checks pass; default stays ×32
+- [x] E20 (done 2026-12-02, D98) SRAM split by 128 KB block: 32-sample DVP chunks at 75 MS/s (96 MHz), V5F-checked 32-sample chunks (156 MHz)
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
@@ -82,8 +83,8 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] SD first-read glitch (E18/D96): find the cause (time between the clock switch to high-speed mode and the first
       CMD17? DMA start-up?) — the throw-away read hides it meanwhile
 - [ ] V5F: try the DVP re-arm from the V5F itself (peripheral access from hart 1), so the V3F is free
-- [ ] SRAM layout (D97): put the V3F RAM code, the DVP/ADC buffers and V5F-shared data in different 128 KB blocks
-      (linker script): 64-sample DVP chunks lost 212 samples in 150 M at 96 MHz with the V5F checking (buffer + code share a block)
+- [x] SRAM layout (done 2026-12-02, E20/D98): code, DVP buffer, ADC/SD buffers, mailbox in separate 128 KB blocks
+- [ ] Split the DVP ring over two blocks (DMA writes one, the V5F reads the other) to see whether the V5F check load drops
 - [ ] 156 MHz build: flash code is slower (flash clock HCLK/4 = 39 MHz); check the RM for the flash clock limit before
       trying HCLK/2 = 78 MHz
 - [x] E14 follow-ups (done 2026-12-02): remaining V3F polling loops in RAM (E16/D94); V5F as a live DVP checker (E17/D95)

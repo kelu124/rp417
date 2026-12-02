@@ -172,6 +172,13 @@ holds the *how to work* part.
 - **Report live state from a worker core:** the first V5F checker wrote its stats only at the end, so lagging runs
   printed stale numbers from the previous run. Publish counters as they change and wait for the worker to finish.
 
+### E20 SRAM split (2026-12-02)
+- **Read the linker map before blaming the CPU:** the default ch32fun script puts RAM code, DMA buffers and the stack in
+  one region; `nm -n` showed the DVP buffer starting 40 KB after the V3F's RAM code. A layout switch (`RP417_SRAM_SPLIT`)
+  turned "32-sample chunks impossible" into "clean" without touching the code.
+- **NOLOAD sections are not zeroed:** moving a variable that relies on zero-init (the V5F mailbox magic) out of `.bss`
+  needs an explicit clear at boot.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

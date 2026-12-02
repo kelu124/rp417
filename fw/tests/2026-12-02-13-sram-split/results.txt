@@ -1,0 +1,88 @@
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/e20/rp417_ch32_mul32_split0.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 23:13:31 hse 12000000 pll x32 = 384000000 hclk 96000000 fpre 4 flash actlr 48c1 ramloops 1
+## 1. dvpstream 75 MHz, V5F stopped
+  dvpstream chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002048 S/s), bad chunks 0, ifr|st 0003, waited 148 ms
+  dvpstream chunk 32 2000 ms: chunks 4687626 = 150004032 samples (75002016 S/s), bad chunks 4687620, ifr|st 0003, waited 148 ms
+  dvpstream chunk 16 2000 ms: chunks 4657634 = 74522144 samples (37261072 S/s), bad chunks 2358809, ifr|st 0003, waited 149 ms
+## 2. dvpv5f 75 MHz, V5F checks every sample
+  v5f start: magic 5f5f0001 after 61 us, hart 1 sp 200fffd0
+  dvpv5f chunk 128 2000 ms: chunks 1171907 = 150004096 samples (75002021 S/s), ifr|st 4303, waited 150 ms; v5f done checked 1171907 chunks, bad samples 0 (first -1), lag max 20 of 512 slots, overrun 0, busy 71.8 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 64 2000 ms: chunks 2343810 = 150003840 samples (75001888 S/s), ifr|st 4303, waited 149 ms; v5f done checked 2343810 chunks, bad samples 162 (first 263168), lag max 11 of 1024 slots, overrun 0, busy 79.4 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 32 2000 ms: chunks 3128258 = 100104256 samples (50052112 S/s), ifr|st 4303, waited 150 ms; v5f done checked 3128258 chunks, bad samples 1586882 (first 128), lag max 15 of 2048 slots, overrun 0, busy 61.8 % of the stream time, caught up 0 ms after
+## 3. V3F RAM loop, V5F polling its mailbox flat out
+  v5f idle nops 0 chk 100 | v5f bench 4 n 131072: v3f 17751 us result 0ee4523c |
+## 4. moved buffers
+  adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 16384: 4779.91 us -> 3427679 S/s; min 2049 max 2053 mean 2051; rises 133
+  adcdual ch 10 pre /6 usbhs smp 0 fl 8 n 16384: 1435.75 us -> 11411457 S/s; min 2042 max 2073 mean adc1 2052 ad
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1441 ms = 2910 KB/s; write us min 3619 avg 3639 max 3838; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+  dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/e20/rp417_ch32_mul32_split1.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 23:13:28 hse 12000000 pll x32 = 384000000 hclk 96000000 fpre 4 flash actlr 48c1 ramloops 1
+## 1. dvpstream 75 MHz, V5F stopped
+  dvpstream chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002048 S/s), bad chunks 0, ifr|st 1103, waited 148 ms
+  dvpstream chunk 32 2000 ms: chunks 4687626 = 150004032 samples (75002016 S/s), bad chunks 0, ifr|st 1103, waited 151 ms
+  dvpstream chunk 16 2000 ms: chunks 4963369 = 79413904 samples (39706952 S/s), bad chunks 2205942, ifr|st 0003, waited 150 ms
+## 2. dvpv5f 75 MHz, V5F checks every sample
+  v5f start: magic 5f5f0001 after 61 us, hart 1 sp 200fffd0
+  dvpv5f chunk 128 2000 ms: chunks 1171907 = 150004096 samples (75002021 S/s), ifr|st 4303, waited 149 ms; v5f done checked 1171907 chunks, bad samples 0 (first -1), lag max 21 of 512 slots, overrun 0, busy 71.5 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002053 S/s), ifr|st 4703, waited 149 ms; v5f done checked 2343814 chunks, bad samples 0 (first -1), lag max 2 of 1024 slots, overrun 0, busy 78.4 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 32 2000 ms: chunks 3586373 = 114763936 samples (57381952 S/s), ifr|st 4303, waited 150 ms; v5f done checked 3586373 chunks, bad samples 1113588 (first 320), lag max 17 of 2048 slots, overrun 0, busy 70.3 % of the stream time, caught up 0 ms after
+## 3. V3F RAM loop, V5F polling its mailbox flat out
+  v5f idle nops 0 chk 100 | v5f bench 4 n 131072: v3f 17751 us result 0ee4523c |
+## 4. moved buffers
+  adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 16384: 4779.91 us -> 3427679 S/s; min 2049 max 2054 mean 2051; rises 390
+  adcdual ch 10 pre /6 usbhs smp 0 fl 8 n 16384: 1435.75 us -> 11411457 S/s; min 2042 max 2073 mean adc1 2052 ad
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1441 ms = 2910 KB/s; write us min 3620 avg 3637 max 3812; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+  dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/e20/rp417_ch32_mul26_fpre2_split0.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 23:13:35 hse 12000000 pll x26 = 312000000 hclk 156000000 fpre 2 flash actlr 48c2 ramloops 1
+## 1. dvpstream 75 MHz, V5F stopped
+  dvpstream chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002048 S/s), bad chunks 0, ifr|st 1103, waited 148 ms
+  dvpstream chunk 32 2000 ms: chunks 4687627 = 150004064 samples (75002032 S/s), bad chunks 0, ifr|st 1103, waited 148 ms
+  dvpstream chunk 16 2000 ms: chunks 7291863 = 116669808 samples (58334904 S/s), bad chunks 1041695, ifr|st 1103, waited 149 ms
+## 2. dvpv5f 75 MHz, V5F checks every sample
+  v5f start: magic 5f5f0001 after 66 us, hart 1 sp 200fffd0
+  dvpv5f chunk 128 2000 ms: chunks 1171907 = 150004096 samples (75002021 S/s), ifr|st 4303, waited 150 ms; v5f done checked 1171907 chunks, bad samples 0 (first -1), lag max 24 of 512 slots, overrun 0, busy 51.5 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002053 S/s), ifr|st 4303, waited 149 ms; v5f done checked 2343814 chunks, bad samples 0 (first -1), lag max 2 of 1024 slots, overrun 0, busy 59.1 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 32 2000 ms: chunks 4687628 = 150004096 samples (75002032 S/s), ifr|st 4303, waited 149 ms; v5f done checked 4687628 chunks, bad samples 108402 (first 13107488), lag max 29 of 2048 slots, overrun 0, busy 70.9 % of the stream time, caught up 0 ms after
+## 3. V3F RAM loop, V5F polling its mailbox flat out
+  v5f idle nops 0 chk 100 | v5f bench 4 n 131072: v3f 10925 us result 0ee4523c |
+## 4. moved buffers
+  adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 16384: 2943.33 us -> 5566484 S/s; min 2051 max 2073 mean 2053; rises 0, 
+  adcdual ch 10 pre /6 usbhs smp 0 fl 8 n 16384: 1436.00 us -> 11409470 S/s; min 2042 max 2072 mean adc1 2052 ad
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 030d
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1600 ms = 2621 KB/s; write us min 3579 avg 3593 max 3783; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+  dvpcap ok chunk 1024 x 64: events 64 ifr|st 2103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/e20/rp417_ch32_mul26_fpre2_split1.bin: flash -> reset
+rp417-ch32 0.1 Dec  2 2026 23:13:33 hse 12000000 pll x26 = 312000000 hclk 156000000 fpre 2 flash actlr 48c2 ramloops 1
+## 1. dvpstream 75 MHz, V5F stopped
+  dvpstream chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002048 S/s), bad chunks 0, ifr|st 2103, waited 149 ms
+  dvpstream chunk 32 2000 ms: chunks 4687627 = 150004064 samples (75002032 S/s), bad chunks 0, ifr|st 1103, waited 149 ms
+  dvpstream chunk 16 2000 ms: chunks 7812711 = 125003376 samples (62501688 S/s), bad chunks 781271, ifr|st 1103, waited 149 ms
+## 2. dvpv5f 75 MHz, V5F checks every sample
+  v5f start: magic 5f5f0001 after 66 us, hart 1 sp 200fffd0
+  dvpv5f chunk 128 2000 ms: chunks 1171907 = 150004096 samples (75002021 S/s), ifr|st 4303, waited 149 ms; v5f done checked 1171907 chunks, bad samples 0 (first -1), lag max 24 of 512 slots, overrun 0, busy 51.2 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 64 2000 ms: chunks 2343814 = 150004096 samples (75002053 S/s), ifr|st 4303, waited 150 ms; v5f done checked 2343814 chunks, bad samples 0 (first -1), lag max 2 of 1024 slots, overrun 0, busy 58.7 % of the stream time, caught up 0 ms after
+  dvpv5f chunk 32 2000 ms: chunks 4687629 = 150004128 samples (75002048 S/s), ifr|st 4303, waited 149 ms; v5f done checked 4687629 chunks, bad samples 0 (first -1), lag max 3 of 2048 slots, overrun 0, busy 71.0 % of the stream time, caught up 0 ms after
+## 3. V3F RAM loop, V5F polling its mailbox flat out
+  v5f idle nops 0 chk 100 | v5f bench 4 n 131072: v3f 10925 us result 0ee4523c |
+## 4. moved buffers
+  adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 16384: 2943.33 us -> 5566484 S/s; min 2051 max 2073 mean 2053; rises 0, 
+  adcdual ch 10 pre /6 usbhs smp 0 fl 8 n 16384: 1436.00 us -> 11409470 S/s; min 2042 max 2073 mean adc1 2052 ad
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 030d
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1599 ms = 2623 KB/s; write us min 3571 avg 3589 max 3760; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+  dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+
+#### final: rp417_ch32.bin (= mul32_split1) selftest x2 + V5F
+reset
+rp417-ch32 0.1 Dec  2 2026 23:13:28 hse 12000000 pll x32 = 384000000 hclk 96000000 fpre 4 flash actlr 48c1 ramloops 1
+selftest run 1 : ['--- 0 failure(s)']
+selftest run 2 : ['CH32 debug module (SWD)      FAIL  r -55 mode - dmstatus 00000000', '--- 1 failure(s)']
+v5f start: magic 5f5f0001 after 61 us, hart 1 sp 200fffd0
+v5f magic 5f5f0001 hart 1: loops +157379, mcycle +38400476 in 100001 us -> 384000919 Hz

@@ -26,3 +26,4 @@ reliability) need hardware changes and have no page yet.
 - [E17](E17.md) — 2026-12-02 — V5F as a live DVP data checker — The V5F checks every sample of a 75 MS/s DVP stream at 64–72 % load; a V5F loop that only reads shared RAM locks the V3F out.
 - [E18](E18.md) — 2026-12-02 — SD first read after init — The first read after init misses bytes 0–3 whenever the code is slow (flash, or 48 MHz); never from RAM at 96 MHz; throw-away read kept.
 - [E19](E19.md) — 2026-12-02 — V3F at 156 MHz — PLL ×26 + FPRE /2: V3F 156 MHz passes every check; the V5F drops to 312 MHz (shared PLL), so ×32 stays the default.
+- [E20](E20.md) — 2026-12-02 — Shared SRAM split by 128 KB block — Code, DVP buffer, ADC/SD buffers and the V5F mailbox in separate SRAM blocks: 75 MS/s DVP streams with 32-sample chunks at 96 MHz (were all bad), V5F-checked 32-sample chunks at 156 MHz.

@@ -25,7 +25,7 @@ int sd_init_flush = 1;      // E18 (D96): 1 = throw-away read at the end of sd_i
 #define F_DERR ( SDMMC_IF_DATTMO | SDMMC_IF_TRANERR | SDMMC_IF_FIFO_OV )
 
 sd_card_t sd;
-__attribute__( ( aligned( 16 ) ) ) uint8_t sd_buf[SD_BUF_BLOCKS * 512];
+SRAM_BLK( 2 ) __attribute__( ( aligned( 16 ) ) ) uint8_t sd_buf[SD_BUF_BLOCKS * 512];
 
 static inline __attribute__( ( always_inline ) ) uint32_t now_us( void ) { return SysTick->CNT / DELAY_US_TIME; }   // deltas only (wraps)
 

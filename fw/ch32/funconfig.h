@@ -49,6 +49,18 @@
 #define RAMFN __attribute__( ( noinline ) )
 #endif
 
+// E20 (D98): shared SRAM split by 128 KB block (rp417_sram_split.ld). SRAM_BLK(n) puts a big buffer in block n
+// (1 = DVP, 2 = ADC/SD, 3 = V5F mailbox); these sections are NOT zeroed at reset. RP417_SRAM_SPLIT=0 = ch32fun's
+// single-region layout (A/B).
+#ifndef RP417_SRAM_SPLIT
+#define RP417_SRAM_SPLIT 1
+#endif
+#if RP417_SRAM_SPLIT
+#define SRAM_BLK( n ) __attribute__( ( section( ".sram" #n ) ) )
+#else
+#define SRAM_BLK( n )
+#endif
+
 // The V5F core is not started in this first firmware (V3F only, no StartV5F call).
 
 #endif

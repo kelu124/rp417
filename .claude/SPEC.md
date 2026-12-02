@@ -269,7 +269,7 @@ Decided 2026-11-12:
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
     timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
     before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
-  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E19), linked from README; enforced by a Stop hook.
+  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E20), linked from README; enforced by a Stop hook.
   - **Dual ADC fast interleaved (E12, D89):** 11.43 MS/s evenly spaced (USBHS PLL / 6 = 80 MHz, 1.5-cycle sampling,
     rate = f_ADC / 7, RM V1.8 §11.2.7); same noise as E11.
   - **V5F core (E13, D90):** runs at SYSCLK = 384 MHz at ×32 (DS V1.9: ≤ 400 MHz), started from the V3F, shared-RAM
@@ -290,6 +290,9 @@ Decided 2026-11-12:
     the code is slow (flash, or RAM at 48 MHz HCLK).
   - **156 MHz V3F option (E19, D97):** `RP417_PLL_MUL=26 RP417_FPRE=2` → V3F 156 MHz (DS V1.9 ≤ 160 MHz), V5F 312 MHz
     (both on the PLL); all checks pass. Default stays ×32 (V3F 96, V5F 384 MHz).
+  - **SRAM layout (E20, D98):** shared SRAM split into its four 128 KB blocks (V3F code/data/stack | DVP buffer | ADC/SD
+    buffers | V5F mailbox): DVP 75 MS/s streams with 32-sample chunks at 96 MHz, 32-sample chunks checked live by the V5F
+    at 156 MHz. Default; `RP417_SRAM_SPLIT=0` = ch32fun layout.
   - **Experiment archives (D93):** every experiment page links a `fw/tests/` archive with sources and binaries.
   - **SD CMD6 (D91):** BLOCK_CFG BKNUM = 0 after the status read (a non-zero write starts a transfer, RM §33.2.5).
   - **Default clock = PLL ×32 (D87, user):** HCLK 96 MHz from firmware after 2026-12-02-8.

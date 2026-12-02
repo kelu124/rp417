@@ -206,7 +206,7 @@ static void cmd_sdrd( uint32_t lba )
 // Read every chunk twice, into a buffer pre-filled with 0x00 then 0xFF: any byte the DMA did not write differs.
 static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
 {
-	static uint8_t first[SD_BUF_BLOCKS * 512];
+	SRAM_BLK( 2 ) static uint8_t first[SD_BUF_BLOCKS * 512];
 	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
 	uint32_t bad = 0, reads = 0, first_bad = 0xffffffff, pre1 = 0, pre2 = 0;   // differing bytes still = prefill
 	for( uint32_t done = 0; done < n; )
@@ -235,7 +235,7 @@ static void cmd_sdcheck( uint32_t lba, uint32_t n, uint32_t chunk )
 
 // Non-destructive write test: per chunk, save the original blocks, write a pattern (lba/offset-dependent, never the
 // same twice), read it back and compare, write the original back and compare again. Times the pattern writes only.
-static uint8_t sd_save[SD_BUF_BLOCKS * 512];
+SRAM_BLK( 2 ) static uint8_t sd_save[SD_BUF_BLOCKS * 512];
 static void cmd_sdwtest( uint32_t lba, uint32_t n, uint32_t chunk )
 {
 	static uint32_t seed = 0x1234567;
@@ -388,7 +388,7 @@ static void adc_init( void )
 // ADC speed test: continuous conversions of one channel, polled into a buffer (sd_save, 16384 samples max).
 // pre = HCLK prescaler code 0..3 (/2 /4 /6 /8), smp = sample-time code 0..7 (1.5 7.5 13.5 28.5 41.5 55.5 71.5 239.5
 // cycles; T_conv = smp + 12.5 cycles, RM V1.8 ch. 11), lp = ADC_LP (CTLR2 bit 7, RM: < 2 MS/s).
-static uint16_t adc_buf[16384];   // 32 KB
+SRAM_BLK( 2 ) static uint16_t adc_buf[16384];   // 32 KB
 static uint32_t adc_n;
 
 // USBHS PLL (480 MHz) from PLLCLK / n = 24 MHz, REFSEL 24 MHz (D84); also done by fsusb.c USBFSSetup.
@@ -1206,6 +1206,7 @@ static void handle_line( char *line )
 int main( void )
 {
 	SystemInit();
+	memset( (void *)&v5f_mb, 0, sizeof v5f_mb );   // E20: block 3 is not zeroed by the startup code (NOLOAD)
 #if FUNCONF_SYSTEM_CORE_CLOCK > 120000000
 	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV4;   // E19: as WeAct's 143.75 MHz V3F setup
 #elif FUNCONF_SYSTEM_CORE_CLOCK > 60000000

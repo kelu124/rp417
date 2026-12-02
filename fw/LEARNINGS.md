@@ -9,6 +9,24 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E20: shared SRAM split by 128 KB block (D98)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-13-sram-split`. Decision: D98.
+- **Setup:** `fw/ch32/rp417_sram_split.ld` cuts the shared 512 KB into 0x20100000 / 0x20120000 / 0x20140000 / 0x20160000:
+  V3F RAM code + data + stack | DVP buffer | ADC/SD buffers | V5F mailbox. A/B against ch32fun's one-region layout
+  (`RP417_SRAM_SPLIT=0`), same source, HCLK 96 and 156 MHz. RP PIO counter at 75 MHz on the DVP.
+- **Learned:**
+  - **DMA writes into the block holding the V3F's RAM code slow that code down:** at 96 MHz, 32-sample DVP chunks
+    (one ROW_DONE per 427 ns) fail completely when `dvp_buf` shares block 0 with the code, and stream cleanly when it
+    has its own block. With the V5F also checking, 64-sample chunks: 162 bad samples → 0; at 156 MHz 32-sample chunks
+    checked by the V5F: 108 k bad → 0.
+  - Confirms block-level contention (E19), now with three bus masters (V3F fetch, DVP DMA, V5F reads). The V5F's check
+    load does not change (64–71 % at 96 MHz, 51–71 % at 156 MHz): it still shares block 1 with the DMA.
+  - NOLOAD sections outside `.bss` are not zeroed by ch32fun's startup: anything that needs zero at reset there (the
+    mailbox `magic`) must be cleared in `main()`.
+  - The V3F stack now tops block 0 (0x20120000); `.data` + `.bss` use 5.9 KB of it.
+- **Refs:** RM V1.8 §1 (512 KB shared SRAM, allocate in 128 KB increments); ch32fun `generated_CH32H417_.ld`;
+  `fw/tools/bringup/sramsplit.py`.
+
 ## 2026-12-02 — E16–E19: V3F loops in RAM, V5F DVP checker, SD first read, V3F at 156 MHz (D94–D97)
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-12-ramloops-v5f-156mhz` (10 CH32 variant
   binaries + sources, `results.txt`). Decisions: D94, D95, D96, D97.

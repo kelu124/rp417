@@ -25,6 +25,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `dvpv5f.py` | E17 (D95): V5F checks every sample of a 75 MS/s DVP stream live (`dvpv5f`), chunk sizes, lower rates, a control that must fail |
 | `sdfirst.py` | E18 (D96): first SD read after `sdinit 0` (no throw-away read) vs the second, per build (clock × code location × RST_LGC); read-only |
 | `clockspeed.py` | E6 (D83) / E19 (D97): flash each CH32 clock build (name contains `mul<N>`), then timebase, selftest, SD, ADC, HSADC, DVP, temperature |
+| `sramsplit.py` | E20 (D98): split vs unsplit SRAM layout: DVP streams with shrinking chunks (V5F off, then checking), V3F RAM loop under V5F polling, moved buffers (ADC, dual ADC, SD, DVP capture) |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

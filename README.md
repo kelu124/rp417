@@ -124,7 +124,7 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
   RP counter → DVP pins bit-exact, CH32 ADC1 1.7 MS/s and HSADC 19.1 MS/s (D79), **gapless DVP capture up to 75 MS/s**
   (D81), DAC → ADC loopback and crystal/temperature baseline (D82), SD 48 MHz high-speed at every clock (D86), CH32
   USB full-speed on J2 (D85; IN ≈ 850 kB/s host-limited, OUT 1020 kB/s, D90/D92), ADC1 at 5 MS/s (D87), dual ADC 11.4 MS/s (D89),
-  V5F core at 384 MHz (D90); default CH32 clock HCLK 96 MHz (D87). V3F code runs ≈ 15× faster from RAM than flash (E14); with the polling loops in RAM, ADC polling reaches 4.6 MS/s and DVP 32-sample chunks at 75 MS/s (E16); the V5F checks a 75 MS/s DVP stream live (E17); V3F 156 MHz build option (E19). Not yet tested: USB2 high-speed/USB3
+  V5F core at 384 MHz (D90); default CH32 clock HCLK 96 MHz (D87). V3F code runs ≈ 15× faster from RAM than flash (E14); with the polling loops in RAM, ADC polling reaches 4.6 MS/s and DVP 32-sample chunks at 75 MS/s (E16); the V5F checks a 75 MS/s DVP stream live (E17); V3F 156 MHz build option (E19); shared SRAM split by block, DVP 32-sample chunks (E20). Not yet tested: USB2 high-speed/USB3
   on J1, ADC10065 (not fitted). Experiments: [below](#experiments); chip log: `fw/LEARNINGS.md`.
   Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
 
@@ -152,6 +152,7 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E17](docs/experiments/E17.md) — 2026-12-02 — V5F as a live DVP data checker — The V5F checks every sample of a 75 MS/s DVP stream at 64–72 % load; a V5F loop that only reads shared RAM locks the V3F out.
 - [E18](docs/experiments/E18.md) — 2026-12-02 — SD first read after init — The first read after init misses bytes 0–3 whenever the code is slow (flash, or 48 MHz); never from RAM at 96 MHz; throw-away read kept.
 - [E19](docs/experiments/E19.md) — 2026-12-02 — V3F at 156 MHz — PLL ×26 + FPRE /2: V3F 156 MHz passes every check; the V5F drops to 312 MHz (shared PLL), so ×32 stays the default.
+- [E20](docs/experiments/E20.md) — 2026-12-02 — Shared SRAM split by 128 KB block — Code, DVP buffer, ADC/SD buffers and the V5F mailbox in separate SRAM blocks: 75 MS/s DVP streams with 32-sample chunks at 96 MHz (were all bad), V5F-checked 32-sample chunks at 156 MHz.
 
 ## License
 

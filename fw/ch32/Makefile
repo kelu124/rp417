@@ -5,6 +5,7 @@
 #   make build RP417_PLL_MUL=16  # PLL 192 MHz, HCLK 48 MHz (default of the tests up to 2026-12-02-8); make clean first
 #   make build RP417_RAMLOOPS=0  # E16: polling loops in flash instead of RAM (A/B)
 #   make build RP417_PLL_MUL=26 RP417_FPRE=2  # E19: V3F 156 MHz (PLL 312 MHz, V5F 312 MHz)
+#   make build RP417_SRAM_SPLIT=0  # E20: ch32fun's single-region RAM layout (A/B); make clean first
 #   make flash                 # minichlink (RP2350 funprog programmer, D11)
 #
 # ch32fun comes from the reference clone (projects/clone.sh) unless CH32FUN is given.
@@ -31,6 +32,13 @@ EXTRA_CFLAGS += -DRP417_FPRE=$(RP417_FPRE)
 endif
 ifdef RP417_PLL_MUL
 EXTRA_CFLAGS += -DRP417_PLL_MUL=$(RP417_PLL_MUL)
+endif
+
+# E20 (D98): SRAM split into 128 KB blocks (own linker script); RP417_SRAM_SPLIT=0 for ch32fun's layout
+RP417_SRAM_SPLIT ?= 1
+EXTRA_CFLAGS += -DRP417_SRAM_SPLIT=$(RP417_SRAM_SPLIT)
+ifeq ($(RP417_SRAM_SPLIT),1)
+LINKER_SCRIPT := $(abspath rp417_sram_split.ld)
 endif
 
 include $(CH32FUN)/ch32fun.mk
