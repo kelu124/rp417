@@ -187,6 +187,9 @@ Decided 2026-11-12:
 
 ## 9. Board / manufacturing
 
+- ⚠️ **Rev A crystal BOM error (2026-12-02):** `hw/production/bom.csv` put C50430 (12 MHz) on Y1/Y2/Y3; design fields say
+  Y2 C9006 / Y1 C70582 (25 MHz). `bom.csv` is kept as built (D74); rev B fixes the design-to-BOM path; existing boards get
+  Y2 (and Y1) replaced by hand (urgent item in `/TODO.md`). Firmware runs with 12 MHz meanwhile (D72).
 - KiCad, JLCPCB fab + assembly, 6 layers (D18).
 - Outline 63.5 × 88.9 mm (D19). **Area budget (2026-11-13): ≈ 1900 mm² of parts+keep-outs ≈ 34 % of one side** → fits;
   **parts on both sides where it helps** (D48): decoupling, series-R arrays, bias networks, ORing and load switch on the

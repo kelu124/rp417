@@ -28,6 +28,9 @@
 Moved to [`/TODO.md`](../TODO.md) (2026-12-02), together with the board #1 bring-up findings.
 
 ## Firmware — from board #1 bring-up (2026-12-02)
+- [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
+  0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.
+- [ ] fw/tools/wchuart.py: optional SET_BAUD (0xc5) for faster flashing; read-back of the option bytes after flashing.
 - [ ] CH32 clock with the 12 MHz HSE of rev A (D72): SYSCLK is only 48 MHz; raise the PLL multiplier (check the H41x
   PLLMUL table) if a test needs speed, and derive the USBHS PLL reference from SYS_PLL ÷ USBHSPLL_IN_DIV (24 MHz) —
   or rework Y2 to 25 MHz (/TODO.md item 1).

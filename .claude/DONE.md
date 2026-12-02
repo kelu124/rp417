@@ -25,3 +25,4 @@
 - 2026-11-23 — Firmware v0.1 written (D71): fw/rp (supervisor, console, CDC bridge, funprog HID programmer, selftest) and fw/ch32 (ch32fun, UART protocol); both build, not hardware-tested
 - 2026-12-02 — Board #1 bring-up: RP2354B flashed (picotool), fw v0.1 enumerates; CH32 read over USB/UART ISP (0x28/0x71, BTVER 2.40); CH32 flashed over UART ISP via CDC1 (D73, `fw/tools/wchuart.py`); 12 MHz HSE found (BOM error) and firmware adapted (D72); `selftest` 11/11 PASS
 - 2026-12-02 — Rev B list moved to `/TODO.md` with the bring-up findings; console helper by USB identity in `fw/tools/rp417con.py`
+- 2026-12-02 — Bring-up scripts kept in `fw/tools/bringup/`; lessons in `.claude/LESSONS.md`; BOM fix deferred to design files (D74); urgent crystal swap queued in `/TODO.md`

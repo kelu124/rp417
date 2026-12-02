@@ -1,0 +1,17 @@
+# Board #1 bring-up scripts (2026-12-02)
+
+One-off experiments from the first rev A board, kept as a record so they can be re-run on board #2 or after a rework.
+The flasher itself is `../wchuart.py` (D73); the console helper is `../rp417con.py`. All scripts find the board by USB
+identity (1209:0001 "rp417 supervisor": interface 0 = console, 2 = CDC1 CH32 bridge). They need `pyserial`; `ispid.py`
+also needs `pyusb`. Run with `python3 -I`.
+
+| Script | What it showed |
+|---|---|
+| `ispid.py` | J2 USB ISP on a blank chip: `1a86:55e0`, device_type 0x28, chip_id 0x71, BTVER 2.40, UID |
+| `uartisp.py` | the same identity over UART ISP through CDC1, 0.43 s after `pwr cycle` |
+| `sniff.py` | CH32 app UART only answers at 57600 when built for 115200 → clock is 48/100 of the assumed one |
+| `chq.py` | MCO survey: HSI 25.10 MHz, **HSE 12.000 MHz**, PLL/2 ≈ 42 MHz → 12 MHz crystal on Y2 (D72) |
+| `t1.py` … `t5.py` | SDI over SWIO: only the first session after a CH32 power cycle is reliable; not explained by the mux release alone (`/TODO.md` item 2) |
+| `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
+
+Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

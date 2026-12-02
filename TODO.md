@@ -5,6 +5,19 @@ What rev A (v1.0) taught us and what rev B has to change. Bring-up findings come
 reviews before the boards arrived. Each item becomes a proposal (Pn-m) → decision (Dxx) in `.claude/DECISIONS.md`
 when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 
+## 🔴 URGENT — existing rev A boards
+
+- [ ] **Replace the crystals on the existing boards (#1 and #2)** — added 2026-12-02 at the user's request.
+  - **Y2 (CH32 HSE): fit C9006**, 25 MHz 12 pF (X322525MOB4SI), in place of the 12 MHz C50430. USBHS/USB3 tests need it
+    (USB PLL references 20–32 MHz, RM V1.8 RCC_PLLCFGR2).
+  - **Y1 (Si5351): fit C70582**, 25 MHz 10 pF (X322525MMB4SI), once the marking or a scope confirms it is 12 MHz too.
+    Si5351A is specified for 25/27 MHz crystals only.
+  - **Y3 (RP2354B) stays 12 MHz** (C50430 is correct there).
+  - Same footprint `CRYSTAL-SMD_4P-L3.2-W2.5-BL` (3.2 × 2.5 mm, 4 pads): hot air or hotplate. Order the parts first.
+  - Afterwards: `cd fw/ch32 && make build RP417_HSE_HZ=25000000 && ../tools/wchuart.py flash rp417_ch32.bin`, then
+    `selftest` must show MCO ≈ 25.000 MHz. Until then, build with the default 12 MHz (D72).
+  - Root cause and rev B fix: Must fix item 1.
+
 ## Bring-up status, board #1 (2026-12-02)
 
 | Block | Result |
@@ -23,7 +36,9 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 
 ## Must fix
 
-1. [ ] **Crystals Y1/Y2 assembled as 12 MHz: fix the production BOM** (found on board #1, 2026-12-02).
+1. [ ] **Crystals Y1/Y2 assembled as 12 MHz: fix it in the design files** (found on board #1, 2026-12-02).
+   - **User decision 2026-12-02 (D74):** `hw/production/bom.csv` is **not** patched today; it stays the record of what JLC
+     built. The fix goes into the design files (`hw/gen/build.py` → schematic/PCB fields → BOM export) for rev B.
    - `hw/production/bom.csv` (and the JLC order made from it) has **C50430 = 12 MHz** on Y1, Y2 *and* Y3. The design
      fields are right in the schematic and the PCB (Y1 C70582 25 MHz for the Si5351, Y2 C9006 25 MHz for the CH32 HSE,
      Y3 C50430 12 MHz for the RP), so the BOM export lost them. All three share the footprint
@@ -33,8 +48,10 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
      measured: check the marking or put a scope on CLK0.
    - Impact: USBHS_PLL accepts a 25/20/24/32 MHz reference and USBSS_PLL 20–80 MHz (RM V1.8 RCC_PLLCFGR2), so USB3
      needs a 25 MHz HSE. Si5351A is specified for 25/27 MHz crystals only.
-   - **Rev B:** regenerate the BOM and diff it line by line against the schematic LCSC fields before ordering (add the
-     check to `hw/gen/gen_site.py`, or a small script). **Rev A boards:** swap Y2 (and Y1) for C9006 / C70582 by hand
+   - **Rev B (design files):** make the three crystals impossible to merge in the export: own footprint/value naming per
+     frequency, or LCSC/MPN carried in the field the exporter actually reads; find which exporter produced
+     `bom.csv` (D68 regeneration) and why it took Y3's LCSC for all three. Then regenerate the BOM and diff it line by
+     line against the schematic LCSC fields before ordering (a check in `hw/gen/gen_site.py` or a small script). **Rev A boards:** swap Y2 (and Y1) for C9006 / C70582 by hand
      (3.2 × 2.5 mm, 4 pads, same footprint), then build the CH32 firmware with `RP417_HSE_HZ=25000000`.
 2. [ ] **SWIO_RP pull-up (CH32 PB9 SDI line): SDI link is unreliable on rev A, pull-up is the prime suspect.**
    - Rev A has no passive at all on the SDI path: `SWIO_RP` = U2.44 ↔ U4.4, `CH_USBHS_DM` = U1.83 ↔ U4.7
@@ -83,6 +100,9 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
      Only add a rev B change if the board, not the hub, is at fault.
 
 ## Open, waiting for bring-up data (may add rev B items)
+
+- [ ] **Board #2 bring-up**: same sequence (`picotool load`, `fw/tools/wchuart.py flash`, `selftest`); record its RP chip ID
+      and CH32 UID; do the crystal swap (URGENT section) and try a SWIO 1 kΩ bodge to settle item 2.
 
 - [ ] SWIO/RVSWD bit timings vs the H417, once item 2 is worked around (external 1 kΩ bodge on board #2?).
 - [ ] Y1 frequency (Si5351 crystal): marking or scope on CLK0 (item 1).

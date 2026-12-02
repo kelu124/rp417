@@ -20,6 +20,8 @@ CH32H417 for automated limit testing (USB3, parallel ADC capture, internal ADCs,
 - `TODO.md` (repo root) — what the next hardware iteration (rev B) must change, incl. bring-up findings.
 - `.claude/TODO.md` — open actions and open questions.
 - `.claude/DONE.md` — completed actions (move items from TODO, with date).
+- `.claude/LESSONS.md` — lessons learned (bring-up, manufacturing, tooling): read before hardware work.
+- `fw/tools/` — host tools: `wchuart.py` (CH32 flashing over UART ISP, D73), `rp417con.py`; `bringup/` = board #1 scripts.
 - `.claude/commits.md` — one entry per commit: date, short hash, what and why.
 
 ## Rules
