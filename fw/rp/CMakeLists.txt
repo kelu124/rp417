@@ -46,6 +46,7 @@ target_link_libraries(rp417_rp
 	hardware_adc
 	hardware_i2c
 	hardware_pio
+	hardware_pwm
 	hardware_uart
 	tinyusb_device
 	tinyusb_board

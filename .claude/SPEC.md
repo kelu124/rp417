@@ -240,6 +240,15 @@ Decided 2026-11-12:
   GPIO20–30 → switch B2 → CH32 D0–D9 + PCLK: 26 walking-1/0 patterns bit-exact (CAP_SEL works both ways). CH32 ADC1 ch10
   (PC0 = CH_AIN0, 10 k/10 k bias) = 1.652 V. Y1 is 12 MHz (batch BOM + measurement), Si5351 driver adapted (D76).
   With U10 not fitted, the B1 data lines read all 1.
+- **CH32 ADC1 / HSADC speed (D79, board #1 2026-12-02, `fw/tests/2026-12-02-3-adc-hsadc-speed`):**
+  - ADC1: T_conv = sample + 12.5 clocks (RM V1.8 §11). The ADC clock comes from HCLK / 2…8, so it is at most 24 MHz here
+    (HCLK 48 MHz), which gives **1.714 MS/s** with DMA. That is below the DS 5 MS/s, which needs f_ADC = 80 MHz from the
+    USBHS PLL. A full-scale step settles in 1 sample; 800 kHz squares keep full swing. Noise on the 5 kΩ PC0 bias:
+    sd 1.2 LSB with the input buffer, 28.6 LSB without.
+  - HSADC: T_conv = 5 clocks (RM §12), clock = PLL_CLK (192 MHz) / (CLKDIV + 1) → **19.1 MS/s at 96 MHz**. 192 MHz (out
+    of spec, > 100 MHz) gives garbage. Noise sd 8–9 LSB on the 5 kΩ bias, so the HSADC needs a driven source (J6 via
+    100 Ω is fine).
+  - Details: `fw/LEARNINGS.md`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,
   Si5351 driver (CLK0/1 PLLA, CLK2 PLLB), PIO edge counter (GPIO base 16), `selftest`.

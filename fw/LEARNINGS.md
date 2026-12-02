@@ -1,0 +1,80 @@
+# CH32H417 learnings — experiments log
+
+One entry per experiment on the CH32H417MEU6 (rp417 rev A). Each entry gives the date, the commit, the firmware archive
+(`fw/tests/`), and what we learned about the chip. Newest first. Process lessons (how to work) are in `.claude/LESSONS.md`;
+decisions are in `.claude/DECISIONS.md`. A Stop hook (`.claude/hooks/ch32-learnings.py`, D80) asks for an entry here
+whenever CH32 firmware or bring-up scripts changed in a session and this file did not.
+
+Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · **Learned** (facts, with numbers) · **Refs**.
+
+---
+
+## 2026-12-02 — ADC1 and HSADC speed, step response, noise
+- **Commit:** committed together with `fw/tests/2026-12-02-3-adc-hsadc-speed` (see `.claude/commits.md`). **Archive:** `fw/tests/2026-12-02-3-adc-hsadc-speed`. Decision: D79.
+- **Setup:** RP PWM square wave on VSYNC (RP GPIO32 → 33 Ω → CH32 PA5 = ADC_IN5). CH32 ADC1 continuous with DMA; HSADC with DMA.
+  HCLK is 48 MHz, PLL_CLK is 192 MHz (12 MHz HSE × 16).
+- **Learned:**
+  - **ADC1 conversion time = sample time + 12.5 ADC clocks**, exactly as in RM V1.8 §11. All codes measured at their
+    theoretical rate (1.5 → 14 clocks … 239.5 → 252 clocks).
+  - **ADC clock from HCLK is HCLK / 2, 4, 6 or 8, so at most 24 MHz here** → 1.714 MS/s. The datasheet allows 14–80 MHz and
+    5 MS/s. 80 MHz needs the USBHS PLL source (WCH example: USBHS_PLL / 6), not reachable with the 12 MHz HSE as configured.
+    HCLK/4 and HCLK/8 (12 and 6 MHz) are below the 14 MHz minimum but still convert.
+  - **ADC1 needs DMA above about 360 kS/s:** a CPU polling loop at 48 MHz tops out there.
+  - **The DMAMUX field for DMA1 channel 1 is field 0** (WCH lib `DMA_MuxChannel1` = 0). ADC1 is request 120 (0x78),
+    written as 0x77 (request − 1).
+  - **Step response:** with a stiff source (RP pin + 33 Ω), a full-scale step settles within one sample even at
+    1.5 cycles (62.5 ns). A square wave up to 800 kHz is tracked at full swing at 1.714 MS/s.
+  - **Input buffer (CTLR1 ADC_BUFEN) matters with a high-impedance source.** On PC0 (10 k/10 k bias, about 5 kΩ) noise is
+    sd 1.2 LSB with the buffer and 28.6 LSB (+11 LSB offset) without it at 1.5 cycles. WCH's DMA example turns the buffer
+    off for speed, so do that only with a driven input.
+  - **HSADC: T_conv = 5 clocks (1 sample + 4), clock = PLL_CLK / (CLKDIV + 1).** Measured 3.83 / 9.57 / 19.1 MS/s at
+    19.2 / 48 / 96 MHz. At 192 MHz (above the 100 MHz limit) it runs at 38 MS/s but the data is garbage.
+  - **HSADC needs a low-impedance source:** sd 8–9 LSB (10-bit) on the 5 kΩ PC0 bias at every clock (no input buffer,
+    1-cycle sample).
+  - **The HSADC can read a pin that is a digital output:** PC2 (D7 red LED) reads 1015–1023 when driven high and 0 when
+    driven low. Useful as a self-test stimulus.
+  - The HSADC DMA writes straight to memory (ADDR0, DMA_LEN samples − 1); no DMAMUX is involved.
+- **Refs:** RM V1.8 ch. 11 (ADC), ch. 12 (HSADC), DMAMUX request table; DS V1.9 ADC/HSADC characteristics; WCH EVT
+  `ADC/ADC_DMA`, `HSADC/HSADC`; `fw/tests/2026-12-02-3-adc-hsadc-speed/results.txt`.
+
+## 2026-12-02 — Si5351 → capture path, counter → DVP pins, TIM8_ETR, ADC1 first read
+- **Commit:** 82ecf6f. **Archive:** `fw/tests/2026-12-02-2-sd-features`. Decision: D76.
+- **Learned:**
+  - TIM8 external clock mode 2 on PF2 (TIM8_ETR = AF3) with the /8 ETR prescaler counts a 100 MHz PCLK at 48 MHz SYSCLK.
+  - All 11 capture-bus pins (PE0 PE1 PB13 PE3 PE4 PF14 PE5 PE6 PF4 PF3 PB12) work as GPIO inputs through the CBTLV3257 switches.
+  - SDMMC, TIM8 and the capture pins all work at their default function or a single AF without remapping.
+  - ADC1 single conversions with the WCH init sequence (reset calibration, calibration with ≥ 1 µs sampling) read the
+    PC0 bias at 1.652 V (3.3/2).
+- **Refs:** `/TODO.md` bring-up table, `fw/tools/bringup/features.py`.
+
+## 2026-12-02 — microSD on the SDMMC controller
+- **Commits:** cadbb4f (read path), 82ecf6f (writes), 5ed38cf (card detect). **Archive:** `fw/tests/2026-12-02-2-sd-features`. Decisions: D75, D77.
+- **Learned:**
+  - The SDMMC block is the CH569 EMMC controller (same registers). SDMMC is the default function of PC8–PC12/PD2, so
+    AF push-pull is enough. The SWPMI transceiver must be bypassed (`SWPMI->OR` bit 0).
+  - SDCLK = SYSPLL / DIV in high-speed mode, or / DIV / 64 in low-speed mode. SYSPLL = PLL_CLK = 192 MHz here.
+  - **The controller does not space commands:** at the about 100 kHz init clock, back-to-back commands gave index errors
+    on CMD3/CMD7. Wait for CMD high plus ≥ 16 clocks before each command.
+  - **The first DMA transfer after init leaves bytes 0–3 and 0x1F0–0x1FF unwritten**; later transfers are complete.
+    Workaround: a throw-away read. Cause unknown.
+  - Single-block read: CMD17 (a 1-block CMD18 never raises TRANDONE, rp569). Single-block write: TRAN_MODE bit 6 set
+    for one block only.
+  - Speeds at 24 MHz: read 7.4 MB/s, write 8.1 MB/s with 64-block chunks. 48 MHz reads are clean but need CMD6 to be in spec.
+  - SD_CD (PD0, 47 k pull-up): 0 = card in, 1 = no card.
+- **Refs:** `fw/ch32/sd.c`, `.claude/SPEC.md` §9a, kelu124/rp569 `SD.c`.
+
+## 2026-12-02 — Programming, clocks, identity
+- **Commits:** d093923, 628a21a. **Archive:** `fw/tests/2026-12-02-1-bringup-selftest`. Decisions: D72, D73.
+- **Learned:**
+  - ISP identity of the QFN88 CH32H417MEU6: device_type 0x28, chip_id **0x71** (wchisp knows only QEU6 = 0x70),
+    BTVER 2.40.
+  - The bootloader listens on **UART PA9/PA10 at 115200 after every power-up, blank or programmed**; a power cycle is the
+    BOOT entry (no BOOT0 pin). USB ISP on PA11/PA12 only works on a blank chip on rev A (D+ needs a pull-up).
+  - The UART ISP protocol is the wchisp one (`57 AB` frames; XOR key = 8 × sum of the UID, last byte + chip_id).
+    The ISP_KEY checksum and a negative verify on a blank chip validate a new flasher.
+  - ch32fun H41x clock: SYSCLK = HSE / 4 × 16 (48 MHz with a 12 MHz HSE). The PLL runs at HSE × 16 = 192 MHz
+    (PLLCFGR 0x80000030) and feeds SYSPLL/SDMMC/HSADC.
+  - MCO sources measured: HSI 25.10 MHz, HSE, PLL/2. A UART answering at a fixed ratio of its baud means a wrong HSE assumption.
+  - SDI over 1-wire SWIO is unreliable on rev A (no pull-up): only the first session after a power cycle works.
+    minichlink reports "Unknown chip type" (HARTINFO 0x00212340).
+- **Refs:** `fw/tools/wchuart.py`, `.claude/LESSONS.md`, `/TODO.md`.

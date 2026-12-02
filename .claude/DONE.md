@@ -32,3 +32,4 @@
 - 2026-12-02 — Feature tests on board #1 (`fw/tools/bringup/features.py`): Si5351 → capture path 1–100 MHz, counter → DVP pins bit-exact, CH32 ADC; Si5351 driver at 12 MHz (D76)
 - 2026-12-02 — Board photo in README and site; `projects/` list refreshed (8 new repos, 3 cloned)
 - 2026-12-02 — SD_CD polarity measured both ways: 0 = card in, 1 = no card; `sdinit` checks it first
+- 2026-12-02 — CH32 ADC1 (1.714 MS/s DMA) and HSADC (19.1 MS/s) speed/step/noise tests (D79); firmware pairs archived in `fw/tests/` (D78); `fw/LEARNINGS.md` + Stop hook (D80)

@@ -323,6 +323,127 @@ static void adc_init( void )
 	ADC1->CTLR1 |= ADC_BUFEN;
 }
 
+// ADC speed test: continuous conversions of one channel, polled into a buffer (sd_save, 16384 samples max).
+// pre = HCLK prescaler code 0..3 (/2 /4 /6 /8), smp = sample-time code 0..7 (1.5 7.5 13.5 28.5 41.5 55.5 71.5 239.5
+// cycles; T_conv = smp + 12.5 cycles, RM V1.8 ch. 11), lp = ADC_LP (CTLR2 bit 7, RM: < 2 MS/s).
+static uint16_t adc_buf[16384];   // 32 KB
+static uint32_t adc_n;
+static void adc_setup( int pre, int smp, int lp, int ch )
+{
+	RCC->HB2PCENR |= RCC_HB2Periph_ADC1;
+	RCC->CFGR0 = ( RCC->CFGR0 & ~( RCC_ADCSRC | RCC_ADCPRE ) ) | ( (uint32_t)( pre & 3 ) << 14 );
+	RCC->HB2PRSTR |= RCC_HB2Periph_ADC1;
+	RCC->HB2PRSTR &= ~RCC_HB2Periph_ADC1;
+	ADC1->CTLR2 = 0x000e0000 | ( lp ? 0x80 : 0 );
+	ADC1->RSQR1 = 0;
+	ADC1->CTLR2 |= 1;
+	Delay_Us( 50 );
+	ADC1->SAMPTR1 = 0x3fffffff; ADC1->SAMPTR2 = 0x3fffffff;   // longest sample time for calibration (>= 1 us)
+	ADC1->CTLR2 |= 8; while( ADC1->CTLR2 & 8 ) ;
+	ADC1->CTLR2 |= 4; while( ADC1->CTLR2 & 4 ) ;
+	ADC1->CTLR1 |= ADC_BUFEN;
+	if( ch > 9 ) ADC1->SAMPTR1 = (uint32_t)( smp & 7 ) << ( 3 * ( ch - 10 ) );
+	else ADC1->SAMPTR2 = (uint32_t)( smp & 7 ) << ( 3 * ch );
+	ADC1->RSQR3 = ch;
+}
+
+// flags: bit0 = DMA (else CPU polling), bit1 = input buffer off (WCH ADC_DMA example: off for speed),
+//        bit2 = AUX fast sample times (ADC_SMP_SEL: smp 4..7 -> 2.5/3.5/... cycles, RM V1.8 SAMPTR)
+static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags )
+{
+	if( n > 16384 ) n = 16384;
+	if( ch == 4 || ch == 5 ) funPinMode( ch == 4 ? PA4 : PA5, GPIO_CNF_IN_ANALOG, GPIO_Speed_10MHz );
+	adc_setup( pre, smp, lp, ch );
+	if( flags & 2 ) ADC1->CTLR1 &= ~ADC_BUFEN;
+	if( flags & 4 ) ADC1->AUX |= 1u << ch; else ADC1->AUX &= ~( 1u << ch );
+	volatile uint32_t *st = &ADC1->STATR, *dr = &ADC1->RDATAR;
+	uint32_t ovr = 0, t0, ticks;
+	if( flags & 1 )
+	{
+		RCC->HBPCENR |= RCC_HBPeriph_DMA1;
+		DMA1_Channel1->CFGR = 0;
+		DMAMUX->CFGR0_3 = ( DMAMUX->CFGR0_3 & ~0x7fu ) | ( 0x78u - 1 );   // DMA1 ch1 <- request 120 = ADC1 (RM V1.8 DMAMUX table; field 0 = channel 1)
+		DMA1_Channel1->PADDR = (uint32_t)&ADC1->RDATAR;
+		DMA1_Channel1->MADDR = (uint32_t)adc_buf;
+		DMA1_Channel1->CNTR = n;
+		DMA1->INTFCR = 0xf;
+		DMA1_Channel1->CFGR = 0x3000 | 0x0400 | 0x0100 | 0x0080 | 1;   // very high, 16/16 bit, MINC, EN
+		ADC1->CTLR2 |= 0x100 | 2;   // DMA, CONT
+		ADC1->STATR = 0;
+		t0 = SysTick->CNT;
+		ADC1->CTLR2 |= 0x00500000;
+		while( !( DMA1->INTFR & 2 ) ) if( SysTick->CNT - t0 > 500 * DELAY_MS_TIME ) { printf( "dma timeout cntr %lu\n", (unsigned long)DMA1_Channel1->CNTR ); break; }
+		ticks = SysTick->CNT - t0;
+		ADC1->CTLR2 &= ~( 0x100 | 2 );
+		DMA1_Channel1->CFGR = 0;
+		ovr = ( ADC1->STATR >> 5 ) & 1;   // OVR flag if the H417 has one (bit 5 on V30x-style STATR? to verify)
+	}
+	else
+	{
+		ADC1->CTLR2 |= 2;   // CONT
+		ADC1->STATR = 0;
+		ADC1->CTLR2 |= 0x00500000;
+		while( !( *st & 2 ) ) ;
+		(void)*dr;
+		t0 = SysTick->CNT;
+		for( uint32_t i = 0; i < n; i++ )
+		{
+			while( !( *st & 2 ) ) ;
+			adc_buf[i] = *dr;   // reading RDATAR clears EOC
+			if( *st & 2 ) ovr++;   // next conversion already done before we came back: the CPU is the limit
+		}
+		ticks = SysTick->CNT - t0;
+		ADC1->CTLR2 &= ~2;
+	}
+	adc_n = n;
+	uint32_t mn = 0xffff, mx = 0, sum = 0;
+	for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_buf[i]; sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; }
+	uint32_t thr = ( mn + mx ) / 2, rises = 0, first = 0, last = 0;
+	for( uint32_t i = 1; i < n; i++ )
+		if( adc_buf[i - 1] < thr && adc_buf[i] >= thr ) { if( !rises ) first = i; last = i; rises++; }
+	uint32_t us100 = ticks * 100 / DELAY_US_TIME;   // 0.01 us
+	printf( "adcrun ch %d pre /%d smp %d lp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; rises %lu, "
+	        "samples/period x100 %lu; late %lu\n", ch, 2 * ( pre + 1 ), smp, lp, flags, (unsigned long)n,
+	        (unsigned long)( us100 / 100 ), (unsigned long)( us100 % 100 ),
+	        (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn, (unsigned long)mx,
+	        (unsigned long)( sum / n ), (unsigned long)rises,
+	        (unsigned long)( rises > 1 ? ( last - first ) * 100 / ( rises - 1 ) : 0 ), (unsigned long)ovr );
+}
+
+// HSADC (RM V1.8 ch. 12): clock = PLL_CLK / (div + 1) (HSADCSRC = PLL_CLK = 192 MHz on rev A), T_conv = 5 clocks,
+// 10-bit result, DMA straight into memory (ADDR0, DMA_LEN samples, 16-bit). Channels 0..3 = PC0..PC3 on QFN88.
+// Max clock 100 MHz / 20 MS/s (DS V1.9): div 1 = 96 MHz is the fastest in-spec setting; div 0 = 192 MHz is out of spec.
+static void cmd_hsrun( int ch, int div, uint32_t n )
+{
+	if( n > 16384 ) n = 16384;
+	if( ch <= 3 && ch != 2 ) funPinMode( PC0 + ch, GPIO_CNF_IN_ANALOG, GPIO_Speed_10MHz );   // PC2 = LED: leave as is
+	RCC->HB2PCENR |= 0x00000002;   // RCC_HB2Periph_HSADC
+	RCC->CFGR2 &= ~( 3u << 28 );   // HSADCSRC = PLL_CLK
+	HSADC->CFGR = 0;
+	Delay_Us( 20 );
+	HSADC->ADDR0 = (uint32_t)adc_buf;
+	HSADC->CTLR2 = 0;
+	HSADC->STATR = 0xffffffff & ~0u;   // clear flags (write-0-to-clear per lib: STATR = ~flag)
+	HSADC->STATR = 0;
+	HSADC->CFGR = ( (uint32_t)( n - 1 ) << 16 ) | ( (uint32_t)( div & 0x3f ) << 8 ) | ( (uint32_t)( ch & 7 ) << 2 ) |
+	              HSADC_DMAEN | HSADC_EN;   // 16-bit data, first conversion 8 cycles, no burst, no ping-pong
+	Delay_Us( 20 );   // t_STAB
+	uint32_t t0 = SysTick->CNT, to = 0;
+	HSADC->CTLR1 = HSADC_START;
+	while( !( HSADC->STATR & HSADC_DMAIF ) ) if( SysTick->CNT - t0 > 200 * DELAY_MS_TIME ) { to = 1; break; }
+	uint32_t ticks = SysTick->CNT - t0, st = HSADC->STATR;
+	HSADC->CTLR1 = 0;
+	HSADC->CFGR = 0;
+	adc_n = n;
+	uint32_t mn = 0xffff, mx = 0, sum = 0, got = 0;
+	for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_buf[i] & 0x3ff; adc_buf[i] = v; sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; got++; }
+	uint32_t us100 = ticks * 100 / DELAY_US_TIME;
+	printf( "hsrun ch %d div %d (%lu MHz) n %lu: %s%lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; statr %03lx\n", ch, div,
+	        (unsigned long)( 192 / ( div + 1 ) ), (unsigned long)n, to ? "TIMEOUT " : "", (unsigned long)( us100 / 100 ),
+	        (unsigned long)( us100 % 100 ), (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn,
+	        (unsigned long)mx, (unsigned long)( sum / n ), (unsigned long)st );
+}
+
 static uint16_t adc_read( int ch )
 {
 	if( ch > 9 ) ADC1->SAMPTR1 = ( ADC1->SAMPTR1 & ~( 7u << ( 3 * ( ch - 10 ) ) ) ) | ( 5u << ( 3 * ( ch - 10 ) ) );
@@ -456,6 +577,29 @@ static void handle_line( char *line )
 		for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_read( ch ); sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; }
 		printf( "adc ch %d avg %lu min %lu max %lu (n %lu) = %lu mV at 3300\n", ch, (unsigned long)( sum / n ), (unsigned long)mn,
 		        (unsigned long)mx, (unsigned long)n, (unsigned long)( sum / n * 3300 / 4095 ) );
+	}
+	else if( !strcmp( cmd, "adcrun" ) )
+	{
+		// adcrun <ch> <pre 0-3> <smp 0-7> [n] [lp] [flags: 1 dma, 2 buffer off, 4 aux fast smp]
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line ), *a5 = next_word( &line ),
+		     *a6 = next_word( &line );
+		cmd_adcrun( arg ? parse_hex( arg ) : 5, a2 ? parse_hex( a2 ) : 0, a3 ? parse_hex( a3 ) : 0,
+		            a4 ? parse_hex( a4 ) : 0x1000, a5 ? parse_hex( a5 ) : 0, a6 ? parse_hex( a6 ) : 1 );
+	}
+	else if( !strcmp( cmd, "hsrun" ) )
+	{
+		// hsrun <ch 0-3> <div> [n]
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		cmd_hsrun( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 1, a3 ? parse_hex( a3 ) : 0x1000 );
+	}
+	else if( !strcmp( cmd, "adcdump" ) )
+	{
+		// adcdump <start> <count>: samples of the last adcrun, hex, 16 per line (count <= 0x80 per call)
+		char *a2 = next_word( &line );
+		uint32_t s0 = arg ? parse_hex( arg ) : 0, k = a2 ? parse_hex( a2 ) : 0x40;
+		if( k > 0x80 ) k = 0x80;
+		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%03x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );
+		printf( "\n" );
 	}
 	else if( !strcmp( cmd, "sdclk" ) )
 	{

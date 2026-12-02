@@ -39,6 +39,9 @@ Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add e
       CLK1 (path already verified to 100 MHz). Needs the DVP + DMA firmware (see below).
 
 ## Firmware — from board #1 bring-up (2026-12-02)
+- [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
+- [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
+- [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
 - [ ] Next feature tests: CH32 USB2 on J2 (USBHS PLL from a 12 MHz HSE: SYS_PLL ÷ USBHSPLL_IN_DIV) or after the Y2 swap; USB3 on J1
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies

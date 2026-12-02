@@ -56,6 +56,19 @@ holds the *how to work* part.
 - Look at the board (photo) before planning tests: U10 and the 2.54 mm headers are DNP, so the ADC10065 and
   GEN→ADC tests were impossible on board #1.
 
+### ADC / HSADC speed tests (2026-12-02)
+- **A rate that doesn't change with the prescaler means the CPU is the limit.** Polling gave about 343–360 kS/s at
+  every ADC clock; DMA gave the exact theoretical rates. Use DMA as soon as you measure speed.
+- **Check a rate two independent ways:** SysTick time per sample, and samples per period of a known stimulus (RP
+  PWM). They agreed to 0.02 %.
+- **The WCH library numbers DMAMUX channels from 0** (`DMA_MuxChannel1` = 0). Copying the macro name instead of its
+  value put the request in channel 2's field, and the DMA never moved (CNTR unchanged): check CNTR first.
+- **Find a stimulus already on the board:** PA4/PA5 (RP-driven HSYNC/VSYNC) are ADC inputs, and an output pin
+  (PC2, LED) can be read by the HSADC. Grep the pin table for the ADC function of every RP-driven net.
+- Read the datasheet's minimum ADC clock too: f_ADC 14–80 MHz, and HCLK/4 or /8 here is below 14 MHz although it still converts.
+- **Keep the binaries:** each test session's firmware pair now goes to `fw/tests/` (D78). Rebuilding an old commit
+  takes a git worktree plus `CH32FUN=` / `-DCH32FUN_PATH=` and `-DPICO_SDK_PATH=`.
+
 ### Host / tooling
 - **Find the board by USB identity, never by `/dev/ttyACMx`** (user request): pyserial `list_ports`, VID:PID 1209:0001,
   product "rp417 supervisor", `location` ending `:1.0` (console) / `:1.2` (CDC1). USB serial = RP chip ID.

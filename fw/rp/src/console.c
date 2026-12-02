@@ -1,4 +1,6 @@
 // rp417 supervisor console on USB CDC0. Commands: see cmd_help() / fw/README.md.
+#include "hardware/pwm.h"
+#include "hardware/clocks.h"
 #include "console.h"
 #include "board.h"
 #include "chlink.h"
@@ -29,6 +31,7 @@ static void cmd_help(void)
 	       "  rst [ms] | rst hold|release CH32 NRST\n"
 	       "  usbsel usb|swd              PB8/PB9 -> J1 or RP programmer\n"
 	       "  capsel adc|rp               DVP bus source\n"
+	       "  sq hsync|vsync <hz>|off     PWM square wave to CH32 PA4/PA5 (ADC_IN4/5)\n"
 	       "  cnt <hex>|z                 drive D0..D9 + PCLK (bit 10) on the counter bus / release\n"
 	       "  si <0|1|2> <hz|off>         Si5351 output; si phase <0|1> <n>; si reg <n>\n"
 	       "  freq [gpio] [gate_ms]       count edges (default MCO GPIO34, 100 ms)\n"
@@ -238,6 +241,23 @@ static void run(char *s)
 			gpio_put_masked(mask, v << PIN_CNT_BASE);
 			gpio_set_dir_out_masked(mask);
 			printf("ok\n");
+		}
+	} else if (!strcmp(cmd, "sq") && a1 && a2) {
+		// sq <hsync|vsync> <hz>|off: 50 % PWM square wave on GPIO31/32 (-> 33R -> CH32 PA4/PA5 = ADC_IN4/5)
+		uint pin = !strcmp(a1, "hsync") ? PIN_HSYNC : PIN_VSYNC;
+		if (!strcmp(a2, "off")) { pwm_set_enabled(pwm_gpio_to_slice_num(pin), false); gpio_set_function(pin, GPIO_FUNC_SIO); printf("ok\n"); }
+		else if (!ch_power_is_on()) printf("err ch32 off\n");
+		else {
+			uint32_t hz = strtoul(a2, NULL, 0), sys = clock_get_hz(clk_sys);
+			uint slice = pwm_gpio_to_slice_num(pin);
+			uint32_t div16 = 16, top;   // clkdiv in 1/16 steps, top <= 65535
+			do { top = (uint32_t)((uint64_t)sys * 16 / div16 / (hz ? hz : 1)) - 1; if (top > 65535) div16 *= 2; } while (top > 65535 && div16 < 256 * 16);
+			pwm_set_clkdiv_int_frac(slice, div16 / 16, div16 % 16);
+			pwm_set_wrap(slice, top);
+			pwm_set_chan_level(slice, pwm_gpio_to_channel(pin), (top + 1) / 2);
+			gpio_set_function(pin, GPIO_FUNC_PWM);
+			pwm_set_enabled(slice, true);
+			printf("sq %s %.3f Hz (top %lu div %lu/16)\n", a1, (double)sys * 16 / div16 / (top + 1), (unsigned long)top, (unsigned long)div16);
 		}
 	} else if (!strcmp(cmd, "si") && a1) {
 		if (!strcmp(a1, "phase") && a2) {

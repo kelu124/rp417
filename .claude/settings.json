@@ -11,6 +11,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ch32-learnings.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking fw/LEARNINGS.md is up to date with CH32 work"
+          }
+        ]
+      }
     ]
   }
 }

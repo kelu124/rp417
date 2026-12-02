@@ -18,3 +18,6 @@ fw/ch32/*.bin
 fw/ch32/*.hex
 fw/ch32/*.lst
 fw/ch32/*.map
+
+# CH32 learnings Stop hook acknowledgement (D80)
+.claude/hooks/.ch32-learnings.ack

@@ -1,0 +1,17 @@
+# Firmware used for each bench test (D78)
+
+One folder per test session: `rp/` and `ch32/` sources, `bin/rp417_rp.uf2` + `bin/rp417_ch32.bin` (with SHA256SUMS),
+the host scripts in `scripts/`, `COMMIT` = the commit the sources come from, and a README with what was run and what
+came out. Make a new one with `fw/tests/archive.sh <date-n-name> <commit> [tree] [scripts...]` after each test session.
+
+Flash a pair: `picotool load -v -x --ser <rp chip id> bin/rp417_rp.uf2` (RP in BOOTSEL: console `bootsel`), then
+`python3 -I fw/tools/wchuart.py flash bin/rp417_ch32.bin` (CH32 over UART ISP via CDC1, D73).
+The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebuild, check out `COMMIT` instead.
+
+| Folder | Commit | Tests | Results |
+|---|---|---|---|
+| `2026-12-02-1-bringup-selftest` | 628a21a | `selftest`, UART ISP flashing (D73), 12 MHz HSE (D72) | 11/11 PASS |
+| `2026-12-02-2-sd-features` | 5ed38cf | SD read/write (D75/D77), card detect, Si5351 → capture path, counter → DVP pins, CH32 ADC (`features.py`) | all PASS |
+| `2026-12-02-3-adc-hsadc-speed` | committed with it | ADC1 + HSADC speed, step response, noise (`adcspeed.py`, D79) | `results.txt` |
+
+Learnings from these runs: `fw/LEARNINGS.md`.

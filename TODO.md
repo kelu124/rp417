@@ -38,7 +38,9 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | Si5351 CLK1 → capture switch → CH32 PCLK/TIM8_ETR | **works 1–100 MHz** (+28…+80 ppm); Y1 confirmed 12 MHz (asked 1 MHz → 480 kHz with the 25 MHz constant); driver now assumes 12 MHz (D76) |
 | RP counter → capture switch B2 → CH32 DVP pins | **works**: 26 walking-1/0 patterns bit-exact on D0–D9 + PCLK |
 | CH32 ADC1 | PC0 (CH_AIN0 bias) = 1.652 V ≈ 3.3/2 (PASS); PC1/PC3 float (J6 DNP) |
-| J1 (USB3), J2 (USB2 app), DVP peripheral capture, HSADC | not tested; ADC10065 (U10) not fitted on board #1 |
+| CH32 ADC1 speed (D79) | **1.714 MS/s** with DMA at 24 MHz (HCLK/2, the limit with HCLK 48 MHz), every sample time at its theoretical rate, step settles in 1 sample, 800 kHz squares full swing (stimulus: RP PWM on VSYNC → PA5) |
+| CH32 HSADC speed (D79) | **19.1 MS/s** at 96 MHz (PLL 192/2); 192 MHz garbage (out of spec); noise sd 8–9 LSB on the 5 kΩ bias → needs a driven source |
+| J1 (USB3), J2 (USB2 app), DVP peripheral capture | not tested; ADC10065 (U10) not fitted on board #1 |
 
 ## Must fix
 

@@ -21,6 +21,10 @@ CH32H417 for automated limit testing (USB3, parallel ADC capture, internal ADCs,
 - `.claude/TODO.md` — open actions and open questions.
 - `.claude/DONE.md` — completed actions (move items from TODO, with date).
 - `.claude/LESSONS.md` — lessons learned (bring-up, manufacturing, tooling): read before hardware work.
+- `fw/LEARNINGS.md` — log of CH32H417 experiments (date, commit, archive, learned facts). A Stop hook
+  (`.claude/hooks/ch32-learnings.py`, D80) asks for an entry when CH32 work changed and this file did not.
+- `fw/tests/` — firmware pair (sources + `rp417_rp.uf2` + `rp417_ch32.bin`) of every bench-test session, with results
+  (D78). Archive each new session with `fw/tests/archive.sh`.
 - `fw/tools/` — host tools: `wchuart.py` (CH32 flashing over UART ISP, D73), `rp417con.py`; `bringup/` = board #1 scripts.
 - `.claude/commits.md` — one entry per commit: date, short hash, what and why.
 

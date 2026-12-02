@@ -1,0 +1,25 @@
+== step response at 1.714 MS/s (24 MHz, 1.5 cycles): 10 kHz square, samples around the first rising edge
+  1.5 cyc    1707150 S/s  edge:    4    6    6 4053 4092 4092 4092 4093 4092
+  2.5 cyc    1595860 S/s  edge:    5    5    5 4091 4093 4094 4092 4092 4092
+  7.5 cyc    1197660 S/s  edge:    5    4    6 4092 4093 4094 4092 4093 4092
+  28.5 cyc    584588 S/s  edge:    5    5    5 4093 4092 4092 4089 4095 4094
+== swing vs square-wave frequency (1.714 MS/s)
+  >   min    3 max 4095 mean 2051 rises    96 ->     10043 Hz seen
+  >   min    3 max 4095 mean 2052 rises   478 ->     50004 Hz seen
+  >   min    4 max 4095 mean 2057 rises   955 ->     99902 Hz seen
+  >   min    3 max 4095 mean 2069 rises  2389 ->    249913 Hz seen
+  >   min    4 max 4095 mean 2090 rises  4778 ->    499835 Hz seen
+  >   min    5 max 4095 mean 2107 rises  7666 ->    801953 Hz seen
+== noise on DC: PC0 = CH_AIN0 (10k/10k bias), 4096 samples per setting
+  1.5 cyc, buffer on     mean  2052.4  sd  1.21 LSB  p-p 5
+  1.5 cyc, buffer off    mean  2063.4  sd 28.62 LSB  p-p 95
+  239.5 cyc, buffer on   mean  2052.1  sd  1.22 LSB  p-p 6
+== HSADC (10-bit, PLL_CLK 192 MHz / (div+1), 5 clocks per conversion, DMA)
+  PC0 div 9 ( 19.2 MHz)   3834021 S/s  mean  504.9 sd   8.13 p-p 23
+  PC0 div 3 ( 48.0 MHz)   9570093 S/s  mean  503.2 sd   8.91 p-p 27
+  PC0 div 1 ( 96.0 MHz)  19095571 S/s  mean  500.4 sd   9.37 p-p 26
+  PC0 div 0 (192.0 MHz)  38045699 S/s  mean  587.4 sd 178.47 p-p 736  (out of spec: > 100 MHz)
+  PC2 output high (LED off): min 1015 max 1023
+  PC2 output low  (LED on):  min 0 max 0
+  PC1 (floating, J6 DNP): mean 448 min 369 max 452
+  PC3 (floating, J6 DNP): mean 448 min 378 max 453
