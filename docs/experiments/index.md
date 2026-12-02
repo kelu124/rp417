@@ -1,0 +1,20 @@
+# Experiments
+
+One page per bench experiment on the rp417 boards. Format of each line (checked by the
+`.claude/hooks/experiments-index.py` Stop hook, D88): `- [ID](page) — date — topic — summary`.
+
+IDs: B = bring-up sessions, E = experiments (list and proposals in `.claude/TODO.md`). E7 (USB3) and E8 (SWIO
+reliability) need hardware changes and have no page yet.
+
+- [B1](B1.md) — 2026-12-02 — Board #1 bring-up and selftest — RP flashed, CH32 flashed over UART ISP, `selftest` 11/11 PASS; HSE found at 12 MHz (BOM error)
+- [B2](B2.md) — 2026-12-02 — microSD, card detect, feature tests — SD read 7.4 MB/s and verified writes 8.1 MB/s; SD_CD polarity; Si5351 → capture path 1–100 MHz; counter → DVP pins bit-exact
+- [B3](B3.md) — 2026-12-02 — ADC1 and HSADC speed — ADC1 1.714 MS/s (DMA), HSADC 19.1 MS/s, step response and noise
+- [E1](E1.md) — 2026-12-02 — Gapless DVP capture of the RP counter — CH32 DVP + DMA ping-pong captures the RP PIO counter bit-exact and gapless up to 75 MS/s
+- [E2](E2.md) — 2026-12-02 — CH32 USB2 high-speed on J1 — USBHS PLL fed from PLLCLK/8 = 24 MHz gives a correct 60 MHz UTMI clock on the 12 MHz board; device firmware pending
+- [E3](E3.md) — 2026-12-02 — DAC → ADC loopback — Unbuffered DAC INL ±1–3 LSB, buffered ±10 LSB bow; ADC1 calibration is bimodal (≈ 15 LSB)
+- [E4](E4.md) — 2026-12-02 — Crystal triangle, die temperature, VREFINT — HSE −27.5 ppm and Si5351 −4.6 ppm vs the RP crystal (closure 0.4 ppm); die 34 °C idle
+- [E5](E5.md) — 2026-12-02 — microSD as capture storage — 100 MB verified write streams, worst write latency ≈ 150 ms, CMD6 high-speed 48 MHz
+- [E6](E6.md) — 2026-12-02 — CH32 clock headroom (HCLK 48/96/120 MHz) — HCLK 48/96/120 MHz all pass selftest; ADC1 1.71/3.42/4.28 MS/s; ×32 became the default (D87)
+- [E9](E9.md) — 2026-12-02 — CH32 USB full-speed device on J2 — ch32fun fsusb ported to the H41x: CDC device enumerates first try; IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors
+- [E10](E10.md) — 2026-12-02 — SD 48 MHz high-speed at every CH32 clock — Rising-edge sampling after CMD6 + RST_LGC before every read: 48 MHz SD works at HCLK 48/96/120 MHz
+- [E11](E11.md) — 2026-12-02 — ADC1 at 5 MS/s — ADC clock = USBHS PLL / 6 = 80 MHz: 4.996 MS/s measured two ways, but DC noise sd 3–9 LSB with this clock source

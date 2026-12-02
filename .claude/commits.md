@@ -63,4 +63,5 @@
 | 2026-12-02 | 09767ad | D86 SD high-speed fixes: rising-edge sampling after CMD6, RST_LGC before each read; `sdtune`, sdcheck prefill counts; scripts `sdtune.py`, `sdhs_verify.py`; `sdstream.py` uses the firmware divider |
 | 2026-12-02 | e3b6e17 | D86 archive `fw/tests/2026-12-02-8-sd-hs-fix` (bins before/after, sweep results) |
 | 2026-12-02 | 3d0a9da | D87: default PLL x32 (user); E11 ADC1 5 MS/s (`adcrun` flag 8, USBHS PLL ADC clock), `adc5m.py`; note on the mislabelled PASS rows of the D86 first sweep |
-| 2026-12-02 | (this commit) | E11 archive `fw/tests/2026-12-02-9-adc-5msps` |
+| 2026-12-02 | c7b8824 | E11 archive `fw/tests/2026-12-02-9-adc-5msps` |
+| 2026-12-02 | (this commit) | D88: experiment pages docs/experiments (B1–B3, E1–E11) + index, README ## Experiments, docs index link, Stop hook experiments-index.py, CLAUDE.md |

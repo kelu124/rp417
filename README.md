@@ -122,9 +122,27 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
   CH32 bring-up firmware. The CH32 is flashed over UART ISP through the RP (`fw/tools/wchuart.py`, D73).
 - Board #1 bring-up done (see `TODO.md`): microSD read/write (D75), Si5351 → capture path up to 100 MHz,
   RP counter → DVP pins bit-exact, CH32 ADC1 1.7 MS/s and HSADC 19.1 MS/s (D79), **gapless DVP capture up to 75 MS/s**
-  (D81), DAC → ADC loopback and crystal/temperature baseline (D82). Not yet tested: USB2/USB3 on the CH32, ADC10065
-  (not fitted). Experiment log: `fw/LEARNINGS.md`.
+  (D81), DAC → ADC loopback and crystal/temperature baseline (D82), SD 48 MHz high-speed at every clock (D86), CH32
+  USB full-speed on J2 (D85), ADC1 at 5 MS/s (D87); default CH32 clock HCLK 96 MHz (D87). Not yet tested: USB2 high-speed/USB3
+  on J1, ADC10065 (not fitted). Experiments: [below](#experiments); chip log: `fw/LEARNINGS.md`.
   Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
+
+## Experiments
+
+One page per bench experiment ([index](docs/experiments/index.md)); firmware, scripts and results of each run in `fw/tests/`.
+
+- [B1](docs/experiments/B1.md) — 2026-12-02 — Board #1 bring-up and selftest — RP flashed, CH32 flashed over UART ISP, `selftest` 11/11 PASS; HSE found at 12 MHz (BOM error)
+- [B2](docs/experiments/B2.md) — 2026-12-02 — microSD, card detect, feature tests — SD read 7.4 MB/s and verified writes 8.1 MB/s; SD_CD polarity; Si5351 → capture path 1–100 MHz; counter → DVP pins bit-exact
+- [B3](docs/experiments/B3.md) — 2026-12-02 — ADC1 and HSADC speed — ADC1 1.714 MS/s (DMA), HSADC 19.1 MS/s, step response and noise
+- [E1](docs/experiments/E1.md) — 2026-12-02 — Gapless DVP capture of the RP counter — CH32 DVP + DMA ping-pong captures the RP PIO counter bit-exact and gapless up to 75 MS/s
+- [E2](docs/experiments/E2.md) — 2026-12-02 — CH32 USB2 high-speed on J1 — USBHS PLL fed from PLLCLK/8 = 24 MHz gives a correct 60 MHz UTMI clock on the 12 MHz board; device firmware pending
+- [E3](docs/experiments/E3.md) — 2026-12-02 — DAC → ADC loopback — Unbuffered DAC INL ±1–3 LSB, buffered ±10 LSB bow; ADC1 calibration is bimodal (≈ 15 LSB)
+- [E4](docs/experiments/E4.md) — 2026-12-02 — Crystal triangle, die temperature, VREFINT — HSE −27.5 ppm and Si5351 −4.6 ppm vs the RP crystal (closure 0.4 ppm); die 34 °C idle
+- [E5](docs/experiments/E5.md) — 2026-12-02 — microSD as capture storage — 100 MB verified write streams, worst write latency ≈ 150 ms, CMD6 high-speed 48 MHz
+- [E6](docs/experiments/E6.md) — 2026-12-02 — CH32 clock headroom (HCLK 48/96/120 MHz) — HCLK 48/96/120 MHz all pass selftest; ADC1 1.71/3.42/4.28 MS/s; ×32 became the default (D87)
+- [E9](docs/experiments/E9.md) — 2026-12-02 — CH32 USB full-speed device on J2 — ch32fun fsusb ported to the H41x: CDC device enumerates first try; IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors
+- [E10](docs/experiments/E10.md) — 2026-12-02 — SD 48 MHz high-speed at every CH32 clock — Rising-edge sampling after CMD6 + RST_LGC before every read: 48 MHz SD works at HCLK 48/96/120 MHz
+- [E11](docs/experiments/E11.md) — 2026-12-02 — ADC1 at 5 MS/s — ADC clock = USBHS PLL / 6 = 80 MHz: 4.996 MS/s measured two ways, but DC noise sd 3–9 LSB with this clock source
 
 ## License
 

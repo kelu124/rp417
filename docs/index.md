@@ -55,6 +55,7 @@ ADC/HSADC/DAC characterised. All three crystals were assembled as 12 MHz parts (
 | [Bill of materials](bom.md) | JLCPCB parts with LCSC numbers, consigned and DNP parts |
 | [Production](production.md) | Ordering at JLCPCB: files, settings, checklist |
 | [Images](images/) | 3D renders, copper layer plots, assembly views |
+| [Experiments](experiments/index.md) | One page per bench experiment on board #1 (B1–B3 bring-up, E1–E11): setup, results, lesson |
 | [CH32H417 hardware notes](ch32h417-hardware-notes.md) | Facts from the CH32H417 datasheet and reference manual that shaped the design |
 | [Design page](design/block-diagram.html) | Original block diagrams, pin plans, parts list and area budget (rev A design phase) |
 

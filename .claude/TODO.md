@@ -59,6 +59,8 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E9 (done 2026-12-02, D85: enumerates, IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors) **CH32 USBFS on J2**: CDC ACM
       device (ch32fun fsusb ported), bulk throughput. Follow-up: rerun with J2 on a direct PC port (no hub) to see if
       the ≈ 8 packets/ms IN limit is the hub's transaction translator; double-buffered EP3 if the device turns out to be the limit.
+- [x] E10 (done 2026-12-02, D86) SD 48 MHz high-speed at HCLK 48/96/120 MHz: rising-edge sampling + RST_LGC before reads
+- [x] E11 (done 2026-12-02, D87) ADC1 at 5 MS/s from the USBHS PLL (80 MHz); DC noise sd 3–9 LSB with that clock source
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 

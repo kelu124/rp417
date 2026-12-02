@@ -21,6 +21,10 @@ CH32H417 for automated limit testing (USB3, parallel ADC capture, internal ADCs,
 - `.claude/TODO.md` — open actions and open questions.
 - `.claude/DONE.md` — completed actions (move items from TODO, with date).
 - `.claude/LESSONS.md` — lessons learned (bring-up, manufacturing, tooling): read before hardware work.
+- `docs/experiments/<ID>.md` — one page per bench experiment (B = bring-up, E = experiment): date, status, decisions,
+  `fw/tests` archive, scripts, results, lesson. Each gets a bullet `- [ID](docs/experiments/ID.md) — YYYY-MM-DD — topic —
+  summary` in README.md `## Experiments` and in `docs/experiments/index.md`. A Stop hook (`.claude/hooks/experiments-index.py`,
+  D88) blocks when a page, archive or ticked E-item in `.claude/TODO.md` lacks its page or links.
 - `fw/LEARNINGS.md` — log of CH32H417 experiments (date, commit, archive, learned facts). A Stop hook
   (`.claude/hooks/ch32-learnings.py`, D80) asks for an entry when CH32 work changed and this file did not.
 - `fw/tests/` — firmware pair (sources + `rp417_rp.uf2` + `rp417_ch32.bin`) of every bench-test session, with results
