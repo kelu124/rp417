@@ -9,6 +9,25 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E11: ADC1 at 5 MS/s from the USBHS PLL (D87)
+- **Commit:** see `.claude/commits.md` (E11 entries). **Archive:** `fw/tests/2026-12-02-9-adc-5msps`. Decision: D87.
+- **Setup:** default build PLL ×32 (HCLK 96 MHz). `adcrun <ch> <code> <smp> <n> 0 <flags>` with flag 8: USBHS PLL on
+  (PLLCLK/16 = 24 MHz ref, D84), calibration at /36, then CFGR0[15:11] = code; DMA, ADC_SMP_SEL for 2.5–5.5 cycles.
+  `fw/tools/bringup/adc5m.py`; DC source = DAC1 → PA4 with the RP pins released (`hv off`).
+- **Learned:**
+  - **ADC clock from the USBHS PLL:** CFGR0 bit 31 ADCSRC = 1; bits 15:11 (PPRE2 + ADCPRE fields) = code, f = 480 MHz /
+    (code + 5). Writing these bits did not disturb USART1 or anything else running.
+  - **Rates match T_conv = smp + 12.5 cycles exactly** (−0.03…−0.09 %, the SysTick start overhead): 80 MHz → 5.71 / 5.33 /
+    5.00 / 4.71 MS/s at 1.5 / 2.5 / 3.5 / 4.5 cycles; RP 100 kHz square on PA5 gives 49.99 samples/period = 4.999 MS/s.
+  - **Noise comes with the USBHS-PLL clock source, not with speed:** DC sd 3–9 LSB at 60/68.6/80 MHz and 2.5–13.5 cycles
+    (worst near code 300); HCLK/2 = 48 MHz gives 0.5 LSB at 7.5 cycles (2.4 MS/s) but 2–12 LSB at 1.5 cycles. Mean offsets
+    vs the slow reference within ±5 LSB with the ADC buffer on.
+  - **ADC input buffer off + unbuffered DAC source at 5 MS/s = wrong values** (+365 / +50 / −173 LSB at codes 300 / 2048 /
+    3800): 3.5 cycles (44 ns) cannot charge the sample cap from a high-impedance source. Keep the ADC buffer on or drive
+    the pin from a low impedance.
+- **Refs:** RM V1.8 §11 (ADC clock ≤ 80 MHz, SAMPTR / ADC_SMP_SEL tables, AUX register), WCH EVT `ADC/ADC_DMA`
+  (`RCC_ADCCLKConfig(USBHSPLL)`, `RCC_ADCUSBHSPLLCLKAsSourceConfig(RCC_USBHS_Div6)`), `ch32h417_rcc.h` RCC_USBHS_DivN.
+
 ## 2026-12-02 — SD high-speed at HCLK 96/120 MHz: sample edge and leftover read data (D86)
 - **Commit:** see `.claude/commits.md` (D86 entries). **Archive:** `fw/tests/2026-12-02-8-sd-hs-fix`. Decision: D86.
 - **Setup:** `sdtune` (TUNE registers), `sdcheck` now also counts differing bytes still equal to the prefill;
@@ -22,6 +41,8 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
     fails with INT_FG 0x8080 (single block after multi). A second read of the same length is clean. **Pulsing
     `CONTROL.RST_LGC` before every read removes it** (72/72 mixed-length reads clean at three clocks). Likely cause:
     the block the card streams before CMD12 lands in the controller.
+  - ⚠️ The first sweep run (archive `results.txt` section 1) marks two ×16 rows PASS (NEGSMP 1, PHINV 0, DATI 8/f), but
+    those rows show 470 bad bytes: a substring-match bug in the script. Nothing passed in that run; section 2 is valid.
   - Throw-away reads only hide it until the next length change; warm-up reads in `sdhs` were tried and dropped.
   - 48 MHz high-speed after D86: reads 11.5–12.0 MB/s, 10 MB cyclic write streams verified at 48/96/120 MHz HCLK.
   - SD clock 96 MHz (PLL ×32, divider 4, 2× the spec maximum) still read 16.4 MB/s and passed a 10 MB verified stream on

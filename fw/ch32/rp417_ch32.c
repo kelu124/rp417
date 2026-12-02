@@ -386,10 +386,37 @@ static void adc_init( void )
 // cycles; T_conv = smp + 12.5 cycles, RM V1.8 ch. 11), lp = ADC_LP (CTLR2 bit 7, RM: < 2 MS/s).
 static uint16_t adc_buf[16384];   // 32 KB
 static uint32_t adc_n;
-static void adc_setup( int pre, int smp, int lp, int ch )
+
+// USBHS PLL (480 MHz) from PLLCLK / n = 24 MHz, REFSEL 24 MHz (D84); also done by fsusb.c USBFSSetup.
+static void usbhspll_on( void )
+{
+	if( RCC->CTLR & RCC_USBHS_PLLON ) return;
+	RCC->PLLCFGR2 = ( RCC->PLLCFGR2 & ~( RCC_USBHSPLLSRC | RCC_USBHSPLL_REFSEL | RCC_USBHSPLL_IN_DIV ) ) |
+	                3 | ( 2 << 2 ) | ( ( RP417_PLL_HZ / 24000000 - 1 ) << 8 );
+	RCC->CTLR |= RCC_USBHS_PLLON;
+	Delay_Ms( 1 );
+}
+
+// ADC kernel clock (D87). HCLK source: ADCPRE (CFGR0 15:14) = /2 /4 /6 /8. USBHS PLL source (ADCSRC, CFGR0 bit 31):
+// CFGR0 bits 15:11 = code, ADC clock = 480 MHz / (code + 5); code 1 = /6 = 80 MHz, the RM maximum (WCH EVT ADC_DMA,
+// RCC_ADCUSBHSPLLCLKAsSourceConfig). Bits 13:11 are PPRE2 in HCLK mode: restored to their boot value.
+static uint32_t cfgr0_ppre2_boot = 0xffffffff;
+static void adc_clock( int usbhs, int code )
+{
+	if( cfgr0_ppre2_boot == 0xffffffff ) cfgr0_ppre2_boot = RCC->CFGR0 & RCC_PPRE2;
+	if( usbhs )
+	{
+		usbhspll_on();
+		RCC->CFGR0 = ( RCC->CFGR0 & ~( RCC_PPRE2 | RCC_ADCPRE ) ) | ( (uint32_t)( code & 0x1f ) << 11 ) | RCC_ADCSRC;
+	}
+	else
+		RCC->CFGR0 = ( RCC->CFGR0 & ~( RCC_ADCSRC | RCC_PPRE2 | RCC_ADCPRE ) ) | cfgr0_ppre2_boot | ( (uint32_t)( code & 3 ) << 14 );
+}
+
+static void adc_setup( int pre, int smp, int lp, int ch, int usbhs )
 {
 	RCC->HB2PCENR |= RCC_HB2Periph_ADC1;
-	RCC->CFGR0 = ( RCC->CFGR0 & ~( RCC_ADCSRC | RCC_ADCPRE ) ) | ( (uint32_t)( pre & 3 ) << 14 );
+	adc_clock( usbhs, usbhs ? 31 : pre );   // USBHS: calibrate at /36 = 13.3 MHz, then switch (as WCH ADC_DMA)
 	RCC->HB2PRSTR |= RCC_HB2Periph_ADC1;
 	RCC->HB2PRSTR &= ~RCC_HB2Periph_ADC1;
 	ADC1->CTLR2 = 0x000e0000 | ( lp ? 0x80 : 0 );
@@ -400,6 +427,7 @@ static void adc_setup( int pre, int smp, int lp, int ch )
 	ADC1->CTLR2 |= 8; while( ADC1->CTLR2 & 8 ) ;
 	ADC1->CTLR2 |= 4; while( ADC1->CTLR2 & 4 ) ;
 	ADC1->CTLR1 |= ADC_BUFEN;
+	if( usbhs ) adc_clock( 1, pre );
 	if( ch > 9 ) ADC1->SAMPTR1 = (uint32_t)( smp & 7 ) << ( 3 * ( ch - 10 ) );
 	else ADC1->SAMPTR2 = (uint32_t)( smp & 7 ) << ( 3 * ch );
 	ADC1->RSQR3 = ch;
@@ -407,11 +435,12 @@ static void adc_setup( int pre, int smp, int lp, int ch )
 
 // flags: bit0 = DMA (else CPU polling), bit1 = input buffer off (WCH ADC_DMA example: off for speed),
 //        bit2 = AUX fast sample times (ADC_SMP_SEL: smp 4..7 -> 2.5/3.5/... cycles, RM V1.8 SAMPTR)
+//        bit3 = ADC clock from the USBHS PLL: pre = code, 480 MHz / (code + 5) (D87; 1 -> 80 MHz)
 static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags )
 {
 	if( n > 16384 ) n = 16384;
 	if( ch == 4 || ch == 5 ) funPinMode( ch == 4 ? PA4 : PA5, GPIO_CNF_IN_ANALOG, GPIO_Speed_10MHz );
-	adc_setup( pre, smp, lp, ch );
+	adc_setup( pre, smp, lp, ch, flags & 8 );
 	if( flags & 2 ) ADC1->CTLR1 &= ~ADC_BUFEN;
 	if( flags & 4 ) ADC1->AUX |= 1u << ch; else ADC1->AUX &= ~( 1u << ch );
 	volatile uint32_t *st = &ADC1->STATR, *dr = &ADC1->RDATAR;
@@ -460,8 +489,9 @@ static void cmd_adcrun( int ch, int pre, int smp, uint32_t n, int lp, int flags 
 	for( uint32_t i = 1; i < n; i++ )
 		if( adc_buf[i - 1] < thr && adc_buf[i] >= thr ) { if( !rises ) first = i; last = i; rises++; }
 	uint32_t us100 = ticks * 100 / DELAY_US_TIME;   // 0.01 us
-	printf( "adcrun ch %d pre /%d smp %d lp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; rises %lu, "
-	        "samples/period x100 %lu; late %lu\n", ch, 2 * ( pre + 1 ), smp, lp, flags, (unsigned long)n,
+	printf( "adcrun ch %d pre /%d%s smp %d lp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; rises %lu, "
+	        "samples/period x100 %lu; late %lu\n", ch, ( flags & 8 ) ? pre + 5 : 2 * ( pre + 1 ), ( flags & 8 ) ? " usbhs" : "",
+	        smp, lp, flags, (unsigned long)n,
 	        (unsigned long)( us100 / 100 ), (unsigned long)( us100 % 100 ),
 	        (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn, (unsigned long)mx,
 	        (unsigned long)( sum / n ), (unsigned long)rises,
@@ -772,7 +802,7 @@ static void handle_line( char *line )
 	}
 	else if( !strcmp( cmd, "adcrun" ) )
 	{
-		// adcrun <ch> <pre 0-3> <smp 0-7> [n] [lp] [flags: 1 dma, 2 buffer off, 4 aux fast smp]
+		// adcrun <ch> <pre> <smp 0-7> [n] [lp] [flags: 1 dma, 2 buffer off, 4 aux fast smp, 8 USBHS PLL clock (pre = code, /(code+5))]
 		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line ), *a5 = next_word( &line ),
 		     *a6 = next_word( &line );
 		cmd_adcrun( arg ? parse_hex( arg ) : 5, a2 ? parse_hex( a2 ) : 0, a3 ? parse_hex( a3 ) : 0,

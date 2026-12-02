@@ -1,5 +1,8 @@
-## 1. sdtune.py sweep before the fixes (bin/before-fix): x32 then x16. NOTE: PASS column of this first run used a
-##    substring test and is wrong; the warm-up column of run 2 shows the read-length effect.
+## 1. sdtune.py sweep before the fixes (bin/before-fix): x32 then x16.
+##    !! WARNING: the PASS/FAIL column of this first run is WRONG. It tested the substring "0 bytes differ", which also
+##    !! matches "470 bytes differ". The two x16 rows marked PASS (NEGSMP 1, PHINV 0, DATI 8 and f) show 470 bad bytes:
+##    !! NOTHING passed in this run. Section 2 (exact match, after a warm-up read) is the valid sweep; its warm-up
+##    !! column shows the read-length effect.
 #### tune_x32.bin: flash -> reset
 rp417-ch32 0.1 Dec  2 2026 17:23:51 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 4801
 NEGSMP PHINV DATI  result
@@ -24,8 +27,8 @@ rp417-ch32 0.1 Dec  2 2026 17:23:49 hse 12000000 pll x16 = 192000000 hclk 480000
 NEGSMP PHINV DATI  result
      1     0    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
      1     0    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
-     1     0    8  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)
-     1     0    f  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)
+     1     0    8  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)   <-- NOT a pass: 470 bytes differ (substring bug)
+     1     0    f  PASS  clkdiv 0304  sd check 64 blocks x2, chunk 32: 470 bytes differ, first at byte 1049838 (block 2050 + 238)   <-- NOT a pass: 470 bytes differ (substring bug)
      1     1    0  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)
      1     1    4  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 468 bytes differ, first at byte 1049840 (block 2050 + 240)
      1     1    8  FAIL  clkdiv 0304  sd check 64 blocks x2, chunk 32: 469 bytes differ, first at byte 1049839 (block 2050 + 239)

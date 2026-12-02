@@ -1,7 +1,7 @@
 # TODO
 
 ## Open questions (user)
-- [ ] **Default CH32 clock for firmware v0.2 (D83):** keep PLL x16 (HCLK 48 MHz, every archived test so far) or move to
+- [x] (answered 2026-12-02 by the user: x32, D87) **Default CH32 clock for firmware v0.2 (D83):** keep PLL x16 (HCLK 48 MHz, every archived test so far) or move to
       x32 (HCLK 96 MHz: ADC1 3.4 MS/s, faster CPU loops, PLL 384 MHz still within the V5F 400 MHz limit)? Claude recommends x32.
       Update 2026-12-02 (D86): SD high-speed now works at x32 too, so x32 has no known drawback left.
       x40 (120 MHz) also works but puts the PLL at 480 MHz, above the V5F limit if that core is started with HPRE /1.
@@ -65,7 +65,7 @@ No hardware change needed unless marked. Order = recommended.
 ## Firmware — from board #1 bring-up (2026-12-02)
 - [x] SD high-speed (CMD6) at PLL ×32/×40 (done 2026-12-02, D86: rising-edge sampling after CMD6 + RST_LGC before each read; TUNE delays not needed)
 - [ ] Start the V5F core (E6 follow-up) and a V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
-- [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
+- [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: dual-ADC fast interleaved (2 × ADC → 10 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
 - [ ] Next feature tests: CH32 USB2 high-speed on J1 (E2; clock done D84, USBFS on J2 done E9/D85); USB3 on J1 (E7)

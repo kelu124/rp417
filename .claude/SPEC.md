@@ -269,6 +269,10 @@ Decided 2026-11-12:
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
     timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
     before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
+  - **Default clock = PLL ×32 (D87, user):** HCLK 96 MHz from firmware after 2026-12-02-8.
+  - **ADC1 at 5 MS/s (E11, D87):** ADC clock = USBHS PLL / 6 = 80 MHz (RM 11: ≤ 80 MHz), 3.5-cycle sampling
+    (ADC_SMP_SEL): 4.996 MS/s measured two ways, up to 5.71 MS/s at 1.5 cycles. DC noise with this clock source sd 3–9 LSB
+    (≈ 9–10 effective bits) at every sample time, vs 0.5 LSB from HCLK/2 at 7.5 cycles (2.4 MS/s).
   - **USBHS clock (D84):** USBHS PLL from PLLCLK/8 = 24 MHz (REFSEL 24 MHz) gives UTMI 60 MHz from the 12 MHz HSE;
     verified by scaling (UTMI = 60 MHz × input/ref, measured on MCO). RCC USBHS_PLLRDY sets even for wrong settings.
     Enumeration not tested yet (needs J1 cabled).

@@ -114,6 +114,11 @@ holds the *how to work* part.
 - A helper script that hard-codes a divider (`sdhs 4`) silently changes meaning when the PLL changes: let the
   firmware compute dividers from the frequency.
 
+### ADC 5 MS/s (2026-12-02)
+- **A rate is only half the test:** 5 MS/s timed perfectly but carried 3–9 LSB of noise. Always measure DC noise against
+  a slow reference, and vary one factor (clock source vs sample time) to see which one brings the noise.
+- Test the measurement against a source impedance you know: buffered vs unbuffered DAC showed the sampling-time limit at once.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

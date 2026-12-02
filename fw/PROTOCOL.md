@@ -35,7 +35,7 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `capstat [n]` | `cap ever1 … ever0 … toggling …` | sample the bus n times (default 0x2000) |
 | `fcnt [ms]` | `fcnt <edges> edges in <ms> ms = <Hz> Hz` | count CAP_PCLK on PF2 (TIM8_ETR, /8), default 100 ms (RP bridge waits 1 s) |
 | `adc [ch] [n]` | `adc ch … avg … min … max … = … mV` | ADC1, 12-bit, average of n (default ch 10 = PC0 CH_AIN0) |
-| `adcrun <ch> <pre> <smp> [n] [lp] [flags]` | `adcrun … -> <S/s>; min … max … mean …; rises …, samples/period x100 …` | ADC1 continuous capture of n samples (≤ 0x4000). pre 0–3 = HCLK/2/4/6/8; smp 0–7 = 1.5…239.5 cycles; flags: 1 DMA (default), 2 input buffer off, 4 AUX fast sample times (D79) |
+| `adcrun <ch> <pre> <smp> [n] [lp] [flags]` | `adcrun … -> <S/s>; min … max … mean …; rises …, samples/period x100 …` | ADC1 continuous capture of n samples (≤ 0x4000). pre 0–3 = HCLK/2/4/6/8; smp 0–7 = 1.5…239.5 cycles; flags: 1 DMA (default), 2 input buffer off, 4 AUX fast sample times (D79); 8 = ADC clock from the USBHS PLL, pre = code, f_ADC = 480 MHz/(code+5) (D87: `adcrun 5 1 5 4000 0 f` = 5 MS/s) |
 | `adcdump <start> [count]` | hex samples, 16 per line | samples of the last `adcrun`/`hsrun` (≤ 0x80 per call) |
 | `hsrun <ch 0-3> <div> [n]` | `hsrun … -> <S/s>; min … max … mean …` | HSADC DMA capture, clock = PLL_CLK/(div+1); div 1 = 96 MHz = 19.2 MS/s. div 0 is out of spec |
 | `dvpcap <chunk> <nchunks> [ms]` | `dvpcap ok|TIMEOUT chunk … events … ifr|st …; … S/s; steps!=1: …` | E1: DVP capture of chunk × nchunks samples (≤ 0x10000) into one buffer, checks the +1 counter sequence |

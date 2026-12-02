@@ -1,7 +1,8 @@
 # rp417 CH32H417MEU6 firmware (ch32fun, D71)
 #
 #   make build                 # -> rp417_ch32.elf/.bin/.hex
-#   make build RP417_PLL_MUL=32  # PLL 384 MHz, HCLK 96 MHz (E6, D83); rebuild all after changing it (make clean)
+#   make build                 # default PLL x32: 384 MHz, HCLK 96 MHz (D87)
+#   make build RP417_PLL_MUL=16  # PLL 192 MHz, HCLK 48 MHz (default of the tests up to 2026-12-02-8); make clean first
 #   make flash                 # minichlink (RP2350 funprog programmer, D11)
 #
 # ch32fun comes from the reference clone (projects/clone.sh) unless CH32FUN is given.
