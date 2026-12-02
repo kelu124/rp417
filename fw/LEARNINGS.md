@@ -10,7 +10,7 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 ---
 
 ## 2026-12-02 — ADC1 and HSADC speed, step response, noise
-- **Commit:** committed together with `fw/tests/2026-12-02-3-adc-hsadc-speed` (see `.claude/commits.md`). **Archive:** `fw/tests/2026-12-02-3-adc-hsadc-speed`. Decision: D79.
+- **Commit:** 118ba79. **Archive:** `fw/tests/2026-12-02-3-adc-hsadc-speed`. Decision: D79.
 - **Setup:** RP PWM square wave on VSYNC (RP GPIO32 → 33 Ω → CH32 PA5 = ADC_IN5). CH32 ADC1 continuous with DMA; HSADC with DMA.
   HCLK is 48 MHz, PLL_CLK is 192 MHz (12 MHz HSE × 16).
 - **Learned:**

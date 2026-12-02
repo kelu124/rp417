@@ -12,6 +12,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 |---|---|---|---|
 | `2026-12-02-1-bringup-selftest` | 628a21a | `selftest`, UART ISP flashing (D73), 12 MHz HSE (D72) | 11/11 PASS |
 | `2026-12-02-2-sd-features` | 5ed38cf | SD read/write (D75/D77), card detect, Si5351 → capture path, counter → DVP pins, CH32 ADC (`features.py`) | all PASS |
-| `2026-12-02-3-adc-hsadc-speed` | committed with it | ADC1 + HSADC speed, step response, noise (`adcspeed.py`, D79) | `results.txt` |
+| `2026-12-02-3-adc-hsadc-speed` | 118ba79 | ADC1 + HSADC speed, step response, noise (`adcspeed.py`, D79) | `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.
