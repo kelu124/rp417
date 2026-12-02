@@ -67,4 +67,5 @@
 | 2026-12-02 | (this commit) | D88: experiment pages docs/experiments (B1–B3, E1–E11) + index, README ## Experiments, docs index link, Stop hook experiments-index.py, CLAUDE.md |
 | 2026-12-02 | 678b68d | D89 E12 dual ADC (`adcdual`, `adcdual.py`); D90 E13 V5F start + mailbox (`v5f.c`, `v5f` cmd), E14 V3F flash vs RAM (USB ISR in RAM via FUSB_FROM_RAM, EHMOD at boot, `flashcfg`, `bc0`, `peek`, `v5fbench.py`); D91 SD CMD6 BKNUM fix; LEARNINGS/LESSONS/pages E12–E14 |
 | 2026-12-02 | (this commit) | Archive `fw/tests/2026-12-02-10-adcdual-v5f-flash` (E12–E14, D91 results) |
-| 2026-12-02 | (this commit) | D92 E15: USBFS on a direct port (OUT 1020 kB/s, IN host-limited), EP3 IN ping-pong, `usbfs stat timing`, RAM code in `.data.ramcode` |
+| 2026-12-02 | 41fbb9f | D92 E15: USBFS on a direct port (OUT 1020 kB/s, IN host-limited), EP3 IN ping-pong, `usbfs stat timing`, RAM code in `.data.ramcode` |
+| 2026-12-02 | (this commit) | E15 archive `fw/tests/2026-12-02-11-usbfs-direct` |

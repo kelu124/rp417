@@ -1,0 +1,69 @@
+# E15 USBFS with J2 on a direct PC port (bus 1-1), board #1, 2026-12-02, firmware 41fbb9f (x32, USB ISR in RAM)
+
+## 1. Firmware 41ad6b8 (single IN buffer, no timing)
+rp417-ch32 0.1 Dec  2 2026 19:28:13 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.24 s
+usbfs on: 0
+enumerated in 0.88 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4456448 bytes in 5.06 s = 880 kB/s (7.04 Mbit/s), word gaps 0
+OUT (4096-byte writes) 5111808 bytes in 5.00 s = 1022 kB/s (8.18 Mbit/s); CH32 counted 5111808 bytes in 79872 packets, continuity errors 0
+final: {'addr': '60', 'mis': 'a0', 'setups': '4', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79872', 'out_bytes': '5111808', 'out_errs': '0'}
+rp417-ch32 0.1 Dec  2 2026 19:28:13 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.24 s
+usbfs on: 0
+enumerated in 0.87 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4456448 bytes in 5.06 s = 881 kB/s (7.05 Mbit/s), word gaps 0
+OUT (4096-byte writes) 5111808 bytes in 5.00 s = 1022 kB/s (8.18 Mbit/s); CH32 counted 5111808 bytes in 79872 packets, continuity errors 0
+final: {'addr': '61', 'mis': '20', 'setups': '7', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79872', 'out_bytes': '5111808', 'out_errs': '0'}
+
+## 2. Single buffer + device-side timing
+rp417-ch32 0.1 Dec  2 2026 19:56:50 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.27 s
+usbfs on: 0
+enumerated in 0.82 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4194304 bytes in 5.01 s = 837 kB/s (6.69 Mbit/s), word gaps 0
+IN timing (device side): timed 65566 wait avg_ns 73987 max_us 165 dev avg_ns 2472 max_ns 2666 hist 0 0 0 0 0 25466 38498 1602 0 0 0 0  [hist bins: waits in [2^k, 2^k+1) us, k = 0..11]
+OUT (4096-byte writes) 5091328 bytes in 5.00 s = 1018 kB/s (8.14 Mbit/s); CH32 counted 5091328 bytes in 79552 packets, continuity errors 0
+final: {'addr': '64', 'mis': '20', 'setups': '3', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79552', 'out_bytes': '5091328', 'out_errs': '0'}
+rp417-ch32 0.1 Dec  2 2026 19:56:50 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.24 s
+usbfs on: 0
+enumerated in 0.86 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4194304 bytes in 5.06 s = 830 kB/s (6.64 Mbit/s), word gaps 0
+IN timing (device side): timed 65566 wait avg_ns 74638 max_us 172 dev avg_ns 2472 max_ns 2666 hist 0 0 0 0 0 25522 38297 1747 0 0 0 0  [hist bins: waits in [2^k, 2^k+1) us, k = 0..11]
+OUT (4096-byte writes) 5103616 bytes in 5.00 s = 1021 kB/s (8.16 Mbit/s); CH32 counted 5103616 bytes in 79744 packets, continuity errors 0
+final: {'addr': '10', 'mis': '20', 'setups': '6', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79744', 'out_bytes': '5103616', 'out_errs': '0'}
+
+## 3. Ping-pong EP3 IN + timing (final, 41fbb9f)
+rp417-ch32 0.1 Dec  2 2026 20:00:40 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.27 s
+usbfs on: 0
+enumerated in 0.88 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4194304 bytes in 5.03 s = 833 kB/s (6.67 Mbit/s), word gaps 0
+IN timing (device side): timed 65564 wait avg_ns 75514 max_us 176 dev avg_ns 1253 max_ns 1416 hist 0 0 0 0 0 25543 38361 1660 0 0 0 0  [hist bins: waits in [2^k, 2^k+1) us, k = 0..11]
+OUT (4096-byte writes) 5091328 bytes in 5.00 s = 1018 kB/s (8.14 Mbit/s); CH32 counted 5091328 bytes in 79552 packets, continuity errors 0
+final: {'addr': '13', 'mis': '20', 'setups': '3', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79552', 'out_bytes': '5091328', 'out_errs': '0'}
+rp417-ch32 0.1 Dec  2 2026 20:00:40 hse 12000000 pll x32 = 384000000 hclk 96000000 flash actlr 48c1
+usbfs off -> device gone after 0.26 s
+usbfs on: 0
+enumerated in 0.86 s: /dev/ttyACM2 1-1:1.0 'rp417 CH32 USBFS test' ser 007
+bus speed 12 Mbps
+IN  4194304 bytes in 5.04 s = 832 kB/s (6.66 Mbit/s), word gaps 0
+IN timing (device side): timed 65563 wait avg_ns 75629 max_us 175 dev avg_ns 1254 max_ns 1416 hist 0 0 0 0 0 25428 38410 1725 0 0 0 0  [hist bins: waits in [2^k, 2^k+1) us, k = 0..11]
+OUT (4096-byte writes) 5099520 bytes in 5.00 s = 1019 kB/s (8.16 Mbit/s); CH32 counted 5099520 bytes in 79680 packets, continuity errors 0
+final: {'addr': '14', 'mis': '20', 'setups': '6', 'stream': '0', 'in_pkts': '0', 'out_pkts': '79680', 'out_bytes': '5099520', 'out_errs': '0'}
+
+## Regression after the .data.ramcode change
+v5f bench 4 n 131072: v3f 17752 us result 0ee4523c | v5f not running
+v5f start: magic 5f5f0001 after 54 us, hart 1 sp 200fffe0
+v5f bench 4 n 131072: v3f 17752 us result 0ee4523c | v5f 9576 us (mailbox) 3674224 cycles result 0ee4523c match
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+sd check 64 blocks x2, chunk 32: 0 bytes differ
+v5f magic 5f5f0001 hart 1: loops +872744, mcycle +38400736 in 100001 us -> 384003519 Hz
+selftest: 11 PASS, 0 FAIL
