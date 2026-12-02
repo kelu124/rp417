@@ -45,6 +45,9 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `dacramp <ch> <step> <avg ≤ 10> [boff] [settle_us] [smp]` | `dacramp points … in … ms` | E3: DAC code ramp read by ADC_IN4/IN5; per-code sums of avg readings in the `adcdump` buffer |
 | `adccal [bufen]` | `adccal bufen-before-cal … rdatar after cal …` | re-run ADC1 reset + calibration (bufen 1 = input buffer on during calibration) |
 | `ts [n]` | `ts n …: vsense … mV, vrefint … mV …; T = … C (DS typ); AVDD from vrefint … mV` | E4: temperature sensor (IN16) + VREFINT (IN17), AVDD assumed 3.3 V for the mV values |
+| `sdstream <lba> <win ≤ 100> <chunk ≤ 40> <total>` | `sdstream … KB/s; write us min/avg/max; verify …; restore ok` + histogram line | E5: cyclic writes over a saved window, per-chunk latency log2 histogram, verify, restore |
+| `sdhs [div]` | `cmd6 check …`, `cmd6 switch …`, `sd clkdiv …` | E5: CMD6 high-speed switch then SDCLK = PLL/div (default 48 MHz); works at PLL ×16 only (D83) |
+| `sdclkraw <hex>` | `clkdiv …` | raw SDMMC CLK_DIV (bit 10 phase invert, 9 high-speed mode, 8 output enable, 4:0 divider) |
 | `help` | command list | |
 
 RP console additions used by the tests (fw/rp `help`): `cnt <hex>|z` drives D0–D9 + PCLK on the counter bus;

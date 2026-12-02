@@ -261,6 +261,13 @@ Decided 2026-11-12:
   - **Crystals and die temperature (E4, D82):** HSE (Y2) −27.5 ppm vs RP XOSC (Y3), Si5351 (Y1) −4.6 ppm vs Y3; the RP→CH32
     and CH32→RP measurements agree to 0.4 ppm. RP `freq` needs ≥ 1 s gates (100 ms scatters ±25 ppm). Die temperature
     34 °C idle, VREFINT 1.197 V (DS Table 3-5: 1.17/1.21/1.24 V; temperature sensor ±12 °C, so use it for changes only).
+  - **SD as capture storage (E5, D83):** 100 MB streams (cyclic over a saved/restored 128 KB window at LBA 0x400) verify
+    with 0 errors. 24 MHz: 32 KB writes in 3.9 ms (8.3 MB/s); after CMD6 high speed at 48 MHz: 2.77 ms (11.8 MB/s),
+    reads 10–11.7 MB/s. Worst write latency ≈ 150 ms (1–3 per 100 MB), the rest < 8 ms → buffer ≥ 150 ms of data.
+    CMD6 switch: the status block always ends with TRANERR (CRC) but its content is valid (accepted in `sdhs`).
+  - **Clock headroom (E6, D83):** `make RP417_PLL_MUL=32|40` → HCLK 96/120 MHz: selftest 11/11, timebase exact,
+    ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
+    timing but **not after the CMD6 high-speed switch** (only works at PLL ×16), die +1 °C at 120 MHz.
   - Details: `fw/LEARNINGS.md`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,

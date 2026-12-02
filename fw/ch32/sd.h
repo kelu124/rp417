@@ -23,5 +23,7 @@ int  sd_init( void );                                  // 0 = ok, else -step
 int  sd_read( uint32_t lba, uint32_t n, uint8_t *buf ); // n <= SD_BUF_BLOCKS when buf = sd_buf; 0 = ok
 void sd_set_clock( int high, int div );                // CLK_DIV: high (SYSPLL/div) or low (SYSPLL/div/64)
 uint16_t sd_clkdiv( void );
+int  sd_div_for( uint32_t hz );                        // SYSPLL divider for SDCLK <= hz
 int  sd_write( uint32_t lba, uint32_t n, const uint8_t *buf ); // 0 = ok; waits until the card is ready again
-uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags );   // raw command; 0 = ok, else INT_FG error bits
+uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags );
+int  sd_cmd6( uint32_t mode, uint32_t fn, uint8_t *st );    // CMD6 switch function, 64-byte status; 0 = ok   // raw command; 0 = ok, else INT_FG error bits

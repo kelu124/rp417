@@ -256,6 +256,54 @@ static void cmd_sdwtest( uint32_t lba, uint32_t n, uint32_t chunk )
 	        (unsigned long)( wus ? (uint64_t)n * 512 * 1000000 / 1024 / wus : 0 ) );
 }
 
+// E5: sustained writes. Save `win` blocks at lba (<= 256 = 128 KB, kept in dvp_buf), then write `total` blocks in
+// chunks of `chunk` cyclically over the window, timing each sd_write: log2 histogram of the per-chunk latency (bin k =
+// [2^k, 2^(k+1)) us), min/max/total. Verify the last pass, then restore the window and check the restore.
+static void cmd_sdstream( uint32_t lba, uint32_t win, uint32_t chunk, uint32_t total )
+{
+	uint8_t *save = (uint8_t *)dvp_buf;
+	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
+	if( win > 256 || win < chunk || win % chunk ) { printf( "err win\n" ); return; }
+	if( sd_read( lba, win / 2, save ) || sd_read( lba + win / 2, win - win / 2, save + win / 2 * 512 ) ) { printf( "save failed\n" ); return; }
+	uint32_t hist[24] = { 0 }, mn = 0xffffffff, mx = 0, n = 0, bad = 0, rbad = 0, pass = 0;
+	uint64_t sum = 0;
+	uint32_t tstart = SysTick->CNT;
+	for( uint32_t done = 0; done < total; done += chunk )
+	{
+		uint32_t off = done % win, b = lba + off;
+		pass = done / win;
+		for( uint32_t i = 0; i < chunk * 512; i += 4 ) { uint32_t v = ( ( b * 512 + i ) ^ ( pass * 0x9e3779b9u ) ); memcpy( sd_buf + i, &v, 4 ); }
+		uint32_t t0 = SysTick->CNT;
+		int r = sd_write( b, chunk, sd_buf );
+		uint32_t us = ( SysTick->CNT - t0 ) / DELAY_US_TIME;
+		if( r ) { printf( "write %lu failed %d flags %08lx at block %lu (window NOT restored: sdstream again restores nothing)\n", (unsigned long)b, r, (unsigned long)sd.last_flags, (unsigned long)done ); break; }
+		n++; sum += us; if( us < mn ) mn = us; if( us > mx ) mx = us;
+		int k = 0; while( ( 2u << k ) <= us && k < 23 ) k++;
+		hist[k]++;
+	}
+	uint32_t ttot = ( SysTick->CNT - tstart ) / DELAY_MS_TIME;
+	// verify the last full pass (pass value per chunk from its position in the stream)
+	uint32_t last = total - 1;
+	for( uint32_t off = 0; off < win; off += chunk )
+	{
+		uint32_t b = lba + off, p = ( off <= last % win ) ? last / win : last / win - 1;
+		if( sd_read( b, chunk, sd_buf ) ) { rbad++; continue; }
+		for( uint32_t i = 0; i < chunk * 512; i += 4 ) { uint32_t v = ( b * 512 + i ) ^ ( p * 0x9e3779b9u ), w; memcpy( &w, sd_buf + i, 4 ); if( v != w ) bad++; }
+	}
+	uint32_t rest = 0;
+	if( sd_write( lba, win / 2, save ) || sd_write( lba + win / 2, win - win / 2, save + win / 2 * 512 ) ) rest = 0xffffffff;
+	else for( uint32_t off = 0; off < win; off += chunk )
+		if( sd_read( lba + off, chunk, sd_buf ) || memcmp( sd_buf, save + off * 512, chunk * 512 ) ) rest++;
+	printf( "sdstream %lu blocks (%lu MB) chunk %lu over %lu-block window: %lu ms = %lu KB/s; write us min %lu avg %lu max %lu; "
+	        "verify words wrong %lu (read fails %lu); restore %s (%lu chunks differ)\n",
+	        (unsigned long)total, (unsigned long)( total / 2048 ), (unsigned long)chunk, (unsigned long)win, (unsigned long)ttot,
+	        (unsigned long)( ttot ? (uint64_t)total * 512 / ttot : 0 ), (unsigned long)mn, (unsigned long)( n ? sum / n : 0 ),
+	        (unsigned long)mx, (unsigned long)bad, (unsigned long)rbad, rest ? "FAILED" : "ok", (unsigned long)rest );
+	printf( "sdstream hist (bin: count, bin k = [2^k, 2^k+1) us):" );
+	for( int k = 0; k < 24; k++ ) if( hist[k] ) printf( " %d:%lu", k, (unsigned long)hist[k] );
+	printf( "\n" );
+}
+
 static void cmd_sdbench( uint32_t lba, uint32_t n, uint32_t chunk )
 {
 	if( !chunk || chunk > SD_BUF_BLOCKS ) chunk = SD_BUF_BLOCKS;
@@ -442,7 +490,7 @@ static void cmd_hsrun( int ch, int div, uint32_t n )
 	for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_buf[i] & 0x3ff; adc_buf[i] = v; sum += v; if( v < mn ) mn = v; if( v > mx ) mx = v; got++; }
 	uint32_t us100 = ticks * 100 / DELAY_US_TIME;
 	printf( "hsrun ch %d div %d (%lu MHz) n %lu: %s%lu.%02lu us -> %lu S/s; min %lu max %lu mean %lu; statr %03lx\n", ch, div,
-	        (unsigned long)( 192 / ( div + 1 ) ), (unsigned long)n, to ? "TIMEOUT " : "", (unsigned long)( us100 / 100 ),
+	        (unsigned long)( RP417_PLL_HZ / 1000000 / ( div + 1 ) ), (unsigned long)n, to ? "TIMEOUT " : "", (unsigned long)( us100 / 100 ),
 	        (unsigned long)( us100 % 100 ), (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn,
 	        (unsigned long)mx, (unsigned long)( sum / n ), (unsigned long)st );
 }
@@ -574,7 +622,9 @@ static void handle_line( char *line )
 	if( !cmd ) return;
 
 	if( !strcmp( cmd, "ping" ) ) printf( "pong\n" );
-	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ "\n" );
+	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hclk %lu flash actlr %lx\n",
+	                                          (unsigned long)RP417_HSE_HZ, RP417_PLL_MUL, (unsigned long)RP417_PLL_HZ,
+	                                          (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK, (unsigned long)FLASH->ACTLR );
 	else if( !strcmp( cmd, "clk" ) )
 		printf( "sysclk %lu hse %lu cfgr0 %08lx\n", (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
 		        (unsigned long)HSE_VALUE, (unsigned long)RCC->CFGR0 );
@@ -647,6 +697,35 @@ static void handle_line( char *line )
 	{
 		char *a2 = next_word( &line ), *a3 = next_word( &line );
 		cmd_sdcheck( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 0x100, a3 ? parse_hex( a3 ) : 1 );
+	}
+	else if( !strcmp( cmd, "sdstream" ) )
+	{
+		// sdstream <lba> <window <= 100> <chunk <= 40> <total blocks> (hex)
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line );
+		if( !arg ) { printf( "err arg\n" ); return; }
+		cmd_sdstream( parse_hex( arg ), a2 ? parse_hex( a2 ) : 0x100, a3 ? parse_hex( a3 ) : 0x40, a4 ? parse_hex( a4 ) : 0x1000 );
+	}
+	else if( !strcmp( cmd, "sdhs" ) )
+	{
+		// sdhs [div]: CMD6 check + switch to high speed (group 1 fn 1), then SDCLK = SYSPLL/div (default 4 = 48 MHz)
+		static uint8_t st[64] __attribute__( ( aligned( 16 ) ) );
+		int r = sd_cmd6( 0, 1, st );
+		printf( "cmd6 check %d: max current %u mA, group1 support %02x%02x, fn sel %x\n", r, ( st[0] << 8 ) | st[1], st[12], st[13], st[16] & 0xf );
+		if( r ) return;
+		memset( st, 0xee, sizeof st );
+		r = sd_cmd6( 1, 1, st );
+		printf( "cmd6 switch %d flags %08lx: fn sel %x (1 = high speed), st[0..17] ", r, (unsigned long)sd.last_flags, st[16] & 0xf );
+		for( int i = 0; i < 18; i++ ) printf( "%02x", st[i] );
+		printf( "\n" );
+		char *a2 = next_word( &line );
+		// Board #1: the switch status block always ends with TRANERR (CRC) but its content is valid: the card changes
+		// its output timing while sending it. Accept that case when the status says function 1 is selected.
+		int ok = ( !r || ( r == -4 && sd.last_flags == SDMMC_IF_TRANERR ) ) && st[0] != 0xee && ( st[16] & 0xf ) == 1;
+		if( !ok && !( a2 && a2[0] == 'f' ) ) return;
+		Delay_Us( 10 );
+		sd_set_clock( 1, arg ? (int)parse_hex( arg ) : sd_div_for( 48000000 ) );
+		sd_read( 0, 1, sd_buf );   // throw-away after the clock change (see sd_init)
+		printf( "sd clkdiv %04x\n", sd_clkdiv() );
 	}
 	else if( !strcmp( cmd, "sdwtest" ) )
 	{
@@ -787,6 +866,12 @@ static void handle_line( char *line )
 		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );   // also dacramp sums
 		printf( "\n" );
 	}
+	else if( !strcmp( cmd, "sdclkraw" ) )
+	{
+		// sdclkraw <hex>: write SDMMC CLK_DIV directly (bit 10 PHASEINV, 9 high-speed mode, 8 CLKOE, 4:0 divider)
+		if( arg ) SDMMC->CLK_DIV = parse_hex( arg );
+		printf( "clkdiv %04x\n", sd_clkdiv() );
+	}
 	else if( !strcmp( cmd, "sdclk" ) )
 	{
 		char *a2 = next_word( &line );
@@ -802,6 +887,9 @@ static void handle_line( char *line )
 int main( void )
 {
 	SystemInit();
+#if FUNCONF_SYSTEM_CORE_CLOCK > 60000000
+	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV2;   // as WCH EVT SetSysClock at 100/120 MHz HCLK
+#endif
 	funGpioInitAll();
 
 	// Safe defaults: every RP-facing line is an input (D29) until the RP asks otherwise.

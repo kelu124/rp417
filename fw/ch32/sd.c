@@ -63,6 +63,9 @@ static uint32_t sd_wait_data( uint32_t ms )
 	}
 }
 
+// Smallest divider of SYSPLL (= RP417_PLL_HZ) giving SDCLK <= hz.
+int sd_div_for( uint32_t hz ) { return (int)( ( RP417_PLL_HZ + hz - 1 ) / hz ); }
+
 void sd_set_clock( int high, int div )
 {
 	SDMMC->CLK_DIV = ( high ? SDMMC_CLKMode : 0 ) | SDMMC_CLKOE | ( div & SDMMC_DIV_MASK );
@@ -160,7 +163,7 @@ int sd_init( void )
 
 	// data clock: high-speed mode, SYSPLL/8 = 24 MHz on rev A (SYSPLL 192 MHz = 12 MHz HSE x 16), within the 25 MHz
 	// default-speed limit (no CMD6 high-speed switch). With a 25 MHz HSE (URGENT crystal swap) SYSPLL changes: re-check.
-	sd_set_clock( 1, 8 );
+	sd_set_clock( 1, sd_div_for( 24000000 ) );   // 8 at PLL 192 MHz
 	sd.ok = 1;
 
 	// Board #1: the first data transfer after init leaves bytes 0..3 and 0x1f0..0x1ff of the buffer unwritten (DMA/FIFO
@@ -228,4 +231,23 @@ int sd_write( uint32_t lba, uint32_t n, const uint8_t *buf )
 	SDMMC->INT_FG = 0xffff;
 	if( sd_wait_ready( 1000 ) && !r ) r = -6;
 	return r;
+}
+
+// CMD6 SWITCH_FUNC (SD spec 4.3.10): mode 0 = check, 1 = switch; returns the 64-byte switch status in st.
+// arg = mode << 31 | 0xfffff0 | group-1 function (1 = high speed). 0 = ok.
+int sd_cmd6( uint32_t mode, uint32_t fn, uint8_t *st )
+{
+	if( !sd.ok ) return -1;
+	if( sd_wait_ready( 500 ) ) return -2;
+	SDMMC->INT_FG = 0xffff;
+	SDMMC->DMA_BEG1 = (uint32_t)st;
+	SDMMC->TRAN_MODE = 0;
+	SDMMC->BLOCK_CFG = ( 64u << 16 ) | 1;
+	uint32_t e = sd_cmd( 6, ( mode << 31 ) | 0x00fffff0u | ( fn & 0xf ), CHK | RESP_48 );
+	if( e ) { sd.last_flags = e; return -3; }
+	e = sd_wait_data( 200 );
+	SDMMC->INT_FG = 0xffff;
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | 1;
+	if( e ) { sd.last_flags = e; return -4; }
+	return 0;
 }

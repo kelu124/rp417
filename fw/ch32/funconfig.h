@@ -11,6 +11,15 @@
 #define RP417_HSE_HZ 12000000
 #endif
 #define HSE_VALUE RP417_HSE_HZ
+
+// E6 (D83): PLL multiplier. PLL = HSE x MUL feeds SYSPLL (SDMMC, HSADC) and the cores: V3F = HCLK = PLL / 4 (FPRE /4).
+// 16 -> PLL 192 MHz, HCLK 48 MHz (default); 32 -> 384 / 96 MHz; 40 -> 480 / 120 MHz (WCH EVT 480 MHz option).
+// Build: make RP417_PLL_MUL=32. Allowed values: RCC_PLLMULx list (RM / ch32h41xhw.h).
+#ifndef RP417_PLL_MUL
+#define RP417_PLL_MUL 16
+#endif
+#define FUNCONF_PLL_MULTIPLIER RP417_PLL_MUL
+#define RP417_PLL_HZ ( (uint32_t)RP417_HSE_HZ * RP417_PLL_MUL )
 #define FUNCONF_USE_HSE 1
 #define FUNCONF_USE_HSI 0
 

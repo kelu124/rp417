@@ -1,6 +1,9 @@
 # TODO
 
 ## Open questions (user)
+- [ ] **Default CH32 clock for firmware v0.2 (D83):** keep PLL x16 (HCLK 48 MHz, every archived test so far) or move to
+      x32 (HCLK 96 MHz: ADC1 3.4 MS/s, faster CPU loops, PLL 384 MHz still within the V5F 400 MHz limit)? Claude recommends x32.
+      x40 (120 MHz) also works but puts the PLL at 480 MHz, above the V5F limit if that core is started with HPRE /1.
 
 ## Datasheets
 - [ ] Add RP2350 datasheet (verify I2C GPIO mapping used in D66)
@@ -48,12 +51,14 @@ No hardware change needed unless marked. Order = recommended.
       (and HSADC on PC0–3 not possible) → ADC+DAC linearity (INL/DNL) without the generator
 - [x] E4 (done 2026-12-02, D82: HSE −27.5 ppm, Si −4.6 ppm vs RP; die 34 °C) Quick ones: internal temperature + Vrefint (TSVREFE), as a baseline for the USB3 thermal test (D25);
       three-crystal ppm table (CH32 HSE vs Si5351 vs RP XOSC, each counted by the others)
-- [ ] E5 **SD for capture storage**: sustained write over 100+ MB, CMD6 high-speed → 48 MHz, write latency histogram
-- [ ] E6 Clock headroom: raise HCLK/V3F above 48 MHz (PLL 192 MHz) and re-run selftest + ADC; start the V5F core
+- [x] E5 (done 2026-12-02, D83: 100 MB verified, 150 ms worst latency, CMD6 48 MHz OK at PLL x16) **SD for capture storage**: sustained write over 100+ MB, CMD6 high-speed → 48 MHz, write latency histogram
+- [x] E6 (done 2026-12-02, D83: 48/96/120 MHz OK; V5F not started yet) Clock headroom: raise HCLK/V3F above 48 MHz (PLL 192 MHz) and re-run selftest + ADC; start the V5F core
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
 ## Firmware — from board #1 bring-up (2026-12-02)
+- [ ] SD high-speed (CMD6) at PLL ×32/×40: try the SDMMC TUNE_DATI / TUNE_CLK_CMD delays (RM §33) — fails today (D83)
+- [ ] Start the V5F core (E6 follow-up) and a V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
 - [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`

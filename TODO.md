@@ -43,6 +43,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | DVP gapless capture (E1, D81) | **works**: RP PIO counter 1–75 MHz → DVP 10-bit JPEG mode, 64 K captures bit-exact, 2 s streams at 75 MS/s with 0 gaps |
 | DAC → ADC loopback (E3, D82) | **works** on PA4/PA5: unbuffered DAC + ADC1 INL ±1–3 LSB (128-code means), buffered DAC bows ±10 LSB and drifts; ADC1 calibration is bimodal (±7 LSB) |
 | Crystals / die temperature (E4, D82) | HSE (Y2) −27.5 ppm vs RP XOSC (Y3), Si5351 (Y1) −4.6 ppm vs Y3, triangle closes to 0.4 ppm; die 34 °C idle (DS typical constants, ±12 °C); VREFINT reads 1.197 V |
+| SD as capture storage (E5, D83) | **works**: 100 MB verified streams; 8.3 MB/s writes at 24 MHz, 11.8 MB/s after CMD6 at 48 MHz; worst write latency ≈ 150 ms |
+| CH32 clock headroom (E6, D83) | HCLK 48/96/120 MHz all pass selftest; ADC1 up to 4.28 MS/s; CMD6 high-speed SD fails at PLL ×32/×40 (open) |
 | J1 (USB3), J2 (USB2 app) | not tested; ADC10065 (U10) not fitted on board #1 |
 
 ## Must fix

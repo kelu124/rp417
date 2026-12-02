@@ -54,4 +54,5 @@
 | 2026-12-02 | 05e0380 | E1 code: RP PIO counter `cnt run`, `hv`; CH32 `dvp.c` (dvpcap/dvpstream/dvpreg/dvppol/dvpdump); D81, SPEC, PROTOCOL |
 | 2026-12-02 | 1eedde9 | E1 archive `fw/tests/2026-12-02-4-dvp-gapless`, LEARNINGS entry, TODO E1 done |
 | 2026-12-02 | 0e9e9ba | E3/E4 code: CH32 `dac`/`dacramp`/`adccal`/`ts`, adcdump `%x`; RP `hv off`; scripts `dacadc.py`, `clocks_ts.py`; D82, SPEC, PROTOCOL, TODO |
-| 2026-12-02 | (this commit) | E3/E4 archive `fw/tests/2026-12-02-5-dac-adc-clocks`, LEARNINGS + LESSONS entries, TODO/DONE |
+| 2026-12-02 | 4eadce7 | E3/E4 archive `fw/tests/2026-12-02-5-dac-adc-clocks`, LEARNINGS + LESSONS entries, TODO/DONE |
+| 2026-12-02 | (this commit) | E5/E6 code: `sdstream`, `sdhs` (CMD6), `sdclkraw`, PLL multiplier build option + flash latency, `sd_div_for`; scripts `sdstream.py`, `clockspeed.py`; D83, SPEC, PROTOCOL, TODOs |
