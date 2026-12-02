@@ -57,4 +57,5 @@
 | 2026-12-02 | 4eadce7 | E3/E4 archive `fw/tests/2026-12-02-5-dac-adc-clocks`, LEARNINGS + LESSONS entries, TODO/DONE |
 | 2026-12-02 | 72fe197 | E5/E6 code: `sdstream`, `sdhs` (CMD6), `sdclkraw`, PLL multiplier build option + flash latency, `sd_div_for`; scripts `sdstream.py`, `clockspeed.py`; D83, SPEC, PROTOCOL, TODOs |
 | 2026-12-02 | ff9ee3b | E5/E6 archive, LEARNINGS + LESSONS entries, open question on the v0.2 default clock |
-| 2026-12-02 | (this commit) | E2 PLL: CH32 `usbpll`, MCO `utmi`; D84 (USBHS PLL from PLLCLK/8 on rev A); E2 moved to J1 in TODO |
+| 2026-12-02 | 13cd6d0 | E2 PLL: CH32 `usbpll`, MCO `utmi`; D84 (USBHS PLL from PLLCLK/8 on rev A); E2 moved to J1 in TODO |
+| 2026-12-02 | (this commit) | E9 code: ch32fun fsusb ported to H41x in fw/ch32 (USBFS CDC test device, `usbfs` command), `usbfs.py`; D85, SPEC, PROTOCOL, TODO, LEARNINGS, LESSONS |

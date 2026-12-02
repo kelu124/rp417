@@ -12,8 +12,8 @@ TARGET := rp417_ch32
 TARGET_MCU ?= CH32H417
 CH32FUN ?= $(abspath ../../projects/tools/ch32fun/ch32fun)
 
-ADDITIONAL_C_FILES := sd.c dvp.c
-EXTRA_CFLAGS := -Wextra -Wno-unused-parameter -Wno-cpp
+ADDITIONAL_C_FILES := sd.c dvp.c fsusb.c usbfs_test.c
+EXTRA_CFLAGS := -Wextra -Wno-unused-parameter -Wno-cpp -I$(CH32FUN)/../extralibs
 ifdef RP417_HSE_HZ
 EXTRA_CFLAGS += -DRP417_HSE_HZ=$(RP417_HSE_HZ)
 endif

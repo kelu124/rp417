@@ -16,6 +16,5 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-02-4-dvp-gapless` | 05e0380 | E1: RP counter → DVP gapless capture 1–75 MS/s (`dvpcap.py`, D81) | 0 errors, `results.txt` |
 | `2026-12-02-5-dac-adc-clocks` | 0e9e9ba | E3 DAC → ADC loopback, ADC calibration; E4 crystal triangle, temperature/VREFINT (`dacadc.py`, `clocks_ts.py`, D82) | `results.txt` |
 | `2026-12-02-6-sd-stream-clocks` | 72fe197 | E5 SD 100 MB streams, CMD6; E6 HCLK 48/96/120 MHz (3 CH32 bins) (`sdstream.py`, `clockspeed.py`, D83) | `results.txt` |
-| `2026-12-02-4-dvp-gapless` | 05e0380 | E1: RP counter → DVP gapless capture 1–75 MS/s (`dvpcap.py`, D81) | 0 errors, `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

@@ -94,6 +94,15 @@ holds the *how to work* part.
   rejected and the clock never changed. Print the actual divider next to each result.
 - Non-destructive storage tests on a card with data: cycle over a small window saved in RAM, verify, restore, compare.
 
+### E2 clock / E9 USBFS (2026-12-02)
+- **A "ready" flag is not a measurement:** USBHS_PLLRDY set for every PLL setting, right or wrong. Route the clock to MCO
+  and count it; deliberately wrong settings that give the predicted wrong frequency prove the model.
+- **Before porting a USB stack, diff the register struct against the families the library already supports:** the H41x
+  USBFS matched the L103 layout, so the port was a clock block and two `#if` lines, and it enumerated first time.
+- **Vary the CPU clock to find a throughput bottleneck:** same USB rate at 48 and 96 MHz meant the limit is elsewhere
+  (host/hub), not in the ISR.
+- Re-initialising a USB device in a test script re-enumerates it: turn it off, wait for the port to vanish, then on.
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

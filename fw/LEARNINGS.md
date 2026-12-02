@@ -9,6 +9,24 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E9: USBFS device on J2 (ch32fun fsusb on the H41x)
+- **Commit:** see `.claude/commits.md` (E9 entries). **Archive:** `fw/tests/2026-12-02-7-usbfs`. Decision: D85.
+- **Setup:** `fw/ch32/fsusb.c` (ch32fun 2ce2cf5 + H41x port), `usbfs_test.c` CDC ACM (EP2 OUT, EP3 IN, 64-byte packets),
+  console `usbfs on|off|stat`, host `fw/tools/bringup/usbfs.py`. J2 on a dock (bus 1-5.4.1, two USB2 hubs).
+- **Learned:**
+  - **The H41x USBFS SIE is the CH32L103 one** (USBFSD_TypeDef with 32-bit UEPn_DMA, UEPn TX_LEN/TX_CTRL/RX_CTRL in 4-byte
+    strides, UEP5_6_MOD/UEP7_MOD): ch32fun's L103 path works unchanged once the clock is set. ch32h41xhw.h lacks the
+    generic DEF_UEP*/DEF_USBD_UEP0_SIZE constants (added in fsusb.h).
+  - **USBFS clock:** RCC CFGR2 USBFSSRC (bit 20) = USBHS PLL, USBFSDIV (bits 19:16) = 7 → /10 = 48 MHz; HBPCENR bit 17
+    (USBOTGEN). No UTMI clock needed for USBFS. The USBHS PLL from PLLCLK/8 (D84) is accurate enough: first-try enumeration.
+  - Enumeration ≈ 1.0–1.1 s after `usbfs on`; `BASE_CTRL = RESET_SIE|CLR_ALL` drops the pull-up and the host sees the
+    disconnect in ≈ 0.25 s. Re-running USBFSSetup on a live device makes it re-enumerate (the old tty disappears: EIO).
+  - **Bulk throughput:** IN 525–530 kB/s (≈ 8.2 packets/ms), OUT 290–390 kB/s (host writes of 64 B…64 KB), 0 word gaps
+    and 0 continuity errors over 2.7 MB + 1.8 MB. **Identical at HCLK 48 and 96 MHz**, so not CPU-bound; ≈ 1 packet per
+    125 µs microframe suggests the dock hub's transaction translator (not checked on a direct port yet).
+- **Refs:** ch32fun `extralibs/fsusb.c`, `examples_usb/USBFS/usbfs_cdc_tty`; WCH EVT `USBFS/DEVICE/CH372Device`
+  (`USBFS_RCC_Init`: USBHS PLL / 10, `RCC_HBPeriph_OTG_FS`); `ch32h417_rcc.h` (RCC_USBFS_Div10 = 7).
+
 ## 2026-12-02 — E2 prerequisite: USBHS PLL from the 12 MHz HSE
 - **Commit:** see `.claude/commits.md` (E2 PLL entry). **Archive:** none yet (no USB firmware; `usbpll` is in the next
   archive). Decision: D84. **Results:** `fw/tests/2026-12-02-6-sd-stream-clocks/e2_pll.txt`.

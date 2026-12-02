@@ -55,6 +55,9 @@ No hardware change needed unless marked. Order = recommended.
       three-crystal ppm table (CH32 HSE vs Si5351 vs RP XOSC, each counted by the others)
 - [x] E5 (done 2026-12-02, D83: 100 MB verified, 150 ms worst latency, CMD6 48 MHz OK at PLL x16) **SD for capture storage**: sustained write over 100+ MB, CMD6 high-speed → 48 MHz, write latency histogram
 - [x] E6 (done 2026-12-02, D83: 48/96/120 MHz OK; V5F not started yet) Clock headroom: raise HCLK/V3F above 48 MHz (PLL 192 MHz) and re-run selftest + ADC; start the V5F core
+- [x] E9 (done 2026-12-02, D85: enumerates, IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors) **CH32 USBFS on J2**: CDC ACM
+      device (ch32fun fsusb ported), bulk throughput. Follow-up: rerun with J2 on a direct PC port (no hub) to see if
+      the ≈ 8 packets/ms IN limit is the hub's transaction translator; double-buffered EP3 if the device turns out to be the limit.
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
@@ -64,7 +67,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] ADC1 at 5 MS/s: f_ADC = 80 MHz needs ADCSRC = USBHS_PLL / 6 (WCH ADC_DMA example). Try USBHS PLL from the 12 MHz HSE (SYS_PLL ÷ USBHSPLL_IN_DIV), or after the Y2 swap. Then dual-ADC fast interleaved (2 × ADC)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
-- [ ] Next feature tests: CH32 USB2 on J2 (USBHS PLL from a 12 MHz HSE: SYS_PLL ÷ USBHSPLL_IN_DIV) or after the Y2 swap; USB3 on J1
+- [ ] Next feature tests: CH32 USB2 high-speed on J1 (E2; clock done D84, USBFS on J2 done E9/D85); USB3 on J1 (E7)
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)

@@ -9,6 +9,7 @@
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
+#include "usbfs_test.h"
 #include "sd.h"
 #include "dvp.h"
 
@@ -866,6 +867,16 @@ static void handle_line( char *line )
 		if( k > 0x80 ) k = 0x80;
 		for( uint32_t i = 0; i < k && s0 + i < adc_n; i++ ) printf( "%x%c", adc_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );   // also dacramp sums
 		printf( "\n" );
+	}
+	else if( !strcmp( cmd, "usbfs" ) )
+	{
+		// E9 (D85): USBFS CDC device on J2 (usbfs_test.c). usbfs on | off | stat
+		if( arg && !strcmp( arg, "on" ) ) printf( "usbfs on: %d\n", usbfs_start() );
+		else if( arg && !strcmp( arg, "off" ) ) { usbfs_stop(); printf( "usbfs off\n" ); }
+		else
+			printf( "usbfs addr %u mis %02x setups %lu stream %u in_pkts %lu out_pkts %lu out_bytes %lu out_errs %lu\n",
+			        usbfs_addr(), usbfs_mis(), (unsigned long)ufs.setups, ufs.streaming, (unsigned long)ufs.in_pkts,
+			        (unsigned long)ufs.out_pkts, (unsigned long)ufs.out_bytes, (unsigned long)ufs.out_errs );
 	}
 	else if( !strcmp( cmd, "usbpll" ) )
 	{

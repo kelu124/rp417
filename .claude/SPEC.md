@@ -271,6 +271,9 @@ Decided 2026-11-12:
   - **USBHS clock (D84):** USBHS PLL from PLLCLK/8 = 24 MHz (REFSEL 24 MHz) gives UTMI 60 MHz from the 12 MHz HSE;
     verified by scaling (UTMI = 60 MHz × input/ref, measured on MCO). RCC USBHS_PLLRDY sets even for wrong settings.
     Enumeration not tested yet (needs J1 cabled).
+  - **USBFS on J2 (E9, D85):** enumerates as a CDC ACM device (ch32fun fsusb ported to H41x, USBFS 48 MHz = USBHS PLL
+    / 10); bulk IN 525 kB/s, OUT 290–390 kB/s, 0 errors, same at HCLK 48 and 96 MHz (host/hub-bound, board behind a
+    dock hub; the full-speed bulk ceiling is ≈ 1.2 MB/s).
   - Details: `fw/LEARNINGS.md`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,

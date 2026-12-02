@@ -15,6 +15,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `chsd.py` | sends CH32 commands over CDC1 and waits for `ok`/`err` (SD bring-up: `sdinit`, `sdrd`, `sdcheck`, `sdbench`, D75) |
 | `features.py` | feature tests: Si5351 CLK1 → CH32 TIM8_ETR 1–100 MHz, RP counter → DVP pins (26 patterns), CH32 ADC1. All PASS on board #1 (2026-12-02) |
 | `adcspeed.py` | CH32 ADC1 (RP PWM on VSYNC → PA5) and HSADC: rates, step response, swing vs frequency, noise (D79); output in `fw/tests/2026-12-02-3-adc-hsadc-speed/results.txt` |
+| `usbfs.py` | E9 (D85): CH32 USBFS CDC device on J2 — off/on, enumeration time, bulk IN/OUT throughput with continuity checks |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.
