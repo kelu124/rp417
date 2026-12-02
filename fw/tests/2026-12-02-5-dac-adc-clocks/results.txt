@@ -1,0 +1,32 @@
+# E3 DAC -> ADC loopback (dacadc.py), board #1, 2026-12-02
+pad off DAC1 buffer on  smp 5: 4096 pts; code0 5.4 code4095 4093.0; offset -11.21 LSB gain 1.00432; INL -10.35/+8.33 (128-code means -9.46/+7.56) DNL -2.56/+1.61 LSB (dacramp points 4096 in 1108 ms)
+pad off DAC1 buffer on  smp 5: 4096 pts; code0 3.9 code4095 4093.7; offset -2.92 LSB gain 1.00357; INL -9.10/+5.22 (128-code means -6.15/+3.94) DNL -2.37/+2.67 LSB (dacramp points 4096 in 1108 ms)
+pad off DAC2 buffer on  smp 5: 4096 pts; code0 6.7 code4095 4089.9; offset -6.22 LSB gain 1.00063; INL -16.21/+9.20 (128-code means -10.34/+6.61) DNL -3.81/+4.12 LSB (dacramp points 4096 in 1114 ms)
+pad off DAC1 buffer off smp 7: 4096 pts; code0 4.6 code4095 4093.5; offset +8.09 LSB gain 0.99994; INL -3.49/+3.06 (128-code means -1.19/+0.82) DNL -2.50/+2.25 LSB (dacramp points 4096 in 3118 ms)
+pad off DAC1 buffer off smp 7: 4096 pts; code0 3.9 code4095 4093.8; offset +9.78 LSB gain 0.99996; INL -7.86/+3.31 (128-code means -2.90/+1.34) DNL -2.63/+3.56 LSB (dacramp points 4096 in 3118 ms)
+pad off DAC2 buffer off smp 7: 4096 pts; code0 2.9 code4095 4093.7; offset -7.41 LSB gain 0.99969; INL -6.80/+7.21 (128-code means -2.69/+2.21) DNL -7.06/+7.19 LSB (dacramp points 4096 in 3124 ms)
+pad z   DAC1 buffer on  smp 5: 4096 pts; code0 5.3 code4095 4093.2; offset -11.18 LSB gain 1.00431; INL -10.59/+8.31 (128-code means -9.49/+7.52) DNL -2.43/+2.55 LSB (dacramp points 4096 in 1108 ms)
+pad z   DAC1 buffer off smp 7: 4096 pts; code0 3.4 code4095 4093.7; offset -4.79 LSB gain 0.99990; INL -2.93/+4.71 (128-code means -0.76/+1.35) DNL -3.25/+2.94 LSB (dacramp points 4096 in 3118 ms)
+pad z   DAC2 buffer off smp 7: 4096 pts; code0 3.6 code4095 4093.4; offset -7.33 LSB gain 0.99968; INL -7.20/+8.11 (128-code means -2.72/+2.28) DNL -9.88/+7.38 LSB (dacramp points 4096 in 3124 ms)
+
+# ADC1 calibration repeatability, DAC1 unbuffered at 0x800 (adccal + adc 4 100)
+recal x10 (cal reg, avg/min/max of 256 at DAC1 0x800 unbuffered): [('1231', ('2041', '2040', '2048')), ('1230', ('2039', '2038', '2042')), ('1229', ('2039', '2038', '2042')), ('1231', ('2054', '2053', '2057')), ('1231', ('2054', '2053', '2056')), ('1230', ('2041', '2040', '2048')), ('1231', ('2054', '2053', '2057')), ('1229', ('2056', '2055', '2058')), ('1230', ('2056', '2055', '2058')), ('1231', ('2056', '2054', '2058'))]
+same cal x10: ['2056', '2056', '2056', '2056', '2056', '2056', '2056', '2056', '2056', '2056']
+bufen before cal 0: [2039, 2054, 2054, 2054, 2041, 2041, 2054, 2039, 2039, 2056] spread 17
+bufen before cal 1: [2054, 2054, 2054, 2054, 2041, 2039, 2054, 2041, 2054, 2041] spread 15
+bufen before cal 0: [2054, 2041, 2041, 2041, 2054, 2054, 2056, 2041, 2056, 2041] spread 15
+bufen before cal 1: [2041, 2041, 2039, 2039, 2039, 2039, 2039, 2056, 2041, 2054] spread 17
+
+# E4 crystals + temperature (clocks_ts.py)
+a) HSE on MCO, RP timebase, 1 s gates: [11999670, 11999672, 11999669] Hz -> HSE vs RP XOSC -27.47 ppm
+capsel rp cnt run 12500000
+b) RP PCLK 12.5 MHz on TIM8_ETR, CH32 timebase, 2 s gates: [12500348, 12500348, 12500348] Hz -> RP XOSC vs HSE +27.84 ppm (expected +27.47)
+c) Si5351 CLK1 25 MHz, CH32 timebase: [25000572, 25000572, 25000568] Hz -> Si5351 vs HSE +22.83 ppm, Si5351 vs RP XOSC -4.65 ppm
+d) ts n 256: vsense 1361.17 mV, vrefint 1197.35 mV (codes 432409/380366 x100: 168909 148580); T = 34.0 C (DS typ); AVDD from vrefint 3334 mV
+d) ts n 256: vsense 1362.19 mV, vrefint 1195.87 mV (codes 432732/379897 x100: 169035 148397); T = 33.7 C (DS typ); AVDD from vrefint 3338 mV
+d) ts n 256: vsense 1361.93 mV, vrefint 1195.95 mV (codes 432650/379922 x100: 169003 148407); T = 33.8 C (DS typ); AVDD from vrefint 3338 mV
+d) RP: ['ch32 power on  +3V3_CH 3.30 V  VSYS 5.09 V']
+# RP freq gate check (MCO = HSE):
+100 ms: [11999970, 11999620, 11999700] [-2.5, -31.67, -25.0]
+1000 ms: [11999668, 11999678, 11999670] [-27.67, -26.83, -27.5]
+3000 ms: [11999676, 11999676, 11999674] [-27.0, -27.0, -27.17]

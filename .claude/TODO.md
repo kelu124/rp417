@@ -44,9 +44,9 @@ No hardware change needed unless marked. Order = recommended.
       a few MHz → CH32 DVP + DMA ping-pong, check that the sequence has no gap across lines/frames, then raise the rate
 - [ ] E2 **CH32 USB2 high-speed on J2** with the 12 MHz HSE (USBHS PLL via SYS_PLL ÷ USBHSPLL_IN_DIV): enumerate,
       bulk throughput to the PC. Same PLL unlocks the 80 MHz ADC clock (ADC1 5 MS/s)
-- [ ] E3 **DAC → ADC loopback on PA4/PA5** (DAC1/DAC2 outputs, RP lines tri-stated): ramp the DAC, read ADC1
+- [x] E3 (done 2026-12-02, D82: unbuffered INL ±1–3 LSB, ADC cal bimodal) **DAC → ADC loopback on PA4/PA5** (DAC1/DAC2 outputs, RP lines tri-stated): ramp the DAC, read ADC1
       (and HSADC on PC0–3 not possible) → ADC+DAC linearity (INL/DNL) without the generator
-- [ ] E4 Quick ones: internal temperature + Vrefint (TSVREFE), as a baseline for the USB3 thermal test (D25);
+- [x] E4 (done 2026-12-02, D82: HSE −27.5 ppm, Si −4.6 ppm vs RP; die 34 °C) Quick ones: internal temperature + Vrefint (TSVREFE), as a baseline for the USB3 thermal test (D25);
       three-crystal ppm table (CH32 HSE vs Si5351 vs RP XOSC, each counted by the others)
 - [ ] E5 **SD for capture storage**: sustained write over 100+ MB, CMD6 high-speed → 48 MHz, write latency histogram
 - [ ] E6 Clock headroom: raise HCLK/V3F above 48 MHz (PLL 192 MHz) and re-run selftest + ADC; start the V5F core

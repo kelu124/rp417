@@ -34,3 +34,5 @@
 - 2026-12-02 — SD_CD polarity measured both ways: 0 = card in, 1 = no card; `sdinit` checks it first
 - 2026-12-02 — CH32 ADC1 (1.714 MS/s DMA) and HSADC (19.1 MS/s) speed/step/noise tests (D79); firmware pairs archived in `fw/tests/` (D78); `fw/LEARNINGS.md` + Stop hook (D80)
 - 2026-12-02 — E1: gapless DVP capture of the RP counter, 0 errors up to 75 MS/s, 2 s streams (D81, fw/tests/2026-12-02-4-dvp-gapless)
+- 2026-12-02 — E3: DAC → ADC loopback on PA4/PA5, INL/calibration results (D82, fw/tests/2026-12-02-5-dac-adc-clocks)
+- 2026-12-02 — E4: crystal triangle (HSE −27.5 ppm, Si5351 −4.6 ppm vs RP XOSC), die temperature and VREFINT baseline (D82)

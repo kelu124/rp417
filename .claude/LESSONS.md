@@ -69,6 +69,22 @@ holds the *how to work* part.
 - **Keep the binaries:** each test session's firmware pair now goes to `fw/tests/` (D78). Rebuilding an old commit
   takes a git worktree plus `CH32FUN=` / `-DCH32FUN_PATH=` and `-DPICO_SDK_PATH=`.
 
+### E1/E3/E4 experiments (2026-12-02)
+- **When a peripheral stays silent, flip one input at a time while it is armed** and watch the flags. The DVP set only
+  STR_FRM with every static level; toggling VSYNC, then HSYNC, one by one showed that storing starts at an HSYNC edge.
+  A static sweep over polarities × levels (32 runs) showed nothing, because the edge happened before the arm.
+- **Check that a test can fail:** the 256-sample chunks at 75 MHz failing (23 boundary errors) proved the gap
+  detector works, so the zero-error runs mean something.
+- **ch32fun printf prints `***` when a value overflows the field width** (`%03x` of 0x1234). Use `%x` for dumps.
+- **Know the noise floor before quoting DNL:** with 16 averages, ±1.3 LSB of per-code "DNL" is pure noise over 4000
+  codes. Look at block means for INL and at where the big steps sit (binary transitions = real; random = noise).
+- **A command that re-initialises a peripheral confounds run-to-run comparisons:** each `dacramp` recalibrated the ADC
+  and the offset jumped ±7 LSB. Hold everything fixed but one thing (a single calibration, then repeated reads) to
+  find which step moves.
+- **Gate a software frequency counter for ≥ 1 s:** `sleep_ms(100)` gates scattered ±25 ppm and made an early HSE
+  reading (−9 ppm) wrong; 1–3 s gates agree to 0.4 ppm. Close the loop by measuring the same pair both ways.
+- Clamp sums to the buffer type (avg 64 × 4095 saturated a uint16 buffer and produced nonsense, not an error).
+
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.
   The first fingerprint hashed only `git status` lines, so a second edit to an already-modified file looked

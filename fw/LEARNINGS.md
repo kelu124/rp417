@@ -9,6 +9,34 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E3: DAC → ADC loopback, ADC1 calibration; E4: crystals, temperature sensor, VREFINT
+- **Commit:** 0e9e9ba. **Archive:** `fw/tests/2026-12-02-5-dac-adc-clocks`. Decision: D82.
+- **Setup:** DAC1 → PA4 / DAC2 → PA5 (DS V1.9 Table 2-2-3), read by ADC_IN4/IN5 (ADC1, 6 MHz, ADC_BUFEN on, 55.5 or
+  239.5-cycle sampling, 16 readings per code). RP HSYNC/VSYNC (33 Ω on the same nets) released with `hv off` (input
+  buffer off) or `hv z`. E4: MCO = HSE counted by the RP; RP PIO PCLK and Si5351 CLK1 counted by TIM8_ETR.
+- **Learned:**
+  - **DAC registers as in ch32fun:** CTLR EN1 bit 0, BOFF1 bit 1 (channel 2 at +16), R12BDHR1/2; no trigger needed:
+    DOR follows DHR at once. Clock: RCC HB1PCENR bit 29. Pin in analog mode.
+  - **Unbuffered DAC + ADC1 chain:** gain within 0.04 %, INL ±1–3 LSB as 128-code means, with the same small steps
+    near codes 1024/2048/3072 on both channels. **Buffered DAC:** gain +0.4 %, a ±10 LSB bow whose shape changes from
+    run to run (not settling: 512 µs per code is no better). DS V1.9 gives DAC INL ±4 / DNL ±2 LSB.
+  - Output range: code 0 reads 3–7 LSB, code 4095 reads 4090–4094 (DS: buffer on 0–8 mV … 3.29 V).
+  - **ADC1 calibration is bimodal:** with a fixed input (DAC 0x800 unbuffered), each reset + calibration gives a reading
+    of either ≈ 2040 or ≈ 2055 (spread 15–17 LSB over 10 runs), identical within one calibration (10 × 2056). Enabling
+    ADC_BUFEN before the calibration does not change this. Calibrate once, then reference to VREFINT or a DAC code.
+  - Single ADC readings show occasional 6–9 LSB spikes (more above code 3000), so per-code DNL needs more averaging than
+    16 readings. Sums must fit the uint16 buffer (16 × 4095).
+  - RP2350 pad input buffer on or off (E9) made no visible difference on the buffered DAC; with the unbuffered DAC the
+    top 128 codes moved by about 4 LSB, within run-to-run spread. Keep `hv off` for analog use anyway.
+  - **Temperature sensor (ADC_IN16) and VREFINT (ADC_IN17)** need TSVREFE (CTLR2 bit 23) and ≥ 17.1 µs sampling: Vsense
+    1.360 V → 34 °C with the DS typical V25 1.40 V and −4.3 mV/°C (±12 °C absolute). VREFINT 1.197 V at AVDD = 3.30 V
+    (RP monitor), DS 1.17/1.21/1.24 V; so VREFINT can't refine AVDD beyond ±2.5 %.
+  - **Crystals, board #1:** CH32 HSE (Y2) −27.5 ppm vs RP XOSC (Y3); Si5351 (Y1) −4.6 ppm vs Y3, +22.8 ppm vs HSE. The
+    CH32 counting the RP clock and the RP counting the CH32 clock agree to 0.4 ppm, so TIM8_ETR (/8 prescaler, 2 s) and
+    the RP PIO counter (≥ 1 s) are both trustworthy at the sub-ppm level.
+- **Refs:** RM V1.8 §11.2.6, DAC chapter; DS V1.9 Table 3-5, DAC and temperature-sensor tables; WCH EVT
+  `DAC/DAC_Normal_OUT`; `fw/tools/bringup/dacadc.py`, `clocks_ts.py`.
+
 ## 2026-12-02 — E1: gapless DVP capture up to 75 MS/s
 - **Commit:** 05e0380. **Archive:** `fw/tests/2026-12-02-4-dvp-gapless`. Decision: D81.
 - **Setup:** RP PIO counter (pio0, `mov pins, ~x side 0` / `jmp x-- side 1`, PCLK = 150 MHz / 2 / div) on GPIO20–29 +

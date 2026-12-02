@@ -121,7 +121,9 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
 - Firmware in `fw/` (D71): RP console + CH32 UART bridge + funprog programmer + `selftest` (11/11 PASS on board #1), and a
   CH32 bring-up firmware. The CH32 is flashed over UART ISP through the RP (`fw/tools/wchuart.py`, D73).
 - Board #1 bring-up done (see `TODO.md`): microSD read/write (D75), Si5351 → capture path up to 100 MHz,
-  RP counter → DVP pins bit-exact, CH32 ADC. Not yet tested: USB2/USB3 on the CH32, ADC10065 (not fitted).
+  RP counter → DVP pins bit-exact, CH32 ADC1 1.7 MS/s and HSADC 19.1 MS/s (D79), **gapless DVP capture up to 75 MS/s**
+  (D81), DAC → ADC loopback and crystal/temperature baseline (D82). Not yet tested: USB2/USB3 on the CH32, ADC10065
+  (not fitted). Experiment log: `fw/LEARNINGS.md`.
   Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
 
 ## License
