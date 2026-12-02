@@ -31,3 +31,4 @@
 - 2026-12-02 — SD write path + non-destructive write test (D77), 8.1 MB/s
 - 2026-12-02 — Feature tests on board #1 (`fw/tools/bringup/features.py`): Si5351 → capture path 1–100 MHz, counter → DVP pins bit-exact, CH32 ADC; Si5351 driver at 12 MHz (D76)
 - 2026-12-02 — Board photo in README and site; `projects/` list refreshed (8 new repos, 3 cloned)
+- 2026-12-02 — SD_CD polarity measured both ways: 0 = card in, 1 = no card; `sdinit` checks it first

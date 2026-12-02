@@ -388,7 +388,12 @@ static void handle_line( char *line )
 		printf( "ctlr %08lx cfgr0 %08lx pllcfgr %08lx cfgr2 %08lx pllcfgr2 %08lx\n", (unsigned long)RCC->CTLR,
 		        (unsigned long)RCC->CFGR0, (unsigned long)RCC->PLLCFGR, (unsigned long)RCC->CFGR2,
 		        (unsigned long)RCC->PLLCFGR2 );
-	else if( !strcmp( cmd, "sdinit" ) ) sd_print_init( sd_init() );
+	else if( !strcmp( cmd, "sdinit" ) )
+	{
+		// SD_CD (PD0, 47 k pull-up): 0 = card in, 1 = no card (measured on board #1, 2026-12-02)
+		if( funDigitalRead( PIN_SD_CD ) ) printf( "sd no card (sd_cd 1)\n" );
+		else sd_print_init( sd_init() );
+	}
 	else if( !strcmp( cmd, "sdcid" ) )
 		printf( "cid %08lx %08lx %08lx %08lx\ncsd %08lx %08lx %08lx %08lx\n", (unsigned long)sd.cid[3],
 		        (unsigned long)sd.cid[2], (unsigned long)sd.cid[1], (unsigned long)sd.cid[0], (unsigned long)sd.csd[3],

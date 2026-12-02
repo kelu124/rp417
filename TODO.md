@@ -33,7 +33,7 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 | CH32 HSE | **12.000 MHz, design says 25 MHz**, see item 1. Firmware built for 12 MHz (D72) |
 | `selftest` (fw v0.1 + D72) | **11/11 PASS**: VSYS, rail off/on, CH32 UART ping, MCO = HSE, LOGIC0..7 both ways, HSYNC/VSYNC, MARK, Si5351, SDI probe |
 | RP USB soft reboot | OK on a direct PC port; hung twice behind a hub chain (item 6) |
-| microSD (SDMMC, D75) | **works, read-only**: SDHC 29.8 GB card, 4-bit at 24 MHz, MBR + FAT read, 0 bytes differ on double reads (first + last blocks), 7.4 MB/s; 48 MHz clean at 11 MB/s (out of spec without CMD6). SD_CD = 0 with the card in. No hardware change needed so far |
+| microSD (SDMMC, D75) | **works, read-only**: SDHC 29.8 GB card, 4-bit at 24 MHz, MBR + FAT read, 0 bytes differ on double reads (first + last blocks), 7.4 MB/s; 48 MHz clean at 11 MB/s (out of spec without CMD6). SD_CD = 0 card in / 1 no card (both measured). No hardware change needed so far |
 | SD writes (D77) | **works**: save/pattern/verify/restore in the MBR–partition gap, 0 errors, 8.1 MB/s with 64-block writes |
 | Si5351 CLK1 → capture switch → CH32 PCLK/TIM8_ETR | **works 1–100 MHz** (+28…+80 ppm); Y1 confirmed 12 MHz (asked 1 MHz → 480 kHz with the 25 MHz constant); driver now assumes 12 MHz (D76) |
 | RP counter → capture switch B2 → CH32 DVP pins | **works**: 26 walking-1/0 patterns bit-exact on D0–D9 + PCLK |
@@ -109,6 +109,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 
 ## Open, waiting for bring-up data (may add rev B items)
 
+- [ ] 🔴 **High-priority bench tests once J5/J6 are fitted** (user, 2026-12-02): generator → CH32 ADC/HSADC (J6),
+      generator amplitude/LC corner on CH_AIN0 (J5), then ADC10065 → DVP once U10 is fitted. List in `.claude/TODO.md`.
 - [ ] **Board #2 bring-up**: same sequence (`picotool load`, `fw/tools/wchuart.py flash`, `selftest`); record its RP chip ID
       and CH32 UID; do the crystal swap (URGENT section) and try a SWIO 1 kΩ bodge to settle item 2.
 

@@ -233,8 +233,8 @@ Decided 2026-11-12:
   rev A SYSPLL = 192 MHz (PLLCFGR 0x80000030: HSE × 16). Measured: SDHC 29.8 GB card, 4-bit, 24 MHz, 7.4 MB/s read
   (16-block CMD18), 1.5 MB/s single-block; 48 MHz read clean at 11 MB/s, but it is out of spec without CMD6. Writes (D77):
   8.1 MB/s with 64-block CMD25 at 24 MHz, verified + restored.
-  **SD_CD (PD0) reads 0 with a card inserted** (47 k pull-up; the TF-01A switch presumably closes to GND on insertion).
-  The card-out reading is to verify: there is no socket datasheet in `datasheets/`.
+  **SD_CD (PD0): 0 = card in, 1 = no card** (47 k pull-up; the TF-01A switch closes to GND on insertion). Both states
+  measured on board #1, 2026-12-02; there is no socket datasheet in `datasheets/`. `sdinit` checks it first.
 - **Feature tests, board #1 (2026-12-02, `fw/tools/bringup/features.py`):** Si5351 CLK1 → capture switch B1 → CH32 PB12/PF2
   counted by TIM8_ETR: 1–100 MHz correct (+28…+80 ppm vs the CH32 HSE), so the PCLK path carries 100 MHz. RP counter bus
   GPIO20–30 → switch B2 → CH32 D0–D9 + PCLK: 26 walking-1/0 patterns bit-exact (CAP_SEL works both ways). CH32 ADC1 ch10

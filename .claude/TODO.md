@@ -27,13 +27,23 @@
 ## Hardware — next iteration (rev B)
 Moved to [`/TODO.md`](../TODO.md) (2026-12-02), together with the board #1 bring-up findings.
 
+## 🔴 HIGH PRIORITY bench tests — waiting for J5/J6 (user, 2026-12-02)
+Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add each one to `fw/tools/bringup/features.py`.
+- [ ] **J6 → CH32 ADC/HSADC on the generator**: jumper J6 3–4 (GEN_OUT raw into PC3 via R92), Si5351 CLK2 at a few
+      frequencies (D76 driver, 12 MHz Y1). Check `adc d` (ADC_IN13) min/max swing at low frequency, then the HSADC
+      (HSADC_IN3) sample rate and an FFT of the capture. Then jumper 1–3 (PC1 + PC3 tied): IN1 and IN3 must agree.
+- [ ] **J5 → generator amplitude and the CH_AIN0 path**: jumper J5 1–2 (GEN_OUT → ADC_IN). CH_AIN0 (PC0) is
+      AC-coupled from ADC_IN with a 10 k/10 k mid-rail bias (1.652 V measured). Measure the swing vs frequency to
+      check the LC filter corner (≈ 28.6 MHz with 470 nH, D68) and the ≈ 1.5–2 Vpp estimate (SPEC §5, ⚠️ bench-verify).
+- [ ] **J5 + U10 (ADC10065, user-fitted, D42) → DVP capture** of the generator via capture switch B1, PCLK = Si5351
+      CLK1 (path already verified to 100 MHz). Needs the DVP + DMA firmware (see below).
+
 ## Firmware — from board #1 bring-up (2026-12-02)
-- [ ] Next feature tests (need parts or the user): ADC10065 (fit U10 + J5 jumper GEN→ADC_IN, then DVP capture of the generator); HSADC/ADC with J6 fitted; CH32 USB2 on J2 (USBHS PLL from a 12 MHz HSE: SYS_PLL ÷ USBHSPLL_IN_DIV) or after the Y2 swap; USB3 on J1
+- [ ] Next feature tests: CH32 USB2 on J2 (USBHS PLL from a 12 MHz HSE: SYS_PLL ÷ USBHSPLL_IN_DIV) or after the Y2 swap; USB3 on J1
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
-- [ ] SD_CD polarity: read `sd` with the card **removed** (needs the user) to confirm 1 = no card
 - [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
   0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.
 - [ ] fw/tools/wchuart.py: optional SET_BAUD (0xc5) for faster flashing; read-back of the option bytes after flashing.
