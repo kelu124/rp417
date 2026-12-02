@@ -157,6 +157,8 @@ holds the *how to work* part.
   product "rp417 supervisor", `location` ending `:1.0` (console) / `:1.2` (CDC1). USB serial = RP chip ID.
 - **Plug the RP into a direct PC port.** Behind the VIA hub chain, a soft reboot (`bootsel`, `picotool -x`) wedged the RP twice;
   only a replug fixed it. On a direct port it reboots fine.
+- **The bench PC has only one direct USB port** (bus 1 port 1). Default: RP (J3) there, CH32 J2 behind the dock hub. Swap them
+  only for a USBFS throughput run (the hub costs ~25 % OUT, E15), and ask the user before any RP reflash while J3 is on the hub.
 - `lsusb` hangs on a wedged device: poll `/sys/bus/usb/devices/*/idVendor` instead, with `timeout` on every USB tool.
 - A physical action (replug, second cable) needs the user: stop, say exactly which connector, and wait.
 - Keep bring-up scripts in the repo (`fw/tools/bringup/`) with what each one showed; scratch files get lost.
