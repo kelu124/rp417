@@ -69,3 +69,5 @@
 | 2026-12-02 | (this commit) | Archive `fw/tests/2026-12-02-10-adcdual-v5f-flash` (E12–E14, D91 results) |
 | 2026-12-02 | 41fbb9f | D92 E15: USBFS on a direct port (OUT 1020 kB/s, IN host-limited), EP3 IN ping-pong, `usbfs stat timing`, RAM code in `.data.ramcode` |
 | 2026-12-02 | (this commit) | E15 archive `fw/tests/2026-12-02-11-usbfs-direct` |
+
+- 2026-12-02 206179b — LESSONS: the bench PC has a single direct USB port; RP (J3) keeps it, CH32 J2 swaps in only for USBFS throughput tests.
