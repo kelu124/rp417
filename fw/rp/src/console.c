@@ -32,6 +32,8 @@ static void cmd_help(void)
 	       "  usbsel usb|swd              PB8/PB9 -> J1 or RP programmer\n"
 	       "  capsel adc|rp               DVP bus source\n"
 	       "  sq hsync|vsync <hz>|off     PWM square wave to CH32 PA4/PA5 (ADC_IN4/5)\n"
+	       "  cnt run <hz> | cnt stop      PIO counter on D0..D9 + PCLK (E1, D55)\n"
+	       "  hv <h> <v> | hv z            static HSYNC/VSYNC levels\n"
 	       "  cnt <hex>|z                 drive D0..D9 + PCLK (bit 10) on the counter bus / release\n"
 	       "  si <0|1|2> <hz|off>         Si5351 output; si phase <0|1> <n>; si reg <n>\n"
 	       "  freq [gpio] [gate_ms]       count edges (default MCO GPIO34, 100 ms)\n"
@@ -230,6 +232,23 @@ static void run(char *s)
 	} else if (!strcmp(cmd, "capsel") && a1) {
 		cap_sel_rp(!strcmp(a1, "rp"));
 		printf("ok\n");
+	} else if (!strcmp(cmd, "cnt") && a1 && !strcmp(a1, "run")) {
+		// cnt run <hz>: PIO counter on the counter bus at PCLK = hz (rounded to clk_sys/2/div), E1
+		if (!ch_power_is_on()) printf("err ch32 off\n");
+		else printf("cnt pclk %.3f Hz\n", counter_start(a2 ? strtod(a2, NULL) : 1e6));
+	} else if (!strcmp(cmd, "cnt") && a1 && !strcmp(a1, "stop")) {
+		counter_stop();
+		printf("ok\n");
+	} else if (!strcmp(cmd, "hv") && a1) {
+		// hv <h> <v> | hv z: static HSYNC/VSYNC levels to CH32 PA4/PA5 (DVP sync), or release
+		if (!strcmp(a1, "z")) { gpio_set_dir(PIN_HSYNC, GPIO_IN); gpio_set_dir(PIN_VSYNC, GPIO_IN); printf("ok\n"); }
+		else if (!ch_power_is_on()) printf("err ch32 off\n");
+		else {
+			gpio_set_function(PIN_HSYNC, GPIO_FUNC_SIO); gpio_set_function(PIN_VSYNC, GPIO_FUNC_SIO);
+			gpio_put(PIN_HSYNC, atoi(a1) & 1); gpio_put(PIN_VSYNC, a2 ? atoi(a2) & 1 : 0);
+			gpio_set_dir(PIN_HSYNC, GPIO_OUT); gpio_set_dir(PIN_VSYNC, GPIO_OUT);
+			printf("ok\n");
+		}
 	} else if (!strcmp(cmd, "cnt") && a1) {
 		// Static pattern on the counter bus (GPIO20..29 = D0..D9, GPIO30 = PCLK) for capture-path wiring tests.
 		// Only with the CH32 domain on (D29); 'cnt z' or a CH32 power-off releases the lines.

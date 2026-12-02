@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "sd.h"
+#include "dvp.h"
 
 #define FW_VERSION "0.1"
 
@@ -444,6 +445,34 @@ static void cmd_hsrun( int ch, int div, uint32_t n )
 	        (unsigned long)mx, (unsigned long)( sum / n ), (unsigned long)st );
 }
 
+// E1: capture nchunks x chunk samples from the DVP and check the counter sequence (+1 mod 1024 every sample).
+static void cmd_dvpcap( uint32_t chunk, uint32_t nchunks, uint32_t tmo )
+{
+	for( uint32_t i = 0; i < DVP_BUF_SAMPLES; i++ ) dvp_buf[i] = 0xffff;   // sentinel: never a 10-bit value
+	uint32_t ev = 0, fl = 0, us = 0;
+	int r = dvp_capture( chunk, nchunks, tmo, &ev, &fl, &us );
+	uint32_t n = chunk * nchunks, bad = 0, sent = 0, hi = 0, first = 0xffffffff, bnd = 0;
+	for( uint32_t i = 0; i < n; i++ )
+	{
+		uint16_t v = dvp_buf[i];
+		if( v == 0xffff ) { sent++; continue; }
+		if( v > 0x3ff ) hi++;
+		if( i && dvp_buf[i - 1] != 0xffff && ( ( v - dvp_buf[i - 1] ) & 0x3ff ) != 1 )
+		{
+			bad++;
+			if( first == 0xffffffff ) first = i;
+			if( i % chunk == 0 ) bnd++;
+		}
+	}
+	printf( "dvpcap %s chunk %lu x %lu: events %lu ifr|st %04lx; %lu samples in %lu us (%lu chunks) = %lu S/s; "
+	        "steps!=1: %lu (at chunk boundaries %lu), first at %ld; unwritten %lu; >10bit %lu\n",
+	        r ? "TIMEOUT" : "ok", (unsigned long)chunk, (unsigned long)nchunks, (unsigned long)ev, (unsigned long)fl,
+	        (unsigned long)n, (unsigned long)us, (unsigned long)( ev ? ev - 1 : 0 ),
+	        (unsigned long)( us ? (uint64_t)( ev - 1 ) * chunk * 1000000ull / us : 0 ), (unsigned long)bad,
+	        (unsigned long)bnd, (long)( first == 0xffffffff ? -1 : (long)first ), (unsigned long)sent, (unsigned long)hi );
+	adc_n = 0;
+}
+
 static uint16_t adc_read( int ch )
 {
 	if( ch > 9 ) ADC1->SAMPTR1 = ( ADC1->SAMPTR1 & ~( 7u << ( 3 * ( ch - 10 ) ) ) ) | ( 5u << ( 3 * ( ch - 10 ) ) );
@@ -591,6 +620,47 @@ static void handle_line( char *line )
 		// hsrun <ch 0-3> <div> [n]
 		char *a2 = next_word( &line ), *a3 = next_word( &line );
 		cmd_hsrun( arg ? parse_hex( arg ) : 0, a2 ? parse_hex( a2 ) : 1, a3 ? parse_hex( a3 ) : 0x1000 );
+	}
+	else if( !strcmp( cmd, "dvpcap" ) )
+	{
+		// dvpcap <chunk> <nchunks> [timeout ms] (hex); chunk <= 0x1000, chunk x nchunks <= 0x10000
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		cmd_dvpcap( arg ? parse_hex( arg ) : 0x400, a2 ? parse_hex( a2 ) : 0x40, a3 ? parse_hex( a3 ) : 0x3e8 );
+	}
+	else if( !strcmp( cmd, "dvpstream" ) )
+	{
+		// dvpstream <chunk> <ms> (hex): sustained ping-pong stream, per-chunk continuity check
+		char *a2 = next_word( &line );
+		uint32_t chunk = arg ? parse_hex( arg ) : 0x400, ms = a2 ? parse_hex( a2 ) : 0x3e8, bad, fl, w;
+		uint32_t k = dvp_stream( chunk, ms, &bad, &fl, &w );
+		printf( "dvpstream chunk %lu %lu ms: chunks %lu = %lu samples (%lu S/s), bad chunks %lu, ifr|st %04lx, waited %lu ms\n",
+		        (unsigned long)chunk, (unsigned long)ms, (unsigned long)k, (unsigned long)( k * chunk ),
+		        (unsigned long)( (uint64_t)k * chunk * 1000u / ( ms ? ms : 1 ) ), (unsigned long)bad, (unsigned long)fl,
+		        (unsigned long)w );
+	}
+	else if( !strcmp( cmd, "dvppol" ) )
+	{
+		dvp_cr0_extra = arg ? parse_hex( arg ) : 0;
+		printf( "dvppol %02x\n", dvp_cr0_extra );
+	}
+	else if( !strcmp( cmd, "dvpreg" ) )
+	{
+		// dvpreg: DVP registers (after a dvpcap, the DVP is left configured but disabled; "dvpreg 1" re-enables it)
+		if( arg && parse_hex( arg ) ) { DVP->CR1 = RB_DVP_DMA_EN; DVP->CR0 |= RB_DVP_ENABLE; Delay_Ms( 5 ); }
+		printf( "cr0 %02x cr1 %02x ier %02x row %04x col %04x b0 %08lx b1 %08lx ifr %02x st %02x rowcnt %04x dr %08lx\n",
+		        DVP->CR0, DVP->CR1, DVP->IER, DVP->ROW_NUM, DVP->COL_NUM, (unsigned long)DVP->DMA_BUF0,
+		        (unsigned long)DVP->DMA_BUF1, DVP->IFR, DVP->STATUS, DVP->ROW_CNT, (unsigned long)DVP->DR );
+		printf( "gpio PE in %04lx PB in %04lx PF in %04lx PA in %04lx\n", (unsigned long)GPIOE->INDR,
+		        (unsigned long)GPIOB->INDR, (unsigned long)GPIOF->INDR, (unsigned long)GPIOA->INDR );
+	}
+	else if( !strcmp( cmd, "dvpdump" ) )
+	{
+		// dvpdump <start> [count]: raw dvp_buf samples, hex
+		char *a2 = next_word( &line );
+		uint32_t s0 = arg ? parse_hex( arg ) : 0, k = a2 ? parse_hex( a2 ) : 0x40;
+		if( k > 0x80 ) k = 0x80;
+		for( uint32_t i = 0; i < k && s0 + i < DVP_BUF_SAMPLES; i++ ) printf( "%04x%c", dvp_buf[s0 + i], ( i % 16 ) == 15 ? '\n' : ' ' );
+		printf( "\n" );
 	}
 	else if( !strcmp( cmd, "adcdump" ) )
 	{

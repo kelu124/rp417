@@ -38,10 +38,16 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `adcrun <ch> <pre> <smp> [n] [lp] [flags]` | `adcrun … -> <S/s>; min … max … mean …; rises …, samples/period x100 …` | ADC1 continuous capture of n samples (≤ 0x4000). pre 0–3 = HCLK/2/4/6/8; smp 0–7 = 1.5…239.5 cycles; flags: 1 DMA (default), 2 input buffer off, 4 AUX fast sample times (D79) |
 | `adcdump <start> [count]` | hex samples, 16 per line | samples of the last `adcrun`/`hsrun` (≤ 0x80 per call) |
 | `hsrun <ch 0-3> <div> [n]` | `hsrun … -> <S/s>; min … max … mean …` | HSADC DMA capture, clock = PLL_CLK/(div+1); div 1 = 96 MHz = 19.2 MS/s. div 0 is out of spec |
+| `dvpcap <chunk> <nchunks> [ms]` | `dvpcap ok|TIMEOUT chunk … events … ifr|st …; … S/s; steps!=1: …` | E1: DVP capture of chunk × nchunks samples (≤ 0x10000) into one buffer, checks the +1 counter sequence |
+| `dvpstream <chunk> <ms>` | `dvpstream chunk … : chunks … samples (… S/s), bad chunks …` | E1: sustained ping-pong stream, per-chunk continuity check (first = prev last + 1, last = first + chunk − 1) |
+| `dvpdump <start> [count]` / `dvpreg [1]` / `dvppol <bits>` | hex samples / registers + GPIO inputs / CR0 override | DVP debug: polarity bits 02 V, 04 H, 08 P; 80 = RAW mode |
 | `help` | command list | |
 
 RP console additions used by the tests (fw/rp `help`): `cnt <hex>|z` drives D0–D9 + PCLK on the counter bus;
-`sq hsync|vsync <hz>|off` outputs a PWM square wave to CH32 PA4/PA5 (ADC_IN4/5). Both refuse while the CH32 is off (D29).
+`sq hsync|vsync <hz>|off` outputs a PWM square wave to CH32 PA4/PA5 (ADC_IN4/5); `cnt run <hz>` / `cnt stop` runs the
+PIO counter (D0–D9 incrementing, PCLK = hz, ≤ 75 MHz); `hv <h> <v>` / `hv z` sets static HSYNC/VSYNC levels. All refuse
+while the CH32 is off (D29); `pwr off` stops the counter first. DVP sequence (D81): `hv 0 1`, arm `dvpcap`/`dvpstream`,
+`hv 0 0`, `hv 1 0`.
 
 Rule (D29): every CH32 pin facing the RP is an input after reset; the CH32 only drives a shared line
 when told to (`lout`, `mark`), and the RP releases its side first.

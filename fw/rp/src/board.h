@@ -55,6 +55,8 @@ void ch_reset_hold(bool assert);
 
 void usb_sel_swd(bool swd);          // true = PB8/PB9 to the RP programmer
 bool usb_sel_is_swd(void);
+double counter_start(double hz);      // E1: PIO counter on GPIO20..30, returns the actual PCLK
+void counter_stop(void);
 void cap_sel_rp(bool rp);            // true = RP counter drives the DVP bus
 
 float adc_v3v3ch(void);

@@ -62,7 +62,7 @@ Source: `datasheets/CH32H417DS0_V1.9_en.md` (V1.9; was checked on V1.4 first), `
 - **DVP:** 8/10/12-bit, PCLK up to 150 MHz, VSYNC/HSYNC sync. ADC10065 at 65 MHz → fits.
   RM §29: 10/12-bit samples are zero-extended to 16 bit (65 MSPS ⇒ 130 MB/s); lines alternate
   between DMA BUF0/BUF1 (COL_NUM samples per line, ROW_NUM lines per frame); snapshot or
-  continuous mode (RB_DVP_CM). Gapless line-to-line capture still to be proven (counter test, D16).
+  continuous mode (RB_DVP_CM). **Gapless capture proven on board #1 (D81, E1): 150 M samples at 75 MS/s, 0 errors.**
 - **UHSIF:** 8/16/24/32-bit, clock ≤125 MHz (derived from SYSCLK), 500 MB/s theoretical,
   pins UHSIF_PORT[47:0]. Alternative capture path.
 - **ADC:** 2 × 12-bit, up to 5 MSPS, 16 ext channels. **HSADC:** 10-bit, 20 MSPS, 7 channels
@@ -81,7 +81,7 @@ Claims from `.claude/userinputs/tocheck.md` — checked:
 | USB3 measured ~450 MB/s | ⚠️ marketing/EVB figure, not in datasheet — to measure ourselves |
 | WeAct LA 16 ch @ 200 MHz uses UHSIF | ❓ unverifiable (closed firmware); not needed for us |
 | Timer ETR external clock / one-pulse mode | ✅ ETR pins exist; details need the Reference Manual |
-| DVP continuous gapless capture | ⚠️ RM: continuous mode + BUF0/BUF1 ping-pong per line exists; gapless across line/frame boundaries to prove with the counter test |
+| DVP continuous gapless capture | ✅ measured on board #1 (D81): RP counter 1–75 MHz, 10-bit JPEG mode, BUF0/BUF1 ping-pong, 2 s / 150 M samples at 75 MS/s with no gap or FIFO overflow |
 
 ## 4. Programming the CH32 (R2) — decided 2026-11-12
 
@@ -181,7 +181,8 @@ Decided 2026-11-12:
 - **Logic bus (D03, D56):** 8 general GPIO, RP GPIO12–19 ↔ CH32 PD12–PD15, PD10, PD11, PC6, PC7 (33 Ω series).
 - **Sync (D37):** RP2350 drives HSYNC (PA4) and VSYNC (PA5) in both modes. DVP in JPEG mode: HSYNC may be static,
   buffer switching by DMA length = COL_NUM (RM V1.8 §29.2.2, §29.3.1) → no PCLK alignment needed.
-  ⚠️ To verify on hardware: gapless continuous streaming.
+  ✅ Verified (D81): the DVP needs a VSYNC inactive→active edge (frame start), then **stores from the next HSYNC rising
+  edge** (HSYNC static alone gives no data), and streams gaplessly while both stay active.
 - **UHSIF parked** (D21) — not routed on rev A. Notes for later: 8–32 bit, ≤125 MHz from SYSCLK, master/slave handshake
   bus, fixed default pin maps; suited to FPGA/SoC partners, not a raw ADC.
 
@@ -248,6 +249,10 @@ Decided 2026-11-12:
   - HSADC: T_conv = 5 clocks (RM §12), clock = PLL_CLK (192 MHz) / (CLKDIV + 1) → **19.1 MS/s at 96 MHz**. 192 MHz (out
     of spec, > 100 MHz) gives garbage. Noise sd 8–9 LSB on the 5 kΩ bias, so the HSADC needs a driven source (J6 via
     100 Ω is fine).
+  - **DVP (E1, D81):** RP PIO counter (`cnt run <hz>`, pio0, 2 instr/PCLK) → capture switch → DVP 10-bit JPEG mode,
+    COL_NUM = chunk, ping-pong BUF0/BUF1. Bit-exact 64 K-sample captures 1–75 MHz (chunks ≥ 1 K at 75 MHz; 256-sample
+    chunks at 75 MHz are too short for the CPU re-pointing loop at HCLK 48 MHz). Sustained 2 s streams: 0 bad chunks at
+    10/37.5/50/75 MS/s for 512/1024/4096-sample chunks. 75 MHz is the RP limit (clk_sys/2), not the CH32's.
   - Details: `fw/LEARNINGS.md`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,

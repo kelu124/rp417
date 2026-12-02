@@ -31,6 +31,7 @@ add_executable(rp417_rp
 )
 
 pico_generate_pio_header(rp417_rp ${CMAKE_CURRENT_LIST_DIR}/src/edgecount.pio)
+pico_generate_pio_header(rp417_rp ${CMAKE_CURRENT_LIST_DIR}/src/counter.pio)
 
 target_include_directories(rp417_rp PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/src

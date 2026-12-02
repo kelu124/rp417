@@ -8,6 +8,8 @@
 #include "hardware/pio.h"
 #include "hardware/uart.h"
 #include "edgecount.pio.h"
+#include "counter.pio.h"
+#include "hardware/clocks.h"
 
 // Every RP GPIO that reaches the CH32 domain (D29): must be high-Z while the CH32 is off.
 static const uint8_t ch_pins[] = {
@@ -92,6 +94,7 @@ int ch_power_off(void)
 {
 	// D29 order: stop everything that could back-feed, then switch off.
 	si5351_output_enable(0x00);
+	counter_stop();
 	usb_sel_swd(false);
 	cap_sel_rp(false);
 	ch_lines_release();
@@ -184,4 +187,36 @@ uint32_t freq_measure(uint pin, uint32_t gate_ms)
 	uint32_t x = pio_sm_get(pio, sm);
 	uint32_t edges = 0xffffffffu - x;
 	return (uint32_t)((uint64_t)edges * 1000u / gate_ms);
+}
+
+// ---- E1 counter pattern (D55): pio0 SM0, base 0, OUT = GPIO20..29, side-set = GPIO30
+static int cnt_offset = -1;
+static const uint CNT_SM = 0;
+
+double counter_start(double hz)
+{
+	PIO pio = pio0;
+	if (cnt_offset < 0) cnt_offset = pio_add_program(pio, &counter_program);
+	pio_sm_set_enabled(pio, CNT_SM, false);
+	pio_sm_config c = counter_program_get_default_config(cnt_offset);
+	sm_config_set_out_pins(&c, PIN_CNT_BASE, 10);
+	sm_config_set_sideset_pins(&c, PIN_CNT_PCLK);
+	double div = (double)clock_get_hz(clk_sys) / 2.0 / hz;
+	if (div < 1.0) div = 1.0;
+	if (div > 65535.0) div = 65535.0;
+	uint32_t d16 = (uint32_t)(div * 256.0 + 0.5);   // 16.8 fixed point
+	sm_config_set_clkdiv_int_frac8(&c, d16 >> 8, d16 & 0xff);
+	for (uint p = PIN_CNT_BASE; p <= PIN_CNT_PCLK; p++) pio_gpio_init(pio, p);
+	pio_sm_set_consecutive_pindirs(pio, CNT_SM, PIN_CNT_BASE, 11, true);
+	pio_sm_init(pio, CNT_SM, cnt_offset, &c);
+	pio_sm_exec(pio, CNT_SM, pio_encode_set(pio_x, 0));
+	pio_sm_set_enabled(pio, CNT_SM, true);
+	return (double)clock_get_hz(clk_sys) / 2.0 / ((double)d16 / 256.0);
+}
+
+void counter_stop(void)
+{
+	if (cnt_offset < 0) return;
+	pio_sm_set_enabled(pio0, CNT_SM, false);
+	for (uint p = PIN_CNT_BASE; p <= PIN_CNT_PCLK; p++) { gpio_init(p); gpio_set_dir(p, GPIO_IN); gpio_disable_pulls(p); }
 }
