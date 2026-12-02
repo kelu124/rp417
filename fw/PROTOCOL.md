@@ -49,6 +49,11 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `sdtune [dato dati clkcmd]` | `tune dato … dati … clkcmd …` | D86: SDMMC TUNE_DATO / TUNE_DATI / TUNE_CLK_CMD (RM 33.3.14–16) |
 | `sdhs [div]` | `cmd6 check …`, `cmd6 switch …`, `sd clkdiv …` | E5: CMD6 high-speed switch then SDCLK = PLL/div (default 48 MHz); works at PLL ×16 only (D83) |
 | `sdclkraw <hex>` | `clkdiv …` | raw SDMMC CLK_DIV (bit 10 phase invert, 9 high-speed mode, 8 output enable, 4:0 divider) |
+| `adcdual <ch> <pre> <smp> [n] [flags]` | `adcdual … -> <S/s>; min … max … mean adc1 … adc2 …; rises …, samples/period x100 …` | E12/D89: ADC1+ADC2 fast interleaved, DMA 32-bit words, stream time-ordered in `adc_buf` (read with `adcdump`); flags as `adcrun` (default 0xc: buffer on, USBHS clock) |
+| `v5f start \| stat \| bench <alu\|itcm\|ram\|mem> [n] \| idle <nops>` | `v5f start: magic … hart 1 sp …` / `v5f magic … loops … mcycle … -> <Hz>` / `v5f bench …: v3f <us> … \| v5f <us> <cycles> … match` | E13/D90: start the V5F (once per reset), its clock (mcycle over 100 ms SysTick), same loop on both cores |
+| `flashcfg [ehmod 0\|1] [sck 0-2]` | `flash actlr … (ehmod …, enhance_status …, sck …)` | E14/D90: FLASH_ACTLR enhanced read mode / wait states (EHMOD on at boot) |
+| `bc0 [hex]` | `bc0 <hex>` | V3F CSR 0xBC0 CPU_RUN_CTLR (prefetch `pipe_acc`), read/write |
+| `peek <addr> [words ≤ 32]` | `peek <addr>: <words>` | debug: dump RAM/registers (found D91) |
 | `usbfs on \| off \| stat` | `usbfs on: 0` / `usbfs addr … mis … setups … stream … in_pkts … out_pkts … out_bytes … out_errs …` | E9 (D85): CDC ACM test device on J2 (1209:d035); data protocol in `fw/ch32/usbfs_test.c`, host side `fw/tools/bringup/usbfs.py` |
 | `usbpll [src div ref] \| usbpll off` | `usbpll … LOCKED|no lock after … us, pllcfgr2 … ctlr …` | E2: USBHS PLL (src 0 HSE, 1 HSI, 2 ETH 20M, 3 PLLCLK; ref 0 25, 1 20, 2 24, 3 32 MHz); default 3 8 2; enables UTMI (`mco utmi`) |
 | `help` | command list | |

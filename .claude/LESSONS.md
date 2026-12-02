@@ -99,8 +99,9 @@ holds the *how to work* part.
   and count it; deliberately wrong settings that give the predicted wrong frequency prove the model.
 - **Before porting a USB stack, diff the register struct against the families the library already supports:** the H41x
   USBFS matched the L103 layout, so the port was a clock block and two `#if` lines, and it enumerated first time.
-- **Vary the CPU clock to find a throughput bottleneck:** same USB rate at 48 and 96 MHz meant the limit is elsewhere
-  (host/hub), not in the ISR.
+- ~~Vary the CPU clock to find a throughput bottleneck~~ **Wrong on the CH32H417 V3F (E14):** code running from flash
+  barely speeds up with HCLK (48 → 96 MHz: −8 %), so "same USB rate at 48 and 96 MHz" did not prove the ISR fast
+  enough. Moving the ISR to RAM raised USB IN from 525 to 880 kB/s. Vary the *code location* (flash vs RAM) as well.
 - Re-initialising a USB device in a test script re-enumerates it: turn it off, wait for the port to vanish, then on.
 
 ### SD high-speed debugging (2026-12-02)
@@ -118,6 +119,24 @@ holds the *how to work* part.
 - **A rate is only half the test:** 5 MS/s timed perfectly but carried 3–9 LSB of noise. Always measure DC noise against
   a slow reference, and vary one factor (clock source vs sample time) to see which one brings the noise.
 - Test the measurement against a source impedance you know: buffered vs unbuffered DAC showed the sampling-time limit at once.
+
+### E12–E14: dual ADC, V5F, flash vs RAM (2026-12-02)
+- **Benchmark where the code runs before calling anything "CPU-limited":** the same 10-instruction loop took 2 µs per
+  iteration from flash and 135 ns from RAM (×15). One small benchmark (same function compiled into `.text` and `.data`)
+  would have saved every earlier "CPU-bound" guess. Read the memory-architecture page of the RM first: it says the V3F
+  has no instruction cache and that shared SRAM is its zero-wait code area.
+- **A second core is a free memory-corruption detector:** the V5F mailbox stopped after `sdhs` and exposed a DMA that
+  had been writing 448 bytes past a 64-byte buffer since D86. Dump the memory around a variable that changes
+  unexpectedly (`peek`) and look at the neighbours in `nm -n`.
+- **"Writing a field starts an action" registers:** restoring a "default" value into BLOCK_CFG armed a transfer. When
+  a peripheral register has a side effect on write (RM: "each time non-zero data is written…"), never write it back
+  out of habit.
+- **A workaround that "just works" may hide the real bug:** D86's RST_LGC pulse fixed a symptom of the stray transfer;
+  `sdhs` also accepted a TRANERR that was a symptom. Revisit accepted errors when a new bug in the same path appears.
+- **Check that the experiment actually changed the code:** a `sed` on a two-line statement matched nothing and the
+  "without RST_LGC" run silently tested the unchanged firmware. `grep -c` the edit before flashing.
+- In dual fast-interleaved mode, check the sample spacing, not only the average rate: 3.5-cycle sampling gives
+  10.0 MS/s on average but alternating 7/9-clock gaps.
 
 ### Hooks (2026-12-02)
 - **Test a hook in a throwaway clone with synthetic states**: clean, change, a further edit, after an ack, build files only.

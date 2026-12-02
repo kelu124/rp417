@@ -252,7 +252,7 @@ int sd_cmd6( uint32_t mode, uint32_t fn, uint8_t *st )
 	if( e ) { sd.last_flags = e; return -3; }
 	e = sd_wait_data( 200 );
 	SDMMC->INT_FG = 0xffff;
-	SDMMC->BLOCK_CFG = ( 512u << 16 ) | 1;
+	SDMMC->BLOCK_CFG = 512u << 16;   // D91: BKNUM = 0. A non-zero BKNUM write starts a transfer (RM 33.2.5): "| 1" here armed a stray 512-byte receive into st
 	if( e ) { sd.last_flags = e; return -4; }
 	return 0;
 }

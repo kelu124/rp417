@@ -9,6 +9,100 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-02 — E14: the V3F runs code ≈ 15× faster from RAM than from flash (D90)
+- **Commit:** see `.claude/commits.md` (D89–D91 entries). **Archive:** `fw/tests/2026-12-02-10-adcdual-v5f-flash`.
+  Decision: D90.
+- **Setup:** one ALU loop (xorshift32 + sum, 10 instructions ≈ 30 bytes, no memory access, `v5f_bench_alu` in
+  `fw/ch32/v5f.c`) compiled twice: in `.text` (flash) and in `.data` (copied to shared RAM at reset). 131072 iterations,
+  timed with SysTick by `v5f bench alu|ram 20000`. Memory loop `v5f bench mem` (code in flash, 32-bit loads from RAM).
+  FLASH_ACTLR SCK = HCLK/2 at 96 MHz (WCH EVT setting), `flashcfg ehmod 0|1` toggles enhanced read mode.
+  Script `fw/tools/bringup/v5fbench.py`.
+- **Learned:**
+
+  | V3F loop, 131072 iterations | HCLK 96 MHz (×32) | per iteration | HCLK 48 MHz (×16, SCK = HCLK) |
+  |---|---|---|---|
+  | flash, EHMOD 0 (as before today) | 262.1 ms | 2.00 µs = 192 cycles | 284.0 ms (104 cycles) |
+  | flash, EHMOD 1 (enhanced read) | 218.5 ms | 1.67 µs = 160 cycles | 240.3 ms |
+  | RAM (`.data`) | **17.75 ms** | 135 ns = **13 cycles** | 35.50 ms (13 cycles) |
+  | memory sum, code in flash, EHMOD 0 / 1 | 131.1 / 109.2 ms | 1.0 / 0.83 µs per word | 142.0 / 120.2 ms |
+
+  - **RAM is 14.8× faster than flash at 96 MHz (12.3× with EHMOD), 8.0× at 48 MHz.** From RAM the loop runs at
+    ≈ 1.3 cycles per instruction, i.e. the core itself is fine; from flash every iteration of a 30-byte loop costs
+    ≈ 2 µs. **This matches the architecture in the RM:** only core 1 (the V5F) has an instruction cache (32 KB, RM V1.8
+    §1 memory, p. 6); the V3F has an instruction prefetch buffer only (CSR 0xBC0 CPU_RUN_CTLR `pipe_acc`, §4.2.2.1),
+    and the RM names the 512 KB shared SRAM as the V3F's "zero-wait code" area. Without a cache every taken branch
+    refetches from flash. Why one refetch costs as much as ≈ 2 µs is **not explained (to verify with WCH)**.
+  - **Flash-resident code barely speeds up with HCLK:** 48 → 96 MHz gives −8 % time (284 → 262 ms), RAM code gives
+    exactly −50 %. A fixed flash access time per fetch, not the core clock, sets the speed.
+    **Consequence: the test "same throughput at 48 and 96 MHz ⇒ not CPU-bound" (used for E9) is invalid on this chip**
+    for code in flash. Vary the code location (flash vs RAM), not only the clock.
+  - **FLASH enhanced read mode** (RM V1.8 §46.3: ACTLR EHMOD bit 7, needs the FPEC keys 0x45670123/0xCDEF89AB,
+    ENHANCE_STATUS bit 6 confirms): −17 % on flash code, no effect on RAM code. It must be left before any flash
+    erase/program and before Stop mode (RM); a reset exits it, so UART ISP (bootloader after `pwr cycle`) is unaffected.
+    Now enabled at boot (D90).
+  - **CSR 0xBC0 = CPU_RUN_CTLR** (RM §4.2.2.1: FPU instruction clock dividers in bits 31:20, `pipe_acc` prefetch in bits
+    1:0): ch32fun writes 0x12370303 (reads 0x12370003), WCH startup 0x123703E1 (reads 0x123700E1); prefetch is on in both,
+    and there was no measurable difference on either loop. Bits 9:8 do not stick. Prefetch cannot replace a cache.
+  - **The E9 USB limit was this effect, not the hub.** Same cable, same dock hub (1-5.4.1), USBFS IRQ handler + CDC
+    handlers moved to RAM (`FUSB_FROM_RAM`, ch32fun option, `.data` section on H41x): bulk IN 525 → **874–887 kB/s**
+    (8.2 → 13.7 packets/ms), OUT 290–390 → **770–775 kB/s**, 0 errors. Full speed allows ≈ 1.2 MB/s (19 × 64 B per frame),
+    so the remaining gap is still open (hub TT or device).
+  - **Earlier "CPU-limited" numbers that are probably understated** (all ran from flash with EHMOD 0): ADC1 polling
+    343–360 kS/s (D79 session); E9 USB (corrected above); DVP chunk re-arm by polling (256-sample chunks failed at 75 MHz,
+    E1); SD per-command overhead (16 × 1-block reads/writes, D75/D77); every HCLK-scaling comparison of E6. DMA-only paths
+    (ADC DMA rates, DVP streaming with ≥ 512-sample chunks, SD multi-block data) are not affected. Move each loop to RAM
+    and re-measure before quoting a CPU limit.
+  - **Rule (D90):** time-critical V3F code (ISRs, polling loops, re-arm paths) goes in RAM with
+    `__attribute__((section(".data"), noinline))`; the shared RAM has room (`.bss` ends at 0x20142AB4 of 0x20180000).
+- **Refs:** RM V1.8 §1 (SRAM areas, V5F 32 KB I-cache, I-Code prefetch), §4.2.2.1 (CPU_RUN_CTLR), §46.3–46.4.1 (FLASH
+  enhanced read mode, ACTLR), WCH `ch32h417_flash.c` `FLASH_Enhance_Mode`,
+  WCH `startup_ch32h417_v3f.S` (CSR 0xBC0), ch32fun `fsusb.h` `FUSB_FROM_RAM`.
+
+## 2026-12-02 — E13: V5F core started; SD CMD6 overwrote 448 bytes of RAM (D90, D91)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-10-adcdual-v5f-flash`. Decisions: D90, D91.
+- **Setup:** ch32fun `StartV5F(fn)` (writes NVIC WAKEIP[1] = reset handler, SCTLR bit 5); ch32fun's reset code sends
+  hart 1 to `_v5f_stack` (DTCM top) and to `fn`. `fw/ch32/v5f.c`: mailbox struct in shared RAM, V5F polls it; console
+  `v5f start | stat | bench <alu|itcm|ram|mem> [n] | idle <nops>`. No printf on the V5F: ch32fun's `putchar` sends
+  hart 1 to USART6 = PA12 = J2 D+.
+- **Learned:**
+  - **V5F runs at SYSCLK = PLL = 384 MHz** at ×32 (mcycle +38,400,640 in a 100.001 ms SysTick gate; DS: V5F ≤ 400 MHz),
+    hart ID 1, SP 0x200FFFE0, up and writing the mailbox **52–62 µs** after `StartV5F`.
+  - **V5F speed:** the ALU loop takes 6.0 cycles/iteration from flash and the same from ITCM (2.06 ms for 131072):
+    **106× the V3F from flash** (EHMOD on), 8.6× the V3F from RAM. From *shared* RAM (`.data`) the V5F is slower:
+    28 cycles/iteration. Memory loop over shared RAM: 5.4 cycles per word. So: V5F code in flash or ITCM, V3F
+    time-critical code in shared RAM.
+  - **The two cores do not slow each other** in these tests: V3F times identical with the V5F stopped, polling the
+    mailbox flat out, or paced (0x100 / 0x10000 nops).
+  - **SD CMD6 bug found by the V5F mailbox (D91):** after `sdhs` the mailbox read 0xFFFFFFFF and the V5F stopped.
+    `sd_cmd6` restored `BLOCK_CFG = (512 << 16) | 1` after the 64-byte status read; RM §33.2.5: *"each time non-zero data
+    is written to BKNUM, a data transfer is initiated"*. That armed a 512-byte receive into the status buffer; the next
+    CMD6 status went into it: 64 bytes status + 8 bytes (the four lines' CRC16) + 0xFF up to 512 bytes, i.e. **448 bytes
+    of `.bss` after the 64-byte buffer were overwritten at every `sdhs`** since D86, and the switch always ended with
+    TRANERR (CRC), which `sdhs` had been told to accept. Fix: write BKNUM = 0. Now CMD6 switch returns 0 with no error
+    flag, nothing past 64 bytes changes, and the V5F survives.
+  - **This stray transfer was most likely also the D86 "leftover data" read glitch:** with the fix and the RST_LGC
+    pulse removed, 14 mixed-length reads (1/2/3/7/32/64 blocks) were all clean. RST_LGC is kept as a cheap guard.
+- **Refs:** ch32fun `ch32fun.c` (`StartV5F`, `start_v5f`, hart dispatch in the reset handler), `ch32fun.ld` (ITCM
+  0x200A0000 128K, DTCM 0x200C0000 256K, V5F only), DS V1.9 (V5F ≤ 400 MHz), RM V1.8 §33.2.5 (BKNUM starts a transfer).
+
+## 2026-12-02 — E12: dual ADC fast interleaved, 11.43 MS/s (D89)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-10-adcdual-v5f-flash`. Decision: D89.
+- **Setup:** `adcdual <ch> <pre> <smp> [n] [flags]`: ADC1 CTLR1 DUALMOD = 0111 (fast interleaved, RM V1.8 §11.2.7), CONT
+  and EXTTRIG on both ADCs, SWSTART on ADC1; ADC1 DMA moves 32-bit words (ADC2 in bits 31:16 = the earlier sample, ADC1
+  in 15:0), halfwords swapped after capture so the stream is in time order. ADC clock = USBHS PLL / code (D87).
+  `fw/tools/bringup/adcdual.py`; RP 100 kHz square on PA5, buffered DAC1 → PA4 for DC.
+- **Learned:**
+  - **Rate = f_ADC / 7 when T_conv = smp + 12.5 = 14 cycles:** ADC2 converts on the trigger, ADC1 7 ADC clocks later. 80 MHz,
+    1.5 cycles: **11.428 MS/s** (RP square: 114.28 samples/period; SysTick 11.415 MS/s), evenly spaced. 68.6 MHz → 9.795,
+    60 MHz → 8.571, HCLK/2 48 MHz → 6.857 MS/s, all within 0.01 % of theory.
+  - **Longer sample times give uneven spacing:** 2.5 cycles → 10.667 MS/s with alternating 7/8-clock gaps, 3.5 → 10.000
+    MS/s with 7/9 gaps (the pair period is smp + 12.5 cycles, the offset stays 7). For uniform 10 MS/s-class
+    sampling use 1.5 cycles (80 or 68.6 MHz).
+  - **Order is right:** 143 rising edges at 11.43 MS/s, 0 with a reversal, ADC buffers on or off.
+  - **Noise/offsets:** per-ADC DC offsets vs a slow reference within ±12 LSB, sd 3.5–9.6 LSB (the USBHS-PLL clock
+    noise of E11); merged stream sd 4.1–9.1 LSB; the ADC1/ADC2 mismatch tone at fs/2 is 0–2.9 LSB, i.e. below the noise.
+- **Refs:** RM V1.8 §11.2.7 (fast interleaved mode, sample time < 7 cycles), §11 DMA in dual mode.
+
 ## 2026-12-02 — E11: ADC1 at 5 MS/s from the USBHS PLL (D87)
 - **Commit:** see `.claude/commits.md` (E11 entries). **Archive:** `fw/tests/2026-12-02-9-adc-5msps`. Decision: D87.
 - **Setup:** default build PLL ×32 (HCLK 96 MHz). `adcrun <ch> <code> <smp> <n> 0 <flags>` with flag 8: USBHS PLL on

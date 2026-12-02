@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "usbfs_test.h"
+#include "v5f.h"
 #include "sd.h"
 #include "dvp.h"
 
@@ -433,6 +434,78 @@ static void adc_setup( int pre, int smp, int lp, int ch, int usbhs )
 	ADC1->RSQR3 = ch;
 }
 
+// E12 (D89): dual-ADC fast alternating mode (RM V1.8 §11.2.7, ADC1 CTLR1 DUALMOD = 0111): ADC2 converts on the trigger,
+// ADC1 7 ADC clocks later; with CONT both repeat every T_conv = smp + 12.5 cycles. ADC1's DMA moves 32-bit words
+// (ADC2 in bits 31:16 = the earlier sample, ADC1 in 15:0). T_conv = 14 (smp 1.5) gives even 7-clock spacing:
+// 80 MHz / 7 = 11.43 MS/s. flags: 2 = input buffers off, 4 = AUX fast sample times, 8 = USBHS PLL clock (pre = code).
+static void adc_cal_one( ADC_TypeDef *a, int ch, int smp, int flags )
+{
+	a->CTLR1 = 0;
+	a->CTLR2 = 0x000e0000;   // EXTSEL = SWSTART, EXTTRIG off for now
+	a->RSQR1 = 0;
+	a->CTLR2 |= 1;
+	Delay_Us( 50 );
+	a->SAMPTR1 = 0x3fffffff; a->SAMPTR2 = 0x3fffffff;
+	a->CTLR2 |= 8; while( a->CTLR2 & 8 ) ;
+	a->CTLR2 |= 4; while( a->CTLR2 & 4 ) ;
+	a->CTLR1 |= ADC_BUFEN;
+	if( flags & 2 ) a->CTLR1 &= ~ADC_BUFEN;
+	if( flags & 4 ) a->AUX |= 1u << ch; else a->AUX &= ~( 1u << ch );
+	a->SAMPTR1 = 0; a->SAMPTR2 = 0;
+	if( ch > 9 ) a->SAMPTR1 = (uint32_t)( smp & 7 ) << ( 3 * ( ch - 10 ) );
+	else a->SAMPTR2 = (uint32_t)( smp & 7 ) << ( 3 * ch );
+	a->RSQR3 = ch;
+}
+
+static void cmd_adcdual( int ch, int pre, int smp, uint32_t n, int flags )
+{
+	if( n > 16384 ) n = 16384;
+	n &= ~1u;
+	if( ch == 4 || ch == 5 ) funPinMode( ch == 4 ? PA4 : PA5, GPIO_CNF_IN_ANALOG, GPIO_Speed_10MHz );
+	RCC->HB2PCENR |= RCC_HB2Periph_ADC1 | RCC_HB2Periph_ADC2;
+	adc_clock( flags & 8, ( flags & 8 ) ? 31 : pre );
+	RCC->HB2PRSTR |= RCC_HB2Periph_ADC1 | RCC_HB2Periph_ADC2;
+	RCC->HB2PRSTR &= ~( RCC_HB2Periph_ADC1 | RCC_HB2Periph_ADC2 );
+	adc_cal_one( ADC1, ch, smp, flags );
+	adc_cal_one( ADC2, ch, smp, flags );
+	if( flags & 8 ) adc_clock( 1, pre );
+	ADC1->CTLR1 = ( ADC1->CTLR1 & ~( 0xfu << 16 ) ) | ( 7u << 16 );   // DUALMOD = fast alternating
+	RCC->HBPCENR |= RCC_HBPeriph_DMA1;
+	DMA1_Channel1->CFGR = 0;
+	DMAMUX->CFGR0_3 = ( DMAMUX->CFGR0_3 & ~0x7fu ) | ( 0x78u - 1 );
+	DMA1_Channel1->PADDR = (uint32_t)&ADC1->RDATAR;
+	DMA1_Channel1->MADDR = (uint32_t)adc_buf;
+	DMA1_Channel1->CNTR = n / 2;
+	DMA1->INTFCR = 0xf;
+	DMA1_Channel1->CFGR = 0x3000 | 0x0800 | 0x0200 | 0x0080 | 1;   // very high, 32/32 bit, MINC, EN
+	ADC2->CTLR2 |= 2 | 0x00100000;   // CONT, EXTTRIG (software trigger) on the slave
+	ADC1->CTLR2 |= 0x100 | 2 | 0x00100000;   // DMA, CONT, EXTTRIG
+	ADC1->STATR = 0; ADC2->STATR = 0;
+	uint32_t t0 = SysTick->CNT;
+	ADC1->CTLR2 |= 0x00400000;   // SWSTART
+	while( !( DMA1->INTFR & 2 ) ) if( SysTick->CNT - t0 > 500 * DELAY_MS_TIME ) { printf( "dma timeout cntr %lu\n", (unsigned long)DMA1_Channel1->CNTR ); break; }
+	uint32_t ticks = SysTick->CNT - t0;
+	ADC1->CTLR2 &= ~( 0x100 | 2 ); ADC2->CTLR2 &= ~2;
+	DMA1_Channel1->CFGR = 0;
+	ADC1->CTLR1 &= ~( 0xfu << 16 );
+	// word i = [ADC2 | ADC1] -> samples 2i (ADC2, earlier) and 2i+1 (ADC1): swap the halfwords in place
+	uint32_t s1 = 0, s2 = 0;
+	for( uint32_t i = 0; i < n; i += 2 ) { uint16_t lo = adc_buf[i]; adc_buf[i] = adc_buf[i + 1]; adc_buf[i + 1] = lo; s2 += adc_buf[i]; s1 += lo; }
+	adc_n = n;
+	uint32_t mn = 0xffff, mx = 0;
+	for( uint32_t i = 0; i < n; i++ ) { uint16_t v = adc_buf[i]; if( v < mn ) mn = v; if( v > mx ) mx = v; }
+	uint32_t thr = ( mn + mx ) / 2, rises = 0, first = 0, last = 0;
+	for( uint32_t i = 1; i < n; i++ )
+		if( adc_buf[i - 1] < thr && adc_buf[i] >= thr ) { if( !rises ) first = i; last = i; rises++; }
+	uint32_t us100 = ticks * 100 / DELAY_US_TIME;
+	printf( "adcdual ch %d pre /%d%s smp %d fl %d n %lu: %lu.%02lu us -> %lu S/s; min %lu max %lu mean adc1 %lu adc2 %lu; rises %lu, "
+	        "samples/period x100 %lu\n", ch, ( flags & 8 ) ? pre + 5 : 2 * ( pre + 1 ), ( flags & 8 ) ? " usbhs" : "", smp, flags,
+	        (unsigned long)n, (unsigned long)( us100 / 100 ), (unsigned long)( us100 % 100 ),
+	        (unsigned long)( us100 ? (uint64_t)n * 100000000ull / us100 : 0 ), (unsigned long)mn, (unsigned long)mx,
+	        (unsigned long)( s1 / ( n / 2 ) ), (unsigned long)( s2 / ( n / 2 ) ), (unsigned long)rises,
+	        (unsigned long)( rises > 1 ? ( last - first ) * 100 / ( rises - 1 ) : 0 ) );
+}
+
 // flags: bit0 = DMA (else CPU polling), bit1 = input buffer off (WCH ADC_DMA example: off for speed),
 //        bit2 = AUX fast sample times (ADC_SMP_SEL: smp 4..7 -> 2.5/3.5/... cycles, RM V1.8 SAMPTR)
 //        bit3 = ADC clock from the USBHS PLL: pre = code, 480 MHz / (code + 5) (D87; 1 -> 80 MHz)
@@ -808,6 +881,104 @@ static void handle_line( char *line )
 		cmd_adcrun( arg ? parse_hex( arg ) : 5, a2 ? parse_hex( a2 ) : 0, a3 ? parse_hex( a3 ) : 0,
 		            a4 ? parse_hex( a4 ) : 0x1000, a5 ? parse_hex( a5 ) : 0, a6 ? parse_hex( a6 ) : 1 );
 	}
+	else if( !strcmp( cmd, "peek" ) )
+	{
+		// peek <addr hex> [words hex, <= 32]: dump 32-bit words (debug, D90)
+		char *a2 = next_word( &line );
+		if( !arg ) { printf( "err arg\n" ); return; }
+		uint32_t a = parse_hex( arg ) & ~3u, n = a2 ? parse_hex( a2 ) : 8;
+		if( n > 32 ) n = 32;
+		printf( "peek %08lx:", (unsigned long)a );
+		for( uint32_t i = 0; i < n; i++ ) printf( " %08lx", (unsigned long)( (volatile uint32_t *)a )[i] );
+		printf( "\n" );
+	}
+	else if( !strcmp( cmd, "bc0" ) )
+	{
+		// bc0 [hex]: V3F core configuration CSR 0xBC0 ("Configure Prefetch" in WCH startup_ch32h417_v3f.S: 0x123703E1;
+		// ch32fun SystemInit writes 0x12370303). D90.
+		if( arg ) { uint32_t v = parse_hex( arg ); __asm volatile( "csrw 0xbc0, %0" ::"r"( v ) ); __asm volatile( "fence.i" ); }
+		uint32_t r; __asm volatile( "csrr %0, 0xbc0" : "=r"( r ) );
+		printf( "bc0 %08lx\n", (unsigned long)r );
+	}
+	else if( !strcmp( cmd, "flashcfg" ) )
+	{
+		// flashcfg [ehmod 0|1] [sck 0-2]: FLASH_ACTLR (RM V1.8 46.4.1). EHMOD (bit 7) = enhanced read mode, needs the
+		// FPEC unlock keys; exit = clear EHMOD then CTLR bit 22 (RSENACT), as WCH FLASH_Enhance_Mode. E13 follow-up.
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line );
+		FLASH->KEYR = 0x45670123; FLASH->KEYR = 0xCDEF89AB;
+		for( char *k = arg, *v = a2; k && v; k = a3, v = a4, a3 = 0, a4 = 0 )
+		{
+			uint32_t x = parse_hex( v );
+			if( !strcmp( k, "ehmod" ) )
+			{
+				if( x ) FLASH->ACTLR |= 1u << 7;
+				else { FLASH->ACTLR &= ~( 1u << 7 ); FLASH->CTLR |= 1u << 22; }
+			}
+			else if( !strcmp( k, "sck" ) ) FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | ( x & 3 );
+		}
+		Delay_Us( 10 );
+		printf( "flash actlr %04lx (ehmod %lu, enhance_status %lu, sck %lu) ctlr %08lx\n", (unsigned long)FLASH->ACTLR,
+		        (unsigned long)( ( FLASH->ACTLR >> 7 ) & 1 ), (unsigned long)( ( FLASH->ACTLR >> 6 ) & 1 ),
+		        (unsigned long)( FLASH->ACTLR & 3 ), (unsigned long)FLASH->CTLR );
+	}
+	else if( !strcmp( cmd, "v5f" ) )
+	{
+		// E13 (D90): v5f start | stat | bench <alu|itcm|mem> <n hex>  (mem: n words of adc_buf, 16 rounds)
+		static uint8_t started;
+		if( arg && !strcmp( arg, "start" ) )
+		{
+			if( !started ) { v5f_start(); started = 1; }
+			uint32_t t0 = SysTick->CNT;
+			while( v5f_mb.magic != V5F_MAGIC && SysTick->CNT - t0 < 100 * DELAY_MS_TIME ) ;
+			printf( "v5f start: magic %08lx after %lu us, hart %lu sp %08lx\n", (unsigned long)v5f_mb.magic,
+			        (unsigned long)( ( SysTick->CNT - t0 ) / DELAY_US_TIME ), (unsigned long)v5f_mb.hart, (unsigned long)v5f_mb.sp );
+		}
+		else if( arg && !strcmp( arg, "idle" ) )
+		{
+			char *a2 = next_word( &line );
+			v5f_mb.idle_nops = a2 ? parse_hex( a2 ) : 0;
+			printf( "v5f idle nops %lu\n", (unsigned long)v5f_mb.idle_nops );
+		}
+		else if( arg && !strcmp( arg, "bench" ) )
+		{
+			char *a2 = next_word( &line ), *a3 = next_word( &line );
+			uint32_t n = a3 ? parse_hex( a3 ) : 0x100000, kind = !a2 ? 1 : !strcmp( a2, "itcm" ) ? 2 : !strcmp( a2, "mem" ) ? 3 : !strcmp( a2, "ram" ) ? 4 : 1;
+			if( kind == 3 && n > 8192 ) n = 8192;
+			// V3F run first (alu: flash; mem: same buffer), timed with SysTick
+			uint32_t t0 = SysTick->CNT;
+			uint32_t r3 = ( kind == 3 ) ? v5f_bench_mem( (const volatile uint32_t *)adc_buf, n, 16 ) : ( kind == 4 ) ? v5f_bench_alu_ram( n ) : v5f_bench_alu( n );
+			uint32_t t3 = SysTick->CNT - t0;
+			if( v5f_mb.magic != V5F_MAGIC ) { printf( "v5f bench %lu n %lu: v3f %lu us result %08lx | v5f not running\n", (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 / DELAY_US_TIME ), (unsigned long)r3 ); return; }
+			uint32_t d0 = v5f_mb.done;
+			v5f_mb.arg0 = n; v5f_mb.arg1 = (uint32_t)adc_buf; v5f_mb.arg2 = 16;
+			t0 = SysTick->CNT;
+			v5f_mb.cmd = kind;
+			while( v5f_mb.done == d0 && SysTick->CNT - t0 < 900 * DELAY_MS_TIME ) ;
+			uint32_t t5 = SysTick->CNT - t0;
+			printf( "v5f bench %lu n %lu: v3f %lu us result %08lx | v5f %lu us (mailbox) %lu cycles result %08lx %s\n",
+			        (unsigned long)kind, (unsigned long)n, (unsigned long)( t3 / DELAY_US_TIME ), (unsigned long)r3,
+			        (unsigned long)( t5 / DELAY_US_TIME ), (unsigned long)v5f_mb.cycles, (unsigned long)v5f_mb.result,
+			        v5f_mb.done == d0 ? "TIMEOUT" : ( v5f_mb.result == r3 ? "match" : "MISMATCH" ) );
+		}
+		else
+		{
+			// stat: loop counter and mcycle over a 100 ms SysTick gate -> V5F clock
+			uint32_t l0 = v5f_mb.loops, m0 = v5f_mb.mcycle, t0 = SysTick->CNT;
+			while( SysTick->CNT - t0 < 100 * DELAY_MS_TIME ) ;
+			uint32_t l1 = v5f_mb.loops, m1 = v5f_mb.mcycle, t1 = SysTick->CNT;
+			uint32_t us = ( t1 - t0 ) / DELAY_US_TIME;
+			printf( "v5f magic %08lx hart %lu: loops +%lu, mcycle +%lu in %lu us -> %lu Hz\n", (unsigned long)v5f_mb.magic,
+			        (unsigned long)v5f_mb.hart, (unsigned long)( l1 - l0 ), (unsigned long)( m1 - m0 ), (unsigned long)us,
+			        (unsigned long)( (uint64_t)( m1 - m0 ) * 1000000ull / us ) );
+		}
+	}
+	else if( !strcmp( cmd, "adcdual" ) )
+	{
+		// adcdual <ch> <pre> <smp> [n] [flags: 2 buffers off, 4 aux fast smp, 8 USBHS PLL clock] (E12, D89)
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line ), *a5 = next_word( &line );
+		cmd_adcdual( arg ? parse_hex( arg ) : 5, a2 ? parse_hex( a2 ) : 1, a3 ? parse_hex( a3 ) : 0,
+		             a4 ? parse_hex( a4 ) : 0x1000, a5 ? parse_hex( a5 ) : 0xc );
+	}
 	else if( !strcmp( cmd, "hsrun" ) )
 	{
 		// hsrun <ch 0-3> <div> [n]
@@ -979,6 +1150,10 @@ int main( void )
 #if FUNCONF_SYSTEM_CORE_CLOCK > 60000000
 	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV2;   // as WCH EVT SetSysClock at 100/120 MHz HCLK
 #endif
+	// D90: FLASH enhanced read mode (RM V1.8 46.3, ACTLR EHMOD bit 7, needs the FPEC keys): V3F code from flash +17 %.
+	// The firmware never erases/programs flash (UART ISP runs in the bootloader after a reset, which exits the mode).
+	FLASH->KEYR = 0x45670123; FLASH->KEYR = 0xCDEF89AB;
+	FLASH->ACTLR |= 1u << 7;
 	funGpioInitAll();
 
 	// Safe defaults: every RP-facing line is an input (D29) until the RP asks otherwise.

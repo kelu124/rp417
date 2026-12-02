@@ -18,6 +18,8 @@ also needs `pyusb`. Run with `python3 -I`.
 | `adc5m.py` | E11 (D87): ADC1 at 5 MS/s (USBHS PLL / 6): rates vs settings, rate from the RP square wave, DC accuracy/noise vs a slow reference |
 | `sdtune.py` | D86: SD high-speed timing sweep (NEGSMP × PHASEINV × TUNE_DATI) after CMD6, per PLL build |
 | `sdhs_verify.py` | D86: first reads right after `sdhs` + 10 MB verified streams at 24/48 MHz, per PLL build |
+| `adcdual.py` | E12 (D89): dual ADC fast interleaved: rates per clock/sample time, sample order at square-wave edges, DC offset/noise per ADC and fs/2 mismatch tone |
+| `v5fbench.py` | E13/E14 (D90): V3F loop from flash vs RAM with EHMOD off/on, V5F start/clock, same loops on the V5F, V5F polling load vs V3F speed |
 | `usbfs.py` | E9 (D85): CH32 USBFS CDC device on J2 — off/on, enumeration time, bulk IN/OUT throughput with continuity checks |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 

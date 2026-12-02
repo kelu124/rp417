@@ -30,6 +30,10 @@
 #if defined(FUSB_FROM_RAM) && (FUSB_FROM_RAM)
 #if defined(CH5xx)
 #define __USBFS_FUN_ATTRIBUTE __attribute__((section(".srodata"), used))
+#elif defined(CH32H41x)
+// rp417 (D90): the V3F fetches flash at a near-fixed ~2 us per short loop iteration; run the USB IRQ path from RAM
+// (.data is copied from flash at reset).
+#define __USBFS_FUN_ATTRIBUTE __attribute__((section(".data"), used, noinline))
 #else
 #define __USBFS_FUN_ATTRIBUTE
 #endif

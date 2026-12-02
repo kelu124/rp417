@@ -14,13 +14,13 @@ static uint32_t in_word, out_expect;
 static uint8_t out_synced;
 static const uint8_t line_coding[7] = { 0x00, 0xc2, 0x01, 0x00, 0, 0, 8 };   // 115200 8N1 (ignored)
 
-static void fill( uint8_t *b )
+__attribute__( ( section( ".data" ), noinline ) ) static void fill( uint8_t *b )
 {
 	uint32_t *w = (uint32_t *)b;
 	for( int i = 0; i < 16; i++ ) w[i] = in_word++;
 }
 
-static void arm_in( void )
+__attribute__( ( section( ".data" ), noinline ) ) static void arm_in( void )
 {
 	fill( USBFSCTX.endpoints[3].in );
 	UEP_CTRL_LEN( 3 ) = 64;

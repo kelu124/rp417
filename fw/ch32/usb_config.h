@@ -16,6 +16,9 @@
 #define FUSB_HID_USER_REPORTS 0
 #define FUSB_IO_PROFILE       0
 #define FUSB_USE_HPE          0
+#ifndef FUSB_FROM_RAM
+#define FUSB_FROM_RAM         1 // rp417 D90: IRQ handler + test handlers in RAM (V3F flash fetch is slow)
+#endif
 #define FUSB_USER_HANDLERS    1
 #define FUSB_USE_DMA7_COPY    0
 #define FUSB_VDD_5V           0

@@ -59,15 +59,24 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E9 (done 2026-12-02, D85: enumerates, IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors) **CH32 USBFS on J2**: CDC ACM
       device (ch32fun fsusb ported), bulk throughput. Follow-up: rerun with J2 on a direct PC port (no hub) to see if
       the ≈ 8 packets/ms IN limit is the hub's transaction translator; double-buffered EP3 if the device turns out to be the limit.
+      (2026-12-02, E14: it was the device: the ISR ran from flash; from RAM IN = 13.7 packets/ms, OUT 775 kB/s.)
 - [x] E10 (done 2026-12-02, D86) SD 48 MHz high-speed at HCLK 48/96/120 MHz: rising-edge sampling + RST_LGC before reads
 - [x] E11 (done 2026-12-02, D87) ADC1 at 5 MS/s from the USBHS PLL (80 MHz); DC noise sd 3–9 LSB with that clock source
+- [x] E12 (done 2026-12-02, D89) Dual ADC fast interleaved: 11.43 MS/s evenly spaced (80 MHz, 1.5 cycles)
+- [x] E13 (done 2026-12-02, D90/D91) V5F core started (384 MHz, mailbox); found + fixed the SD CMD6 stray transfer
+- [x] E14 (done 2026-12-02, D90) V3F code from flash ≈ 15× slower than from RAM; USB ISR in RAM: IN 880 kB/s, OUT 775 kB/s
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
 ## Firmware — from board #1 bring-up (2026-12-02)
 - [x] SD high-speed (CMD6) at PLL ×32/×40 (done 2026-12-02, D86: rising-edge sampling after CMD6 + RST_LGC before each read; TUNE delays not needed)
-- [ ] Start the V5F core (E6 follow-up) and a V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
-- [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: dual-ADC fast interleaved (2 × ADC → 10 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
+- [x] Start the V5F core (done 2026-12-02, E13/D90: 384 MHz, shared-RAM mailbox, `v5f` console command)
+- [ ] V3F 156 MHz build (FPRE /2, needs a ch32fun clock override)
+- [ ] E14 follow-ups: move the remaining V3F polling loops to RAM and re-measure (ADC1 polling, DVP chunk re-arm,
+      SD per-command path); use the V5F for a capture/processing task (it has the cache; e.g. DVP re-arm or ADC block stats)
+- [ ] USBFS: IN 880 kB/s of ≈ 1.2 MB/s possible: rerun on a direct PC port (needs the user to move the J2 cable) to
+      separate the hub from the device; then double-buffered EP3
+- [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: ~~dual-ADC fast interleaved~~ (done E12/D89: 11.43 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
 - [ ] Next feature tests: CH32 USB2 high-speed on J1 (E2; clock done D84, USBFS on J2 done E9/D85); USB3 on J1 (E7)
@@ -75,6 +84,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [ ] SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
       (2026-12-02: probably the same leftover-data effect fixed by D86's RST_LGC pulse: retest by removing the throw-away read in sd_init)
+      (2026-12-02, D91: the leftover data was most likely a stray transfer armed by sd_cmd6; sd_init does not use CMD6, so retest anyway)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
 - [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
   0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.

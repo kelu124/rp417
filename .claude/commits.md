@@ -65,3 +65,4 @@
 | 2026-12-02 | 3d0a9da | D87: default PLL x32 (user); E11 ADC1 5 MS/s (`adcrun` flag 8, USBHS PLL ADC clock), `adc5m.py`; note on the mislabelled PASS rows of the D86 first sweep |
 | 2026-12-02 | c7b8824 | E11 archive `fw/tests/2026-12-02-9-adc-5msps` |
 | 2026-12-02 | (this commit) | D88: experiment pages docs/experiments (B1–B3, E1–E11) + index, README ## Experiments, docs index link, Stop hook experiments-index.py, CLAUDE.md |
+| 2026-12-02 | (this commit) | D89 E12 dual ADC (`adcdual`, `adcdual.py`); D90 E13 V5F start + mailbox (`v5f.c`, `v5f` cmd), E14 V3F flash vs RAM (USB ISR in RAM via FUSB_FROM_RAM, EHMOD at boot, `flashcfg`, `bc0`, `peek`, `v5fbench.py`); D91 SD CMD6 BKNUM fix; LEARNINGS/LESSONS/pages E12–E14 |

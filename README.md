@@ -123,7 +123,8 @@ KiCad and the generators no longer overwrite it. Rebuild steps, stack-up and 3D-
 - Board #1 bring-up done (see `TODO.md`): microSD read/write (D75), Si5351 → capture path up to 100 MHz,
   RP counter → DVP pins bit-exact, CH32 ADC1 1.7 MS/s and HSADC 19.1 MS/s (D79), **gapless DVP capture up to 75 MS/s**
   (D81), DAC → ADC loopback and crystal/temperature baseline (D82), SD 48 MHz high-speed at every clock (D86), CH32
-  USB full-speed on J2 (D85), ADC1 at 5 MS/s (D87); default CH32 clock HCLK 96 MHz (D87). Not yet tested: USB2 high-speed/USB3
+  USB full-speed on J2 (D85; 880 kB/s IN with the ISR in RAM, D90), ADC1 at 5 MS/s (D87), dual ADC 11.4 MS/s (D89),
+  V5F core at 384 MHz (D90); default CH32 clock HCLK 96 MHz (D87). V3F code runs ≈ 15× faster from RAM than flash (E14). Not yet tested: USB2 high-speed/USB3
   on J1, ADC10065 (not fitted). Experiments: [below](#experiments); chip log: `fw/LEARNINGS.md`.
   Rev B changes: `TODO.md`; open items: `.claude/TODO.md`.
 
@@ -143,6 +144,9 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E9](docs/experiments/E9.md) — 2026-12-02 — CH32 USB full-speed device on J2 — ch32fun fsusb ported to the H41x: CDC device enumerates first try; IN 525 kB/s, OUT ≤ 390 kB/s, 0 errors
 - [E10](docs/experiments/E10.md) — 2026-12-02 — SD 48 MHz high-speed at every CH32 clock — Rising-edge sampling after CMD6 + RST_LGC before every read: 48 MHz SD works at HCLK 48/96/120 MHz
 - [E11](docs/experiments/E11.md) — 2026-12-02 — ADC1 at 5 MS/s — ADC clock = USBHS PLL / 6 = 80 MHz: 4.996 MS/s measured two ways, but DC noise sd 3–9 LSB with this clock source
+- [E12](docs/experiments/E12.md) — 2026-12-02 — Dual ADC fast interleaved — ADC1 + ADC2 interleaved at 11.43 MS/s, evenly spaced (80 MHz ADC clock, 1.5-cycle sampling); order verified, mismatch tone below the noise.
+- [E13](docs/experiments/E13.md) — 2026-12-02 — V5F core started; SD CMD6 memory overwrite found — V5F runs at 384 MHz next to the V3F (shared-RAM mailbox), 106× the V3F on flash code; its mailbox exposed an SD DMA writing 448 bytes past a buffer (fixed, D91).
+- [E14](docs/experiments/E14.md) — 2026-12-02 — V3F code from flash vs RAM — The V3F runs a loop ≈ 15× faster from RAM than from flash (no V3F I-cache); USB ISR in RAM: IN 525 → 880 kB/s, OUT → 775 kB/s.
 
 ## License
 
