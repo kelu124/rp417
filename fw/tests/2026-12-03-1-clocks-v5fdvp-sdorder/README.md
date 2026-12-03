@@ -1,6 +1,6 @@
 # 2026-12-03-1 — clocks in spec, DVP ring split, V5F-run DVP, SD register order (E21–E24)
 
-Final sources = this commit (`ch32/`, `rp/` = committed RP sources of that time, unchanged `rp417_rp.uf2`).
+Final sources = commit ebffd43 (`ch32/`, `rp/` = committed RP sources of that time, unchanged `rp417_rp.uf2`).
 `results.txt` = the final rerun of all four experiments on these sources (`final7.sh` sequence: `clockspec.py`,
 `dvpsplit.py`, `dvpv5frun.py`, `sdgap.py --order`, `sdgap.py --pos`, selftest ×2).
 
