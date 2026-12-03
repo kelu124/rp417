@@ -193,6 +193,14 @@ holds the *how to work* part.
   set (and one final rerun on the final tree) keeps each archive's sources, binaries and results consistent.
 - **Never `rm` with a possibly empty variable** (user rule): overwrite with `cp` or guard with `${S:?}`.
 
+### E26 CDC1 baud fix (2026-12-03)
+- **A "keep the host's setting" fix changes what every other user of the line sees.** Keeping the host's CDC1 baud
+  across a CH32 power-on broke the RP selftest whenever the last program had opened CDC1 at another baud: the selftest
+  and `ch` share that UART, the CH32 boots at 115200, and Linux sets a baud on every open. List every user of a shared
+  resource before changing its default; code that power-cycles a chip knows its boot state and must use it.
+- **Test a fix on the board before calling it done.** It was built and committed in ebffd43 but not flashed; the
+  regression showed in the first selftest.
+
 ### E20 SRAM split (2026-12-02)
 - **Read the linker map before blaming the CPU:** the default ch32fun script puts RAM code, DMA buffers and the stack in
   one region; `nm -n` showed the DVP buffer starting 40 KB after the V3F's RAM code. A layout switch (`RP417_SRAM_SPLIT`)

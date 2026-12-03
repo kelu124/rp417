@@ -891,6 +891,42 @@ static void handle_line( char *line )
 		        (unsigned long)( a5 ? parse_hex( a5 ) : 0 ), (unsigned long)( a6 ? parse_hex( a6 ) : 0 ), (unsigned long)nbad, (unsigned long)rounds );
 		sd_init();   // leave the card initialised the normal way (with the throw-away read)
 	}
+	else if( !strcmp( cmd, "sdwfirst" ) )
+	{
+		// sdwfirst <lba> [rounds] [nblk] (hex): per round save the blocks, sd_init without the throw-away read, then a
+		// pattern write of nblk blocks as the FIRST transfer after init, read back and compare, write the original
+		// back and verify. Refuses anything outside the scratch window LBA 0x400..0x7ff (the card's FAT32 starts at 0x800).
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		uint32_t lba = arg ? parse_hex( arg ) : 0x400, rounds = a2 ? parse_hex( a2 ) : 1, nb = a3 ? parse_hex( a3 ) : 1;
+		if( lba < 0x400 || !nb || nb > SD_BUF_BLOCKS || lba + nb > 0x800 ) { printf( "err lba/n outside 0x400..0x7ff\n" ); return; }
+		uint32_t nbad = 0, words = 0, f0 = 0xffff, nrest = 0;
+		for( uint32_t r = 0; r < rounds; r++ )
+		{
+			int ie = sd_init(), e;
+			if( ie ) { printf( "init failed %d\n", ie ); return; }
+			if( ( e = sd_read( lba, nb, sd_save ) ) ) { printf( "save failed %d\n", e ); return; }
+			int fl = sd_init_flush; sd_init_flush = 0; ie = sd_init(); sd_init_flush = fl;
+			if( ie ) { printf( "init failed %d (original saved, not written)\n", ie ); return; }
+			uint32_t seed = 0x9e3779b9u * ( r + 1 );
+			for( uint32_t i = 0; i < nb * 512; i += 4 ) { uint32_t v = ( i * 0x01000193u ) ^ seed; memcpy( sd_buf + i, &v, 4 ); }
+			if( ( e = sd_write( lba, nb, sd_buf ) ) ) { printf( "first write failed %d flags %08lx\n", e, (unsigned long)sd.last_flags ); }
+			memset( sd_buf, 0x5a, nb * 512 );
+			int e2 = sd_read( lba, nb, sd_buf );
+			uint32_t w = 0, fw = 0xffff;
+			for( uint32_t i = 0; i < nb * 512; i += 4 )
+			{ uint32_t v = ( i * 0x01000193u ) ^ seed, g; memcpy( &g, sd_buf + i, 4 ); if( v != g ) { if( fw == 0xffff ) fw = i; w++; } }
+			if( w || e || e2 ) { nbad++; words += w; if( f0 == 0xffff ) f0 = fw; }
+			if( w || e || e2 || r == 0 )
+				printf( "round %lu: write %d readback %d, %lu words wrong (first at byte %lx)\n", (unsigned long)r, e, e2, (unsigned long)w, (unsigned long)fw );
+			if( ( e = sd_write( lba, nb, sd_save ) ) ) { printf( "RESTORE failed %d: block %lx holds the test pattern\n", e, (unsigned long)lba ); return; }
+			memset( sd_buf, 0xa5, nb * 512 );
+			if( sd_read( lba, nb, sd_buf ) || memcmp( sd_buf, sd_save, nb * 512 ) ) nrest++;
+		}
+		printf( "sdwfirst lba %lx n %lu worder %d: %lu of %lu first writes wrong (%lu words, first at byte %lx), %lu not restored\n",
+		        (unsigned long)lba, (unsigned long)nb, RP417_SD_WORDER, (unsigned long)nbad, (unsigned long)rounds,
+		        (unsigned long)words, (unsigned long)f0, (unsigned long)nrest );
+		sd_init();
+	}
 	else if( !strcmp( cmd, "sdrd" ) ) cmd_sdrd( arg ? parse_hex( arg ) : 0 );
 	else if( !strcmp( cmd, "sdbench" ) )
 	{

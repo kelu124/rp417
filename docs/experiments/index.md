@@ -32,3 +32,4 @@ reliability) need hardware changes and have no page yet.
 - [E23](E23.md) — 2026-12-03 — V5F-run DVP — re-arm + check from hart 1, 64-sample chunks at 75 MS/s, V3F fully free.
 - [E24](E24.md) — 2026-12-03 — SD register order — DMA address must be written after BLOCK_CFG (WCH order): 0/120 wrong; throw-away read off.
 - [E25](E25.md) — 2026-12-03 — USB3 on a 12 MHz HSE — USBSS_PLL = 125 MHz × 12/ref for every REFSEL (18.7–74.8 MHz), lock flag set anyway, no enumeration: USB3 needs the Y2 25 MHz swap.
+- [E26](E26.md) — 2026-12-03 — CDC1 baud fix, SD first write, SD high speed — RP keeps the host CDC1 baud, selftest uses 115200 (11/11); first SD write clean in both register orders (0/192 each), kept; CMD6 48 MHz +49 % read / +52 % write.

@@ -1,0 +1,54 @@
+### E26a selftest/CDC1 (RP fw with selftest 115200 + host baud kept)
+selftest with CDC1 host baud 921600: 11/11 PASS ("CDC1 host baud 921600: selftest uses 115200, restored after"), SWD PASS r 0 SWIO 004c0c82
+ch ping after selftest (host 921600): timeout (host baud restored, CH32 at 115200)
+pwr cycle, CDC1 open at 921600: boot banner garbled (b'\xfe\x80\x80\x00...') -> host baud kept across CH32 power-on
+pwr cycle, CDC1 open at 115200: b'\r\n# rp417-ch32 0.1 boot\r\n'; ch ping -> pong
+before the selftest change (fix as committed in ebffd43): selftest UART ping FAIL when the host last opened CDC1 at 921600
+### E26b sdwfirst.py ch32_sd_worder0.bin ch32_sd_worder1.bin
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/sdw/worder0.bin: flash -> reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  lba 0x0400 n  1: sdwfirst lba 400 n 1 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x0400 n  8: sdwfirst lba 400 n 8 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x0400 n 64: sdwfirst lba 400 n 64 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n  1: sdwfirst lba 5a0 n 1 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n  8: sdwfirst lba 5a0 n 8 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n 64: sdwfirst lba 5a0 n 64 worder 0: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sd wtest 256 blocks, chunk 64: 0 words wrong, 0 chunks not restored; pattern writes 15253 us = 8391 KiB/s
+  sd wtest 64 blocks, chunk 1: 0 words wrong, 0 chunks not restored; pattern writes 64671 us = 494 KiB/s
+  sdstream 2048 blocks (1 MB) chunk 64 over 256-block window: 385 ms = 2723 KB/s; write us min 3625 avg 3645 max 3817; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+#### /tmp/claude-1000/-home-kelu-projets-rp417/cd2738d5-01cf-4541-8025-488cd8281f77/scratchpad/sdw/worder1.bin: flash -> reset
+rp417-ch32 0.1 Dec  3 2026 15:33:56 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  lba 0x0400 n  1: sdwfirst lba 400 n 1 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x0400 n  8: sdwfirst lba 400 n 8 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x0400 n 64: sdwfirst lba 400 n 64 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n  1: sdwfirst lba 5a0 n 1 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n  8: sdwfirst lba 5a0 n 8 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  lba 0x05a0 n 64: sdwfirst lba 5a0 n 64 worder 1: 0 of 32 first writes wrong (0 words, first at byte ffff), 0 not restored
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sd wtest 256 blocks, chunk 64: 0 words wrong, 0 chunks not restored; pattern writes 15212 us = 8414 KiB/s
+  sd wtest 64 blocks, chunk 1: 0 words wrong, 0 chunks not restored; pattern writes 64886 us = 493 KiB/s
+  sdstream 2048 blocks (1 MB) chunk 64 over 256-block window: 385 ms = 2723 KB/s; write us min 3625 avg 3651 max 3817; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+### E26c SD 24 MHz vs CMD6 48 MHz (rp417_ch32.bin = worder0)
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== default 24 MHz
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sd read 2048 blocks (1024 KiB) in 130378 us = 7854 KiB/s, chunk 64
+  sd read 1024 blocks (512 KiB) in 310188 us = 1650 KiB/s, chunk 1
+  sd wtest 256 blocks, chunk 64: 0 words wrong, 0 chunks not restored; pattern writes 15246 us = 8395 KiB/s
+  sdstream 2048 blocks (1 MB) chunk 64 over 256-block window: 385 ms = 2723 KB/s; write us min 3625 avg 3644 max 3817; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+== sdhs 48 MHz
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+  cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100 | sd clkdiv 0308
+  sd check 128 blocks x2, chunk 64: 0 bytes differ
+  sd read 2048 blocks (1024 KiB) in 87691 us = 11677 KiB/s, chunk 64
+  sd read 1024 blocks (512 KiB) in 305977 us = 1673 KiB/s, chunk 1
+  sd wtest 256 blocks, chunk 64: 0 words wrong, 0 chunks not restored; pattern writes 10044 us = 12743 KiB/s
+  sdstream 2048 blocks (1 MB) chunk 64 over 256-block window: 343 ms = 3057 KB/s; write us min 2329 avg 2346 max 2535; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+  sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310

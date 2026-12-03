@@ -292,6 +292,11 @@ Decided 2026-11-12:
   - **SD init (E18, D96 → superseded by D101):** ~~the throw-away read stays~~. E24 (D101): cause found: the DMA
     address must be written after BLOCK_CFG (WCH EVT order); with it the first read after init is complete in every
     case and the throw-away read is off by default (`sdinit 1` re-enables it).
+  - **SD writes (E26, D104):** the first write after init is complete in both register orders (0/192 each, `sdwfirst`):
+    `sd_write` keeps DMA_BEG1 before BLOCK_CFG; `RP417_SD_WORDER=1` = WCH EVT order. CMD6 high speed (`sdhs`, 48 MHz):
+    64-block reads 11.7 MB/s, writes 12.7 MB/s (24 MHz: 7.9 / 8.4), 0 errors.
+  - **RP CDC1 bridge (E26, D104):** the UART keeps the host's CDC1 baud across a CH32 power-on; the RP selftest talks
+    at 115200 (the CH32 boot baud) and gives the host baud back.
   - **156 MHz V3F option (E19, D97):** `RP417_PLL_MUL=26 RP417_FPRE=2` → V3F 156 MHz (DS V1.9 ≤ 160 MHz), V5F 312 MHz
     (both on the PLL); all checks pass. Default stays ×32 (V3F 96, V5F 384 MHz). ⚠️ E21: HCLK 156 MHz is above the RM V1.8
     46.4.1 flash limit (HCLK ≤ 150 MHz).

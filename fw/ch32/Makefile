@@ -7,6 +7,7 @@
 #   make build RP417_PLL_MUL=40 RP417_HPRE=2 RP417_FPRE=2  # E21: V5F 240, V3F 120 MHz (x40 alone is refused: V5F > 400)
 #   make build RP417_PLL_MUL=24 RP417_FPRE=2  # E21: V3F 144 MHz, flash in RM range; RP417_FLASH_SCK=0..2 overrides
 #   make build RP417_PLL_MUL=26 RP417_FPRE=2  # E19: V3F 156 MHz (PLL 312 MHz, V5F 312 MHz)
+#   make build RP417_SD_WORDER=1  # sd_write in the WCH EVT register order (DMA address last), A/B with sdwfirst
 #   make build RP417_SRAM_SPLIT=0  # E20: ch32fun's single-region RAM layout (A/B); make clean first
 #   make flash                 # minichlink (RP2350 funprog programmer, D11)
 #
@@ -34,6 +35,9 @@ EXTRA_CFLAGS += -DRP417_FPRE=$(RP417_FPRE)
 endif
 ifdef RP417_SD_WCHORDER
 EXTRA_CFLAGS += -DRP417_SD_WCHORDER=$(RP417_SD_WCHORDER)
+endif
+ifdef RP417_SD_WORDER
+EXTRA_CFLAGS += -DRP417_SD_WORDER=$(RP417_SD_WORDER)
 endif
 ifdef RP417_SD_FLASHFN
 EXTRA_CFLAGS += -DRP417_SD_FLASHFN=$(RP417_SD_FLASHFN)

@@ -20,6 +20,9 @@ extern uint32_t sd_dbg_d1, sd_dbg_d2, sd_dbg_d3, sd_dbg_p3;   // E24: delay knob
 extern int sd_init_flush;   // E18 throw-away read at the end of sd_init; D101: default 0 with RP417_SD_WCHORDER (fixed), 1 with the old order
 extern uint8_t sd_buf[];            // DMA buffer, SD_BUF_BLOCKS x 512 bytes, 16-byte aligned
 #define SD_BUF_BLOCKS 64
+#ifndef RP417_SD_WORDER
+#define RP417_SD_WORDER 0     // sd_write register order: 0 = DMA_BEG1 before BLOCK_CFG (ours), 1 = WCH EVT (DMA address last)
+#endif
 
 int  sd_init( void );                                  // 0 = ok, else -step
 int  sd_read( uint32_t lba, uint32_t n, uint8_t *buf ); // n <= SD_BUF_BLOCKS when buf = sd_buf; 0 = ok

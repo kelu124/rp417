@@ -31,6 +31,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `dvpv5frun.py` | E23 (D102): the V5F runs the DVP ring alone (re-arm + check), V3F free time; `--pauses` sweeps the V5F poll pause |
 | `sdgap.py` | E24 (D101): SD first-read glitch: delay knobs inside sd_read (`--pos`), function bisect builds (`--quick`) |
 | `usb3test.py` | E7: USB3 on J1 with the WCH CH372Device example (`fw/usb3/build.sh`): `check` HSE = 25 MHz (USBSS_PLL reference), `flash`, `host` (link speed, verified loopback, EP3 IN/OUT MB/s), `restore` |
+| `sdwfirst.py` | E26 (D104): first SD write after init, `RP417_SD_WORDER=0/1` A/B (`sdwfirst`, 1/8/64 blocks in the LBA 0x400 window), then sdcheck/sdwtest/sdstream regression | `sdwfirst.py [--rounds N] <bin>…` |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

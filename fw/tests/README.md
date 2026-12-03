@@ -25,5 +25,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-02-13-sram-split` | 410f7e0 | E20 SRAM split by 128 KB block vs single region (D98), ×32 and ×26/FPRE 2 (`sramsplit.py`) | split: DVP 32-sample chunks at 96 MHz, V5F-checked 32-sample chunks at 156 MHz; `results.txt` |
 | `2026-12-03-1-clocks-v5fdvp-sdorder` | ebffd43 | E21 clock builds in DS/RM limits (D99), E22 DVP ring split (D100), E23 V5F-run DVP ring (D102), E24 SD register order (D101); 7 CH32 bins (`clockspec.py`, `dvpsplit.py`, `dvpv5frun.py`, `sdgap.py`) | ×24 = 144 MHz in spec, split −6 pts max, V5F runs DVP at 64-sample chunks, SD first read 0/360 wrong; `results.txt` |
 | `2026-12-03-2-usb3-12mhz` | fced7cb | E25 USB3 on the 12 MHz HSE (D103): WCH CH372Device with every USBSSPLL_REFSEL, USBSS_PLL measured on MCO (`usb3test.py`, `fw/usb3/build.sh`) | USBSS_PLL = 125 × 12/ref MHz, lock flag set, no enumeration; `results.txt` |
+| `2026-12-03-3-cdc1-sdwrite` | this commit | E26 (D104): RP CDC1-baud fix flashed + selftest at 115200; SD first write in both register orders (`sdwfirst.py`, 2 CH32 bins); SD 24 vs 48 MHz | selftest 11/11 with host at 921600; 0/192 first writes wrong per order; 48 MHz +49 % read / +52 % write; `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

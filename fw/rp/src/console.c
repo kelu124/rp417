@@ -14,6 +14,7 @@
 #include "pico/stdlib.h"
 #include "pico/bootrom.h"
 #include "hardware/gpio.h"
+#include "hardware/uart.h"
 #include "tusb.h"
 
 #define FW_VERSION "0.1"
@@ -108,6 +109,10 @@ static void selftest(void)
 	r = ch_power_on();
 	v = adc_v3v3ch();
 	check("CH32 on: rail > 3.0 V", r == 0, "%.2f V", v);
+	// The CH32 just booted: its firmware talks at 115200 whatever the host last set on CDC1 (chlink_baud(), kept
+	// across power cycles since 2026-12-03). Test at 115200, give the host's baud back at the end.
+	if (chlink_baud() != 115200) printf("    CDC1 host baud %lu: selftest uses 115200, restored after\n", (unsigned long)chlink_baud());
+	uart_set_baudrate(uart0, 115200);
 
 	// CH32 boot: retry ping for ~1 s (blank chip or no firmware -> FAIL here)
 	int ok = -2;
@@ -193,6 +198,7 @@ static void selftest(void)
 	check("CH32 debug module (SWD)", r == 0, "r %d mode %s dmstatus %08lx", r,
 	      opmode == 1 ? "SWIO" : opmode == 2 ? "RVSWD" : "-", (unsigned long)dm);
 	usb_sel_swd(false);
+	uart_set_baudrate(uart0, chlink_baud());
 
 	printf("--- %d failure(s)\n", fails);
 	board_led(fails ? LED_R : LED_G);

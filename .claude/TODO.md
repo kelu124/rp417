@@ -23,9 +23,8 @@
 - [ ] Firmware: allocate a real USB PID (pid.codes) to replace the 1209:0001 test PID
 - [ ] Firmware: SAO header I2C — GPIO44/45 are on I2C0 like the Si5351 bus (GPIO4/5): use PIO I2C or switch pin functions
 - [ ] Firmware v0.2: V5F core, USBHS/USB3 throughput, SD writes (reads done, D75), DVP capture + RP PIO counter, HSADC, I2C/QSPI links
-- [ ] fw/rp: `ch_power_on()` → `ch_lines_enable()` re-inits UART0 at 115200 and drops the baud the host set on CDC1 — re-apply the CDC1 line coding after power-on.
-      **Fix written 2026-12-03** (`chlink.c`: host baud stored, applied on `ch_lines_enable()`), built, NOT flashed: flash the
-      RP (picotool / BOOTSEL), selftest, check a 921600 CDC1 session survives `ch off`/`ch on`, then tick.
+- [x] fw/rp: `ch_power_on()` → `ch_lines_enable()` re-inits UART0 at 115200 and drops the baud the host set on CDC1 — re-apply the CDC1 line coding after power-on.
+      (done 2026-12-03, E26/D104: flashed; host baud survives `pwr cycle`; selftest now talks 115200 and restores it, 11/11 with the host at 921600)
 - [ ] Power tree incl. standalone power path
 - [ ] Sample clock source (programmable clock e.g. Si5351?) and ETR wiring
 - [ ] Analog front-end: Si5351 LC filter, input-select header, CH32 ADC stimulus (P2-2..P2-4)
@@ -92,8 +91,9 @@ No hardware change needed unless marked. Order = recommended.
       over DS limits no longer compile)
 - [x] SD first-read glitch (done 2026-12-03, E24/D101): DMA address must be written after BLOCK_CFG (WCH order); throw-away
       read off by default
-- [ ] SD writes: `sd_write` still writes DMA_BEG1 before BLOCK_CFG (WCH writes it last). No write error seen (0 verify errors
-      in every stream); switch only with an A/B test of a first write after init
+- [x] SD writes: `sd_write` still writes DMA_BEG1 before BLOCK_CFG (WCH writes it last). No write error seen (0 verify errors
+      in every stream); switch only with an A/B test of a first write after init (done 2026-12-03, E26/D104: 0/192 first
+      writes wrong in both orders, order kept, `RP417_SD_WORDER=1` option)
 - [x] V5F re-arms the DVP itself (done 2026-12-03, E23/D102: 64-sample chunks at 75 MS/s, V3F fully free)
 - [x] SRAM layout (done 2026-12-02, E20/D98): code, DVP buffer, ADC/SD buffers, mailbox in separate 128 KB blocks
 - [x] DVP ring over two SRAM blocks (done 2026-12-03, E22/D100: ≤ 6 points less V5F load; option, not default)
@@ -113,6 +113,7 @@ No hardware change needed unless marked. Order = recommended.
       (2026-12-02: probably the same leftover-data effect fixed by D86's RST_LGC pulse: retest by removing the throw-away read in sd_init)
       (2026-12-02, D91: the leftover data was most likely a stray transfer armed by sd_cmd6; sd_init does not use CMD6, so retest anyway)
 - [ ] SD: CMD6 high-speed switch → 48 MHz (SYSPLL/4) in spec; re-check the SDCLK dividers after the 25 MHz crystal swap (SYSPLL changes)
+      (E26: at 12 MHz HSE `sdhs` → clkdiv 0308 = 48 MHz, reads 11.7 MB/s, writes 12.7 MB/s, 0 errors; only the post-swap re-check is left)
 - [ ] Upstream: report the CH32H417MEU6 ISP chip_id 0x71 to ch32-rs/wchisp (`devices/0x28-CH32H417.yaml` has only QEU6 =
   0x70) once 0x71 is confirmed against WCH docs/WCHISPTool. Ask the user before posting anything.
 - [ ] fw/tools/wchuart.py: optional SET_BAUD (0xc5) for faster flashing; read-back of the option bytes after flashing.

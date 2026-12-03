@@ -288,9 +288,17 @@ RAMFN int sd_write( uint32_t lba, uint32_t n, const uint8_t *buf )
 	SDMMC->INT_FG = 0xffff;
 	uint32_t e = sd_cmd( n == 1 ? 24 : 25, addr, CHK | RESP_48 );
 	if( e ) { sd.last_flags = e; return -3; }
+#if RP417_SD_WORDER
+	// WCH EVT SD_WriteBlock order (sdmmc_sd.c): BLOCK_CFG = 0, TRAN_MODE, BLOCK_CFG with the count, DMA address last
+	SDMMC->BLOCK_CFG = 0;
+	SDMMC->TRAN_MODE = ( n == 1 ) ? ( SDMMC_DMA_DIR | ( 1 << 6 ) ) : SDMMC_DMA_DIR;
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+#else
 	SDMMC->TRAN_MODE = ( n == 1 ) ? ( SDMMC_DMA_DIR | ( 1 << 6 ) ) : SDMMC_DMA_DIR;
 	SDMMC->DMA_BEG1 = (uint32_t)buf;
 	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+#endif
 	uint32_t t0 = now_us(), lim = ( 250 + 50 * n ) * 1000;
 	int r = 0;
 	while( 1 )

@@ -9,6 +9,18 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E26: SD first write, SD high speed, CDC1 baud
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-3-cdc1-sdwrite`. Board #1, default ×32 build
+  (HCLK 96 MHz, SDCLK 24 MHz = PLL 384 / 16), SanDisk 29.8 GB SDHC, scratch window LBA 0x400–0x7ff.
+- **The first SD write after init is complete in both register orders:** 0 of 192 per order (1, 8 and 64 blocks, LBA
+  0x400/0x5a0, 32 rounds), with DMA_BEG1 before BLOCK_CFG and in the WCH `SD_WriteBlock` order (BLOCK_CFG = 0, TRAN_MODE,
+  BLOCK_CFG, DMA address last). The E18/E24 first-transfer loss (bytes 0–3, 0x1f0–0x1ff) is a receive-path effect only.
+- **CMD6 high speed at 48 MHz (clkdiv 0308):** 64-block reads 7854 → 11677 KiB/s (+49 %), writes 8395 → 12743 KiB/s
+  (+52 %), verified sdstream 2723 → 3057 KB/s, 0 errors. 1-block reads stay at ~1.66 MB/s: command overhead dominates.
+- **The CH32 firmware UART always boots at 115200**, so anything that power-cycles it must talk 115200 first, whatever
+  baud the host left on the RP's CDC1 bridge.
+- **Refs:** `fw/ch32/sd.c` (`RP417_SD_WORDER`), `fw/ch32/rp417_ch32.c` (`sdwfirst`), `fw/rp/src/console.c`, `docs/experiments/E26.md`.
+
 ## 2026-12-03 — E25: USB3 on a 12 MHz HSE — the USBSS_PLL is a fixed multiplier
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-2-usb3-12mhz`. Board #1, Y2 = 12 MHz, J1 on a
   USB3 hub port (VIA 2109:0817), RP on the PC. WCH CH372Device (`fw/usb3/build.sh`, stock GCC) + main fw `usbsspll`.
