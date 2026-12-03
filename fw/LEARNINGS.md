@@ -9,6 +9,18 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E25: USB3 on a 12 MHz HSE — the USBSS_PLL is a fixed multiplier
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-2-usb3-12mhz`. Board #1, Y2 = 12 MHz, J1 on a
+  USB3 hub port (VIA 2109:0817), RP on the PC. WCH CH372Device (`fw/usb3/build.sh`, stock GCC) + main fw `usbsspll`.
+- **USBSS_PLL output = 125 MHz × f<sub>HSE</sub> / f<sub>REFSEL</sub>** for all 8 USBSSPLL_REFSEL values (RM V1.8 RCC_PLLCFGR2[6:4]):
+  12 MHz HSE → 74.84 / 62.36 / 59.87 / 49.89 / 46.77 / 37.42 / 24.95 / 18.71 MHz for the 20/24/25/30/32/40/60/80 MHz
+  settings, measured as MCO 1001 (= USBSS_PLL / 2, RCC_CFGR0) on PB0 by the RP (−0.2 % common RP-gate offset).
+- **USBSS_PLLRDY sets at every setting** (~231 polls from fw/ch32, ~1100 in the WCH example): the flag tells loop lock,
+  not frequency. No enumeration in any case (no SS, no USB2 fallback). With REFSEL 6/7 the WCH example went silent
+  after the PLL init.
+- MCO sources confirmed working: 1001 USBSS_PLL/2 (`mco ss2`). Not yet measured: 1010 ETH_PLL/8, 1011 SERDES_PLL/16.
+- Unrelated: selftest SWD check failures after many UART-ISP flashes clear with a CH32 power cycle (3/3 pass, SWIO).
+
 ## 2026-12-03 — E21–E24: clock limits, DVP ring split, V5F-run DVP ring, SD first-read cause (D99–D102)
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-1-clocks-v5fdvp-sdorder` (final sources, 7 CH32 builds, `results.txt`).
 - **Learned so far (E21):**

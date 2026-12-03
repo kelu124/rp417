@@ -1,0 +1,112 @@
+### E25a usb3test.py check + sweep (USB3 firmware, 12 MHz HSE, every USBSSPLL_REFSEL) + restore
+rp417-ch32 0.1 Dec  3 2026 09:47:23 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+CH32 HSE on MCO: 11999679 Hz (freq 34 1000)
+STOP: HSE is not 25 MHz. USBSS_PLL takes HSE only, 20-80 MHz (RM V1.8 RCC_PLLCFGR2); with Y2 = 12 MHz USB3 cannot come up. Swap Y2 for C9006 (25 MHz), or rebuild fw/usb3 with HSE_HZ=<f> for another 20/24/30/32/40 MHz crystal (and set USBSSPLL_REFSEL).
+#### usb3_12m_ref0.bin: flash -> reset
+  reset: reset
+  uart: 000)
+  uart: rp417 USBSS_PLL refsel 0: LOCKED after 1100 polls (PLLCFGR2 00080000)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref1.bin: flash -> reset
+  reset: reset
+  uart: 010)
+  uart: rp417 USBSS_PLL refsel 1: LOCKED after 1100 polls (PLLCFGR2 00080010)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref2.bin: flash -> reset
+  reset: reset
+  uart: 020)
+  uart: rp417 USBSS_PLL refsel 2: LOCKED after 1100 polls (PLLCFGR2 00080020)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref3.bin: flash -> reset
+  reset: reset
+  uart: 030)
+  uart: rp417 USBSS_PLL refsel 3: LOCKED after 1100 polls (PLLCFGR2 00080030)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref4.bin: flash -> reset
+  reset: reset
+  uart: 040)
+  uart: rp417 USBSS_PLL refsel 4: LOCKED after 1100 polls (PLLCFGR2 00080040)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref5.bin: flash -> reset
+  reset: reset
+  uart: 050)
+  uart: rp417 USBSS_PLL refsel 5: LOCKED after 1100 polls (PLLCFGR2 00080050)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref6.bin: flash -> reset
+  reset: reset
+  uart: 060)
+  RESULT: no 1a86:5537 on the host
+#### usb3_12m_ref7.bin: flash -> reset
+  reset: reset
+  uart: 070)
+  RESULT: no 1a86:5537 on the host
+#### usb3_ch372.bin: flash -> reset
+  reset: reset
+  uart: x>f>xxxxxx
+  uart: 0
+  uart: x
+  uart: x0f>x
+  uart: xf
+  uart: ~>xxf
+  uart: 
+  uart: 8x`
+  uart: f>
+  uart: 
+  uart: 
+  uart: xx
+  uart: ... 28 more lines, last: 
+  RESULT: no 1a86:5537 on the host
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 10:26:38 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+/:  Bus 04.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/2p, 10000M
+    |__ Port 1: Dev 2, If 0, Class=Hub, Driver=hub/4p, 5000M
+        |__ Port 4: Dev 3, If 0, Class=Hub, Driver=hub/4p, 5000M
+            |__ Port 2: Dev 4, If 0, Class=Communications, Driver=cdc_ncm, 5000M
+            |__ Port 2: Dev 4, If 1, Class=CDC Data, Driver=cdc_ncm, 5000M
+/:  Bus 03.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/2p, 480M
+/:  Bus 02.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/6p, 10000M
+/:  Bus 01.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/12p, 480M
+    |__ Port 1: Dev 71, If 3, Class=CDC Data, Driver=cdc_acm, 12M
+    |__ Port 1: Dev 71, If 1, Class=CDC Data, Driver=cdc_acm, 12M
+    |__ Port 1: Dev 71, If 4, Class=Human Interface Device, Driver=usbhid, 12M
+    |__ Port 1: Dev 71, If 2, Class=Communications, Driver=cdc_acm, 12M
+    |__ Port 1: Dev 71, If 0, Class=Communications, Driver=cdc_acm, 12M
+    |__ Port 5: Dev 2, If 0, Class=Hub, Driver=hub/5p, 480M
+        |__ Port 3: Dev 6, If 0, Class=Audio, Driver=snd-usb-audio, 12M
+        |__ Port 3: Dev 6, If 3, Class=Human Interface Device, Driver=usbhid, 12M
+        |__ Port 3: Dev 6, If 1, Class=Audio, Driver=snd-usb-audio, 12M
+        |__ Port 3: Dev 6, If 2, Class=Audio, Driver=snd-usb-audio, 12M
+        |__ Port 4: Dev 7, If 0, Class=Hub, Driver=hub/4p, 480M
+            |__ Port 4: Dev 9, If 0, Class=Hub, Driver=hub/4p, 480M
+                |__ Port 4: Dev 10, If 0, Class=Human Interface Device, Driver=usbhid, 12M
+                |__ Port 4: Dev 10, If 1, Class=Human Interface Device, Driver=usbhid, 12M
+        |__ Port 2: Dev 5, If 1, Class=Human Interface Device, Driver=usbhid, 1.5M
+        |__ Port 2: Dev 5, If 0, Class=Human Interface Device, Driver=usbhid, 1.5M
+        |__ Port 5: Dev 8, If 0, Class=, Driver=, 480M
+    |__ Port 9: Dev 3, If 0, Class=Video, Driver=uvcvideo, 480M
+    |__ Port 9: Dev 3, If 1, Class=Video, Driver=uvcvideo, 480M
+    |__ Port 9: Dev 3, If 2, Class=Video, Driver=uvcvideo, 480M
+    |__ Port 9: Dev 3, If 3, Class=Video, Driver=uvcvideo, 480M
+    |__ Port 10: Dev 4, If 0, Class=Wireless, Driver=btusb, 12M
+    |__ Port 10: Dev 4, If 1, Class=Wireless, Driver=btusb, 12M
+
+### E25b usb3test.py pll (main firmware: usbsspll <r> + mco ss2, RP freq 34)
+reset
+HSE 12 MHz (build); USB3 needs USBSS_PLL = 125 MHz
+  refsel 0 (20 MHz ref): locked after 231 polls, pllcfgr2 00000000; USBSS_PLL measured 74.837 MHz (fixed-ratio guess 75.00 MHz, 59.9 % of 125)
+  refsel 1 (24 MHz ref): locked after 231 polls, pllcfgr2 00000010; USBSS_PLL measured 62.364 MHz (fixed-ratio guess 62.50 MHz, 49.9 % of 125)
+  refsel 2 (25 MHz ref): locked after 231 polls, pllcfgr2 00000020; USBSS_PLL measured 59.869 MHz (fixed-ratio guess 60.00 MHz, 47.9 % of 125)
+  refsel 3 (30 MHz ref): locked after 231 polls, pllcfgr2 00000030; USBSS_PLL measured 49.891 MHz (fixed-ratio guess 50.00 MHz, 39.9 % of 125)
+  refsel 4 (32 MHz ref): locked after 231 polls, pllcfgr2 00000040; USBSS_PLL measured 46.773 MHz (fixed-ratio guess 46.88 MHz, 37.4 % of 125)
+  refsel 5 (40 MHz ref): locked after 231 polls, pllcfgr2 00000050; USBSS_PLL measured 37.418 MHz (fixed-ratio guess 37.50 MHz, 29.9 % of 125)
+  refsel 6 (60 MHz ref): locked after 231 polls, pllcfgr2 00000060; USBSS_PLL measured 24.946 MHz (fixed-ratio guess 25.00 MHz, 20.0 % of 125)
+  refsel 7 (80 MHz ref): locked after 231 polls, pllcfgr2 00000070; USBSS_PLL measured 18.709 MHz (fixed-ratio guess 18.75 MHz, 15.0 % of 125)
+  usbsspll off
+
+### selftest after a CH32 power cycle (SWD check)
+rp417-ch32 0.1 Dec  3 2026 10:26:38 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+['ch off']
+['ch on']
+selftest after power cycle 1 : ['CH32 debug module (SWD)      PASS  r 0 mode SWIO dmstatus 004c0c82', '--- 0 failure(s)']
+selftest after power cycle 2 : ['CH32 debug module (SWD)      PASS  r 0 mode SWIO dmstatus 004c0c82', '--- 0 failure(s)']
+selftest after power cycle 3 : ['CH32 debug module (SWD)      PASS  r 0 mode SWIO dmstatus 004c0c82', '--- 0 failure(s)']

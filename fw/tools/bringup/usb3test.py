@@ -12,6 +12,8 @@ Steps (run from the repo root; one board process at a time):
                  write throughput for --secs s each;
              HS: loopback EP1 OUT -> EP1 IN (verified).
   restore  RP connected: flash fw/ch32/rp417_ch32.bin back, `ver`.
+  pll      RP connected, main firmware: per USBSSPLL_REFSEL 0..7, `usbsspll <r>` then `mco ss2` and RP `freq 34`:
+           measured USBSS_PLL = 2 x MCO vs the 125 MHz USB3 needs (E7a: what the PLL really makes from a 12 MHz HSE).
   sweep <bin>...  RP and J1 both connected (hub): per binary flash, reset, print the UART (USBSS_PLL lock line from
            build.sh patch 5, link messages) for --secs s, then whether 1a86:5537 enumerated and at which speed (E7a:
            12 MHz HSE with every USBSSPLL_REFSEL, HSE_HZ=12000000 USB3_REFSEL=0..7 builds).
@@ -148,6 +150,23 @@ def sweep(bins, secs=12):
             d.con.close(); d.br.close(); host(1, 2); d = board()
     d.con.close(); d.br.close()
 
+REF = [20, 24, 25, 30, 32, 40, 60, 80]
+
+def pll():
+    d = board()
+    hse = d.q(d.br, "ver").split("hse ")[1].split()[0]
+    print(f"HSE {int(hse) / 1e6:g} MHz (build); USB3 needs USBSS_PLL = 125 MHz")
+    for r in range(8):
+        lock = d.q(d.br, f"usbsspll {r}").strip().splitlines()[0]
+        d.q(d.br, "mco ss2"); time.sleep(0.1)
+        out = d.q(d.con, "freq 34 1000", 5)
+        hz = int(out.split(" Hz")[0].split()[-1]) if " Hz" in out else 0
+        exp = 125e6 * int(hse) / (REF[r] * 1e6)
+        print(f"  refsel {r} ({REF[r]} MHz ref): {lock.split(': ', 1)[-1]}; USBSS_PLL measured {2 * hz / 1e6:.3f} MHz "
+              f"(fixed-ratio guess {exp / 1e6:.2f} MHz, {2 * hz / 125e6 * 100:.1f} % of 125)", flush=True)
+    print(" ", d.q(d.br, "usbsspll off").strip().splitlines()[0]); d.q(d.br, "mco hse")
+    d.con.close(); d.br.close()
+
 def restore():
     print("flash:", wch("flash", MAIN))
     d = board(); print(d.q(d.br, "ver").strip().splitlines()[0]); d.con.close(); d.br.close()
@@ -163,5 +182,6 @@ if __name__ == "__main__":
     elif step == "host": host(mb, secs)
     elif step == "restore": restore()
     elif step == "all": check(force); flash(); host(mb, secs); restore()
+    elif step == "pll": pll()
     elif step == "sweep": sweep([x for x in a[1:] if x.endswith(".bin")], secs if "--secs" in a else 12)
     else: sys.exit(__doc__)

@@ -15,7 +15,8 @@ Link: RP GPIO0/GPIO1 (UART0) ↔ 220 Ω ↔ CH32 PA10/PA9 (USART1), **115200 8N1
 | `ver` | `rp417-ch32 <ver> <date> <time> hse … pll x… = … hclk … fpre … flash actlr … ramloops …` | firmware build: crystal, PLL, V3F clock and prescaler (E19), whether the polling loops run from RAM (E16) |
 | `clk` | `sysclk <Hz> hse <Hz> cfgr0 <hex>` | configured clocks |
 | `led <0-7>` / `led hb` | — | D7 RGB (bit0 R, bit1 G, bit2 B) / back to green heartbeat |
-| `mco <off\|sys\|hsi\|hse\|pll2>` | — | MCO source on PB0 (default `hse` = 25 MHz, counted by the RP on GPIO34) |
+| `mco <off\|sys\|hsi\|hse\|pll2\|utmi\|ss2\|eth8\|serdes16>` | — | MCO source on PB0 (default `hse`, counted by the RP on GPIO34); `ss2` = USBSS_PLL/2, `eth8` = ETH_PLL/8, `serdes16` = SERDES_PLL/16 (RM V1.8 RCC_CFGR0) |
+| `usbsspll <refsel\|off>` | `usbsspll refsel <r>: locked\|no lock after <n> polls, pllcfgr2 <hex>` | E7a: USBSS_PLL on with USBSSPLL_REFSEL = r (0..7 = 20/24/25/30/32/40/60/80 MHz reference), or off |
 | `lin` | `logic <hex>` | read LOGIC0..7 (PD12 PD13 PD14 PD15 PD10 PD11 PC6 PC7) |
 | `lout <hex>` | — | drive LOGIC0..7 (push-pull) |
 | `lz` | — | LOGIC0..7 back to inputs (default after reset) |

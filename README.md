@@ -157,6 +157,7 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E22](docs/experiments/E22.md) — 2026-12-03 — DVP ring split — V5F check load only ≤ 6 points lower: the shared bus, not the block, sets it. Option only.
 - [E23](docs/experiments/E23.md) — 2026-12-03 — V5F-run DVP — re-arm + check from hart 1, 64-sample chunks at 75 MS/s, V3F fully free.
 - [E24](docs/experiments/E24.md) — 2026-12-03 — SD register order — DMA address must be written after BLOCK_CFG (WCH order): 0/120 wrong; throw-away read off.
+- [E25](docs/experiments/E25.md) — 2026-12-03 — USB3 on a 12 MHz HSE — USBSS_PLL = 125 MHz × 12/ref for every REFSEL (18.7–74.8 MHz), lock flag set anyway, no enumeration: USB3 needs the Y2 25 MHz swap.
 
 ## License
 

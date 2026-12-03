@@ -100,6 +100,9 @@ static const struct { const char *name; uint32_t sel; } mco_srcs[] = {
 	{ "hse", RCC_CFGR0_MCO_HSE },      // HSE crystal (RP417_HSE_HZ): default, measured by the RP 'freq' command
 	{ "pll2", RCC_CFGR0_MCO_PLL_DIV2 },
 	{ "utmi", 0x08u << 24 },           // USBHS PHY UTMI clock (60 MHz when the USBHS PLL runs), WCH lib RCC_MCO_UTMI
+	{ "ss2", 0x09u << 24 },            // USBSS_PLL / 2 (62.5 MHz when right), RM V1.8 RCC_CFGR0 MCO 1001 (E7a)
+	{ "eth8", 0x0Au << 24 },           // ETH_PLL / 8 (62.5 MHz when right), MCO 1010
+	{ "serdes16", 0x0Bu << 24 },       // SERDES_PLL / 16, MCO 1011
 };
 
 static int mco_set( const char *name )
@@ -771,6 +774,21 @@ static void handle_line( char *line )
 	else if( !strcmp( cmd, "mco" ) )
 	{
 		if( !arg || mco_set( arg ) ) { printf( "err arg\n" ); return; }
+	}
+	else if( !strcmp( cmd, "usbsspll" ) )
+	{
+		// E7a: USBSS_PLL off, or on with RCC_PLLCFGR2 USBSSPLL_REFSEL = <0..7> (20/24/25/30/32/40/60/80 MHz, RM V1.8; the
+		// reference is HSE). Lock flag reported; measure the output with `mco ss2` + RP `freq 34` (= USBSS_PLL / 2).
+		if( !arg ) { printf( "err arg\n" ); return; }
+		RCC->CTLR &= ~RCC_USBSS_PLLON;
+		for( volatile int i = 0; i < 1000; i++ );
+		if( !strcmp( arg, "off" ) ) { printf( "usbsspll off\n" ); return; }
+		uint32_t r = parse_hex( arg ) & 7, n = 0;
+		RCC->PLLCFGR2 = ( RCC->PLLCFGR2 & ~RCC_USBSSPLL_REFSEL ) | ( r << 4 );
+		RCC->CTLR |= RCC_USBSS_PLLON;
+		while( !( RCC->CTLR & RCC_USBSS_PLLRDY ) && ++n < 20000000u );
+		printf( "usbsspll refsel %lu: %s after %lu polls, pllcfgr2 %08lx\n", (unsigned long)r,
+		        ( RCC->CTLR & RCC_USBSS_PLLRDY ) ? "locked" : "no lock", (unsigned long)n, (unsigned long)RCC->PLLCFGR2 );
 	}
 	else if( !strcmp( cmd, "lin" ) ) printf( "logic %02x\n", logic_in() );
 	else if( !strcmp( cmd, "lout" ) )

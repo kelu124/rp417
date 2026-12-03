@@ -24,5 +24,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-02-12-ramloops-v5f-156mhz` | 8ae7778 | E16 V3F loops flash vs RAM (D94), E17 V5F DVP checker (D95), E18 SD first read (D96), E19 V3F 156 MHz (D97); 10 CH32 variant bins (`ramloops.py`, `dvpv5f.py`, `sdfirst.py`, `v5fload.py`, `clockspeed.py`, `v5fbench.py`) | all pass (ADC poll 4.7 MS/s, DVP 32-sample chunks, V5F checks 75 MS/s), `results.txt` |
 | `2026-12-02-13-sram-split` | 410f7e0 | E20 SRAM split by 128 KB block vs single region (D98), ×32 and ×26/FPRE 2 (`sramsplit.py`) | split: DVP 32-sample chunks at 96 MHz, V5F-checked 32-sample chunks at 156 MHz; `results.txt` |
 | `2026-12-03-1-clocks-v5fdvp-sdorder` | ebffd43 | E21 clock builds in DS/RM limits (D99), E22 DVP ring split (D100), E23 V5F-run DVP ring (D102), E24 SD register order (D101); 7 CH32 bins (`clockspec.py`, `dvpsplit.py`, `dvpv5frun.py`, `sdgap.py`) | ×24 = 144 MHz in spec, split −6 pts max, V5F runs DVP at 64-sample chunks, SD first read 0/360 wrong; `results.txt` |
+| `2026-12-03-2-usb3-12mhz` | this commit | E25 USB3 on the 12 MHz HSE (D103): WCH CH372Device with every USBSSPLL_REFSEL, USBSS_PLL measured on MCO (`usb3test.py`, `fw/usb3/build.sh`) | USBSS_PLL = 125 × 12/ref MHz, lock flag set, no enumeration; `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

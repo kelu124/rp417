@@ -225,6 +225,8 @@ Decided 2026-11-12:
   C70582 on Y1). Measured on board #1: MCO = HSE 12.000 MHz. Firmware builds for 12 MHz by default (D72); Y1 (Si5351) is
   probably 12 MHz too — to verify (marking / scope). USBHS_PLL refs are 25/20/24/32 MHz and USBSS_PLL refs 20–80 MHz
   (RM V1.8 RCC_PLLCFGR2), so a 12 MHz HSE cannot feed them directly (SYS_PLL ÷ USBHSPLL_IN_DIV can, for USBHS).
+  ✅ Measured (E25, D103): USBSS_PLL = 125 MHz × f<sub>HSE</sub>/f<sub>REFSEL</sub> (12 MHz → 18.7–74.8 MHz over the 8 settings, via
+  MCO = USBSS_PLL/2); USBSS_PLLRDY sets anyway; nothing enumerates. USB3 on rev A boards needs Y2 = 25 MHz.
 - `fw/ch32` (ch32fun, V3F only): HSE `RP417_HSE_HZ` (12 MHz rev A as assembled, D72) → SYSCLK = HSE/4 × 16 (48 MHz; 100 MHz with 25 MHz), USART1 PA9/PA10 115200 command protocol (`fw/PROTOCOL.md`),
   green heartbeat on D7, MCO = HSE on PB0, LOGIC0..7 / HSYNC / VSYNC / MARK / SD_CD access. All RP-facing pins are inputs
   after reset (D29). ch32fun's UART printf is not used: on H41x it also drives PA12 (= J2_DP) as USART6 TX.

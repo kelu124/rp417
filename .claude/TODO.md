@@ -77,6 +77,7 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E22 (done 2026-12-03, D100) DVP ring over two SRAM blocks: V5F load −6 points at most
 - [x] E23 (done 2026-12-03, D102) V5F runs the DVP ring alone, V3F free
 - [x] E24 (done 2026-12-03, D101) SD first-read glitch: DMA address after BLOCK_CFG
+- [x] E25 (done 2026-12-03, D103) USB3 tried on the 12 MHz HSE: USBSS_PLL = 125 × 12/ref MHz, no enumeration → Y2 swap needed
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4.
       **Test ready (2026-12-03):** `fw/usb3/build.sh` (WCH CH372Device, V3F, stock GCC) + `fw/tools/bringup/usb3test.py`
       `check` (HSE must be 25 MHz) → `flash` → move the cable to J1 → `host` (speed, loopback, EP3 MB/s; flip the plug
