@@ -109,7 +109,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] Next feature tests: ~~CH32 USB2 high-speed on J1~~ (done E27/D105); USB3 on J1 (E7, after the Y2 swap)
 - [x] USB2 HS one-way throughput (done 2026-12-03, E28/D107: RAM 42.7 MB/s, DVP counter 20.5 MS/s = 41.0 MB/s verified)
 - [ ] fw/ch32: `dvp_buf` is 32-byte aligned only because it starts block 1; make every DMA buffer `aligned(32)` explicitly (D107), and check SD/ADC buffers
-- [ ] USBHS into fw/ch32 (burst EP1 IN, as fw/usbhs/stream.c) when a product path needs DVP/ADC streaming to the PC; libusb async reader (several URBs in flight) to close the 41 → ~43 MB/s gap
+- [ ] USBHS into fw/ch32 (burst EP1 IN, as fw/usbhs/stream.c) when a product path needs DVP/ADC streaming to the PC; libusb async reader (several URBs in flight) to close the 41 → ~43 MB/s gap. Stays vendor bulk, no UVC/UAC2 (D108)
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [x] (2026-12-02, E18/D96: reproduced with slow code only; throw-away read kept, cause still open above) SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)

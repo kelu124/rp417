@@ -325,6 +325,8 @@ Decided 2026-11-12:
   - **DVP → USB2 HS stream (E28, D107):** RP counter → DVP 10-bit → EP1 IN burst mode → PC: 20.5 MS/s (41.0 MB/s) with
     every sample checked; USB alone 42.7 MB/s on the bench PC (the link/host is the limit). **DMA buffers and ring slots
     32-byte aligned** (DMA bus 256 bits, RM V1.8 31.6.3): a ring 16 bytes off lost its last 16 bytes on every pass.
+    **Device class (D108): vendor bulk + libusb**, chosen for the highest lossless rate; UVC/UAC2 not used (isochronous
+    is lossy and capped at 24.6 MB/s on USB2 HS; UVC over bulk adds firmware for no rate). Comparison in E28.
   - **USBFS on J2 (E9, D85):** enumerates as a CDC ACM device (ch32fun fsusb ported to H41x, USBFS 48 MHz = USBHS PLL
     / 10); bulk IN 525 kB/s, OUT 290–390 kB/s, 0 errors, same at HCLK 48 and 96 MHz (host/hub-bound, board behind a
     dock hub; the full-speed bulk ceiling is ≈ 1.2 MB/s).
