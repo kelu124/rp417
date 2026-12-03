@@ -1,0 +1,16 @@
+# 2026-12-03T23:48:30+01:00 python3 -I fw/tools/bringup/adcdual.py
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== 1. rates; RP square wave 100 kHz on PA5
+  USBHS/6  f_ADC  80.0 MHz smp 1.5 cyc: SysTick  11416148 S/s, square wave  11428000 S/s, expected  11428571 (even 7-clock spacing)
+  USBHS/6  f_ADC  80.0 MHz smp 2.5 cyc: SysTick  10652241 S/s, square wave  10666000 S/s, expected  10666667 (spacing alternates 7/8 clocks)
+  USBHS/6  f_ADC  80.0 MHz smp 3.5 cyc: SysTick   9984703 S/s, square wave   9999000 S/s, expected  10000000 (spacing alternates 7/9 clocks)
+  USBHS/7  f_ADC  68.6 MHz smp 1.5 cyc: SysTick   9782952 S/s, square wave   9795000 S/s, expected   9795918 (even 7-clock spacing)
+  USBHS/8  f_ADC  60.0 MHz smp 1.5 cyc: SysTick   8564200 S/s, square wave   8571000 S/s, expected   8571429 (even 7-clock spacing)
+  HCLK/2   f_ADC  48.0 MHz smp 1.5 cyc: SysTick   6852620 S/s, square wave   6857000 S/s, expected   6857143 (even 7-clock spacing)
+== 2. sample order at the 100 kHz edges (11.43 MS/s)
+  buffers on : 143 rising edges, 0 with a reversal; first edge: [16, 16, 1817, 4043, 4079, 4079, 4079]
+  buffers off: 143 rising edges, 0 with a reversal; first edge: [24, 24, 24, 3200, 3695, 4007, 4035]
+== 3. DC, DAC1 buffered -> PA4, 16384 samples (ADC1 = odd, ADC2 = even indices); ref = adcrun HCLK/8, 239.5 cyc
+  code  300 (ref   280.8; offset/sd in LSB): 11.4M: ADC1  -1.9/6.06  ADC2  -2.2/6.92  merged sd 6.51, fs/2 tone  0.1 LSB | 10.0M: ADC1 +13.8/8.62  ADC2 +17.6/9.23  merged sd 9.13, fs/2 tone  1.9 LSB
+  code 2048 (ref  2052.8; offset/sd in LSB): 11.4M: ADC1  -8.3/4.94  ADC2 -11.0/3.47  merged sd 4.49, fs/2 tone  1.4 LSB | 10.0M: ADC1  -6.2/4.03  ADC2  -7.2/1.77  merged sd 3.15, fs/2 tone  0.5 LSB
+  code 3800 (ref  3808.5; offset/sd in LSB): 11.4M: ADC1  +4.8/4.74  ADC2  +5.2/5.36  merged sd 5.07, fs/2 tone  0.2 LSB | 10.0M: ADC1  -3.9/5.06  ADC2  -9.7/9.61  merged sd 8.19, fs/2 tone  2.9 LSB

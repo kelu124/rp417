@@ -1,0 +1,23 @@
+# 2026-12-03T23:49:31+01:00 python3 -I fw/tools/bringup/dvpcap.py
+capsel rp
+cnt run 1000000.0            dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 64510 us (63 chunks) = 1000031 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 1000000.0            dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 61438 us (15 chunks) = 1000032 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 1000000.0            dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 65278 us (255 chunks) = 1000030 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 12902 us (63 chunks) = 5000155 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 12287 us (15 chunks) = 5000406 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 5000000.0            dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 13055 us (255 chunks) = 5000382 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 6451 us (63 chunks) = 10000310 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 6143 us (15 chunks) = 10001627 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 10000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 6528 us (255 chunks) = 10000000 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 3440 us (63 chunks) = 18753488 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 3276 us (15 chunks) = 18754578 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 18750000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 3481 us (255 chunks) = 18753231 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 2580 us (63 chunks) = 25004651 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 2457 us (15 chunks) = 25006105 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 25000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 2611 us (255 chunks) = 25001914 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 0003; 65536 samples in 1720 us (63 chunks) = 37506976 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 0003; 65536 samples in 1638 us (15 chunks) = 37509157 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 37500000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 0003; 65536 samples in 1740 us (255 chunks) = 37517241 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 1024 x 64: events 64 ifr|st 1103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 4096 x 16: events 16 ifr|st 1103; 65536 samples in 819 us (15 chunks) = 75018315 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0
+cnt run 75000000.0           dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 870 us (255 chunks) = 75034482 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1; unwritten 0; >10bit 0

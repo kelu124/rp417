@@ -1,0 +1,38 @@
+# 2026-12-03T23:46:55+01:00 python3 -I fw/tools/rp417con.py status vmon ch ver ch clk ch rcc ch sd
+# /dev/ttyACM0: rp417 supervisor SN 12A716003B085081 if00
+===== status
+status
+ch32 power on  +3V3_CH 3.30 V  VSYS 5.10 V
+usb_sel usb  cap_sel adc  programmer idle
+si5351 reg0 113  clk0 0  clk1 0  clk2 0  oe 0
+> 
+> 
+===== vmon
+vmon
+VSYS 5.099 V  +3V3_CH 3.300 V
+> 
+> 
+===== ch ver
+ch ver
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 
+ok
+> 
+> 
+===== ch clk
+ch clk
+sysclk 96000000 hse 12000000 cfgr0 0602000a
+ok
+> 
+> 
+===== ch rcc
+ch rcc
+ctlr 030b6b83 cfgr0 0602000a pllcfgr 8000003a cfgr2 00000000 pllcfgr2 00000000
+ok
+> 
+> 
+===== ch sd
+ch sd
+sd_cd 0
+ok
+> 
+> 

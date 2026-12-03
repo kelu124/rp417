@@ -1,0 +1,9 @@
+# 2026-12-03T23:47:08+01:00 python3 -I fw/tools/bringup/clocks_ts.py
+a) HSE on MCO, RP timebase, 1 s gates: [11999676, 11999669, 11999672] Hz -> HSE vs RP XOSC -27.31 ppm
+capsel rp cnt run 12500000
+b) RP PCLK 12.5 MHz on TIM8_ETR, CH32 timebase, 2 s gates: [12500344, 12500344, 12500348] Hz -> RP XOSC vs HSE +27.63 ppm (expected +27.31)
+c) Si5351 CLK1 25 MHz, CH32 timebase: [25000576, 25000572, 25000576] Hz -> Si5351 vs HSE +22.99 ppm, Si5351 vs RP XOSC -4.32 ppm
+d) ts n 256: vsense 1359.14 mV, vrefint 1196.91 mV (codes 431762/380228 x100: 168657 148526); T = 34.5 C (DS typ); AVDD from vrefint 3336 mV
+d) ts n 256: vsense 1357.04 mV, vrefint 1198.05 mV (codes 431095/380590 x100: 168396 148667); T = 34.9 C (DS typ); AVDD from vrefint 3332 mV
+d) ts n 256: vsense 1358.08 mV, vrefint 1198.33 mV (codes 431428/380677 x100: 168526 148701); T = 34.7 C (DS typ); AVDD from vrefint 3332 mV
+d) RP: ['ch32 power on  +3V3_CH 3.30 V  VSYS 5.10 V']

@@ -1,0 +1,32 @@
+# 2026-12-03T23:50:46+01:00 python3 -I fw/tools/bringup/sdstream.py
+sd mid df oid 4( pnm SD... rev 2.0 psn 00000240 date 2020-01
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+ok
+## 24 MHz default speed
+sd read 2048 blocks (1024 KiB) in 125863 us = 8135 KiB/s, chunk 16
+ok
+sd read 2048 blocks (1024 KiB) in 130269 us = 7860 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 40265 ms = 2604 KB/s; write us min 2024 avg 2084 max 150055; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:5332 11:1066 17:2
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 38650 ms = 2713 KB/s; write us min 3625 avg 3688 max 150970; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3198 12:1 17:1
+ok
+cmd6 check 0: max current 50 mA, group1 support 8003, fn sel 1
+cmd6 switch 0 flags 00000000: fn sel 1 (1 = high speed), st[0..17] 003280018001800180018001800300000100
+sd clkdiv 0308
+ok
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+ok
+## 48 MHz high speed
+sd read 2048 blocks (1024 KiB) in 83053 us = 12329 KiB/s, chunk 16
+ok
+sd read 2048 blocks (1024 KiB) in 87582 us = 11691 KiB/s, chunk 64
+ok
+sdstream 204800 blocks (100 MB) chunk 32 over 256-block window: 36161 ms = 2899 KB/s; write us min 1387 avg 1443 max 149425; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 10:6396 11:2 17:2
+ok
+sdstream 204800 blocks (100 MB) chunk 64 over 256-block window: 34640 ms = 3027 KB/s; write us min 2323 avg 2435 max 162124; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+sdstream hist (bin: count, bin k = [2^k, 2^k+1) us): 11:3198 17:2
+ok

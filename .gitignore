@@ -21,3 +21,12 @@ fw/ch32/*.map
 
 # CH32 learnings Stop hook acknowledgement (D80)
 .claude/hooks/.ch32-learnings.ack
+
+# Datasheet LaTeX intermediates (the PDF, values.tex, annexes and figures are committed)
+datasheet/*.aux
+datasheet/*.log
+datasheet/*.out
+datasheet/*.toc
+# copied from docs/images by datasheet/Makefile
+datasheet/figures/*.png
+datasheet/figures/*.jpg

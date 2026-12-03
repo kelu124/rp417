@@ -56,6 +56,7 @@ ADC/HSADC/DAC characterised. All three crystals were assembled as 12 MHz parts (
 | [Production](production.md) | Ordering at JLCPCB: files, settings, checklist |
 | [Images](images/) | 3D renders, copper layer plots, assembly views |
 | [Experiments](experiments/index.md) | One page per bench experiment on board #1 (B1–B3 bring-up, E1–E11): setup, results, lesson |
+| [CH32H417 bugs and pitfalls](ch32h417-bugs.md) | What the chip, the WCH library and the tools did unexpectedly, with workarounds (datasheet Annex C) |
 | [CH32H417 hardware notes](ch32h417-hardware-notes.md) | Facts from the CH32H417 datasheet and reference manual that shaped the design |
 | [Design page](design/block-diagram.html) | Original block diagrams, pin plans, parts list and area budget (rev A design phase) |
 
@@ -67,6 +68,7 @@ Requirements and design decisions (R1–R10, D01–D69) are in
 
 | File | |
 |---|---|
+| [rp417-datasheet.pdf](https://github.com/kelu124/rp417/raw/main/datasheet/rp417-datasheet.pdf) | Datasheet rev 0.1: measured characteristics (board #1), experiments, lessons, CH32H417 bugs (D110) |
 | [rp417.zip](https://github.com/kelu124/rp417/raw/main/hw/production/rp417.zip) | Gerbers + drill files (JLCPCB) |
 | [bom.csv](https://github.com/kelu124/rp417/blob/main/hw/production/bom.csv) | Assembly BOM with LCSC part numbers |
 | [positions.csv](https://github.com/kelu124/rp417/blob/main/hw/production/positions.csv) | Assembly placement (CPL) |

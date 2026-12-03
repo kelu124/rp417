@@ -1,0 +1,26 @@
+# 2026-12-03T23:53:44+01:00 python3 -I fw/tools/rp417con.py "ch hsrun 0 7 1000" "ch hsrun 0 5 1000" "ch hsrun 0 3 1000" "ch hsrun 0 2 1000"
+# /dev/ttyACM0: rp417 supervisor SN 12A716003B085081 if00
+===== ch hsrun 0 7 1000
+ch hsrun 0 7 1000
+hsrun ch 0 div 7 (48 MHz) n 4096: 428.75 us -> 9553352 S/s; min 489 max 517 mean 503; statr 003
+ok
+> 
+> 
+===== ch hsrun 0 5 1000
+ch hsrun 0 5 1000
+hsrun ch 0 div 5 (64 MHz) n 4096: 321.33 us -> 12747020 S/s; min 489 max 518 mean 503; statr 00
+ok
+> 
+> 
+===== ch hsrun 0 3 1000
+ch hsrun 0 3 1000
+hsrun ch 0 div 3 (96 MHz) n 4096: 215.66 us -> 18992859 S/s; min 486 max 514 mean 500; statr 00
+ok
+> 
+> 
+===== ch hsrun 0 2 1000
+ch hsrun 0 2 1000
+hsrun ch 0 div 2 (128 MHz) n 4096: 161.16 us -> 25415735 S/s; min 487 max 517 mean 501; statr 0
+ok
+> 
+> 

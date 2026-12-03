@@ -1,0 +1,28 @@
+# 2026-12-03T23:48:09+01:00 python3 -I fw/tools/bringup/adc5m.py
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== 1. rate (SysTick-timed, 16384 samples by DMA, PA5)
+  HCLK/2    f_ADC  48.0 MHz smp  1.5 cyc:  3427679 S/s, expected   3428571 (-0.03 %)
+  USBHS/6   f_ADC  80.0 MHz smp  1.5 cyc:  5711696 S/s, expected   5714286 (-0.05 %)
+  USBHS/6   f_ADC  80.0 MHz smp  2.5 cyc:  5329585 S/s, expected   5333333 (-0.07 %)
+  USBHS/6   f_ADC  80.0 MHz smp  3.5 cyc:  4997163 S/s, expected   5000000 (-0.06 %)
+  USBHS/6   f_ADC  80.0 MHz smp  4.5 cyc:  4703990 S/s, expected   4705882 (-0.04 %)
+  USBHS/7   f_ADC  68.6 MHz smp  1.5 cyc:  4896110 S/s, expected   4897959 (-0.04 %)
+  USBHS/7   f_ADC  68.6 MHz smp  2.5 cyc:  4568993 S/s, expected   4571429 (-0.05 %)
+  USBHS/7   f_ADC  68.6 MHz smp  3.5 cyc:  4284339 S/s, expected   4285714 (-0.03 %)
+  USBHS/7   f_ADC  68.6 MHz smp  4.5 cyc:  4031744 S/s, expected   4033613 (-0.05 %)
+  USBHS/8   f_ADC  60.0 MHz smp  1.5 cyc:  4284238 S/s, expected   4285714 (-0.03 %)
+  USBHS/8   f_ADC  60.0 MHz smp  2.5 cyc:  3998379 S/s, expected   4000000 (-0.04 %)
+  USBHS/8   f_ADC  60.0 MHz smp  3.5 cyc:  3748204 S/s, expected   3750000 (-0.05 %)
+  USBHS/8   f_ADC  60.0 MHz smp  4.5 cyc:  3527613 S/s, expected   3529412 (-0.05 %)
+== 2. rate from the RP 100 kHz square wave on PA5 (samples per period x 100 kHz)
+  >
+  USBHS/6 smp 3.5 fl d: 50.00 samples/period -> 5000000 S/s (SysTick 4997163); swing min 4 max 4094, rises 327
+  USBHS/6 smp 1.5 fl d: 57.13 samples/period -> 5713000 S/s (SysTick 5711696); swing min 0 max 4095, rises 287
+  USBHS/6 smp 3.5 fl f: 50.00 samples/period -> 5000000 S/s (SysTick 4997163); swing min 0 max 4095, rises 328
+== 3. DC accuracy and noise, DAC1 -> PA4 (ADC_IN4), 2048 samples each; ref = HCLK/8, 239.5 cycles
+  DAC buffer on  code  300: ref 239.5 mean   295.3 ( +0.0) sd 0.52 p-p 3; 5M buf on mean   294.5 ( -0.8) sd 8.88 p-p 30; 5M buf off mean   275.5 (-19.8) sd 10.00 p-p 49
+  DAC buffer on  code 2048: ref 239.5 mean  2052.2 ( +0.0) sd 0.58 p-p 3; 5M buf on mean  2048.4 ( -3.8) sd 3.11 p-p 11; 5M buf off mean  2033.8 (-18.4) sd 5.28 p-p 41
+  DAC buffer on  code 3800: ref 239.5 mean  3804.3 ( +0.0) sd 0.62 p-p 4; 5M buf on mean  3806.5 ( +2.2) sd 6.89 p-p 24; 5M buf off mean  3816.3 (+12.0) sd 9.55 p-p 81
+  DAC buffer off code  300: ref 239.5 mean   307.8 ( +0.0) sd 0.73 p-p 4; 5M buf on mean   304.0 ( -3.7) sd 7.12 p-p 19; 5M buf off mean   674.1 (+366.3) sd 4.82 p-p 62
+  DAC buffer off code 2048: ref 239.5 mean  2040.1 ( +0.0) sd 0.57 p-p 4; 5M buf on mean  2049.2 ( +9.1) sd 7.50 p-p 20; 5M buf off mean  2093.6 (+53.5) sd 35.94 p-p 229
+  DAC buffer off code 3800: ref 239.5 mean  3794.3 ( +0.0) sd 0.85 p-p 6; 5M buf on mean  3801.2 ( +7.0) sd 7.19 p-p 21; 5M buf off mean  3622.6 (-171.7) sd 27.65 p-p 392

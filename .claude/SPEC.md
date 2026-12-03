@@ -332,6 +332,10 @@ Decided 2026-11-12:
     / 10); bulk IN 525 kB/s, OUT 290–390 kB/s, 0 errors, same at HCLK 48 and 96 MHz (host/hub-bound, board behind a
     dock hub; the full-speed bulk ceiling is ≈ 1.2 MB/s).
   - Details: `fw/LEARNINGS.md`.
+  - **Datasheet (D110):** `datasheet/rp417-datasheet.pdf`, every measured value generated from the bench campaign
+    `docs/bench/2026-12-03-datasheet/` (board #1: HSE −27.3 ppm, V5F 384 MHz, ADC1 5.71 MS/s, dual 11.43 MS/s, HSADC 19.0 MS/s
+    at 96 MHz, DVP 75 MS/s bit-exact, SD 13.5 MB/s write at 48 MHz, USB2 HS 44.0 MB/s / 20 MS/s for 30 s); annexes generated
+    from the experiment index, LESSONS and `docs/ch32h417-bugs.md` (CH32H417 bug list H1–H22). `make -C datasheet`.
 - `fw/rp` (pico-sdk 2.1, RP2354B board header `fw/rp/boards/rp417.h`): boots into the D15 defaults, USB composite
   (CDC0 console, CDC1 CH32 UART bridge, HID funprog programmer), D29 power-off sequence with rail check on the ADC,
   Si5351 driver (CLK0/1 PLLA, CLK2 PLLB), PIO edge counter (GPIO base 16), `selftest`.

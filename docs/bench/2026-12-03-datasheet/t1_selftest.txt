@@ -1,0 +1,20 @@
+# 2026-12-03T23:47:06+01:00 python3 -I fw/tools/rp417con.py selftest
+# /dev/ttyACM0: rp417 supervisor SN 12A716003B085081 if00
+===== selftest
+selftest
+--- rp417 selftest
+VSYS 4.4..5.5 V              PASS  5.10 V
+CH32 off: rail < 0.3 V       PASS  0.25 V
+CH32 on: rail > 3.0 V        PASS  3.11 V
+CH32 UART ping               PASS  pong
+    rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 
+MCO = HSE 12 or 25 MHz +/-0.1% PASS  11999700 Hz (12 MHz: rev A BOM part, D72)
+LOGIC0..7 RP->CH32           PASS  12 patterns
+LOGIC0..7 CH32->RP           PASS  12 patterns
+HSYNC/VSYNC RP->CH32         PASS  
+MARK CH32->RP                PASS  hi 1 lo 0
+Si5351 on I2C0 (0x60)        PASS  status 71
+CH32 debug module (SWD)      FAIL  r -55 mode - dmstatus 00000000
+--- 1 failure(s)
+> 
+> 

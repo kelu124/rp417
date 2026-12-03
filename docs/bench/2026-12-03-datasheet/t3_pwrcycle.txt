@@ -1,0 +1,7 @@
+# 2026-12-03T23:47:35+01:00 python3 -I fw/tools/rp417con.py pwr cycle 300
+# /dev/ttyACM0: rp417 supervisor SN 12A716003B085081 if00
+===== pwr cycle 300
+pwr cycle 300
+ok  +3V3_CH 3.12 V
+> 
+> 

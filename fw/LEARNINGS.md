@@ -9,6 +9,20 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — Datasheet campaign (D110): rerun of E1/E4/E5/E11–E13 on today's firmware, HSADC at PLL ×32
+- **Commit:** see `.claude/commits.md`. **Archive:** none (main firmware `fw/ch32` and `fw/rp` unchanged since
+  `fw/tests/2026-12-03-6-streamsuite`); raw files in `docs/bench/2026-12-03-datasheet/`. Board #1, Y2 = 12 MHz, ×32 build.
+- **Earlier numbers hold:** HSE −27.3 ppm vs Y3 (E4: −27.5), triangle closure +0.32 ppm, die 34.7 °C; V5F 384 MHz, 106×
+  the V3F on flash code, V3F flash/RAM 12.3× (EHMOD on); ADC1 5.71 MS/s best, dual 11.43 MS/s, 0 order reversals; DVP
+  21/21 captures bit-exact 1–75 MS/s; SD 100 MB streams 0 wrong words, write 8.9 / 13.5 MB/s at 24 / 48 MHz, worst single
+  write 162 ms.
+- **HSADC with PLL_CLK = 384 MHz:** div 7/5/3 = 48/64/96 MHz → 9.55 / 12.75 / 18.99 MS/s (5.0 clocks per sample);
+  **div 2 = 128 MHz (out of spec, > 100 MHz) → 25.4 MS/s with DC readings like the in-spec ones** (min 487 max 517 on the
+  PC0 bias), unlike 192 MHz in B3 (garbage). Not characterised (no AC signal, J6 not fitted): do not rely on it.
+- **`fw/tools/bringup/adcspeed.py` (E10) is stale:** it assumes HCLK 48 MHz and PLL 192 MHz and no longer finds its test
+  edge (StopIteration); the campaign calls `hsrun` directly.
+- **Refs:** `docs/bench/2026-12-03-datasheet/README.md`, `report.txt`, D110.
+
 ## 2026-12-03 — E28 suite: sustained vs peak stream rate
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-6-streamsuite` (both chips' firmware, pytest
   suite, results). Same setup as E28 below; `fw/tools/streamtest`, 37/37 pass.

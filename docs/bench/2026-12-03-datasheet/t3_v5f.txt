@@ -1,0 +1,28 @@
+# 2026-12-03T23:47:38+01:00 python3 -I fw/tools/bringup/v5fbench.py
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== 1. V3F, V5F stopped
+  flash actlr 4801 (ehmod 0, enhance_status 0, sck 1) ctlr 00008000
+    v5f bench 1 n 131072: v3f 262149 us result 0ee4523c
+    v5f bench 4 n 131072: v3f 17752 us result 0ee4523c
+    v5f bench 3 n 8192: v3f 118810 us result 0a8ecb60
+  flash actlr 48c1 (ehmod 1, enhance_status 1, sck 1) ctlr 00008000
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c
+    v5f bench 4 n 131072: v3f 17751 us result 0ee4523c
+    v5f bench 3 n 8192: v3f 96959 us result 0a8ecb60
+== 2. V5F
+  v5f start: magic 5f5f0001 after 60 us, hart 1 sp 200fffd0
+  v5f magic 5f5f0001 hart 1: loops +157380, mcycle +38400720 in 100001 us -> 384003359 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2069 us (mailbox) 790944 cycles result 0ee4523c match
+    v5f bench 2 n 131072: v3f 218457 us result 0ee4523c | v5f 2055 us (mailbox) 788587 cycles result 0ee4523c match
+    v5f bench 4 n 131072: v3f 17751 us result 0ee4523c | v5f 9564 us (mailbox) 3671101 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 96959 us result 0a8ecb60 | v5f 1833 us (mailbox) 703004 cycles result 0a8ecb60 match
+== 3. V5F mailbox polling load vs V3F speed
+  v5f idle nops 0 chk 100 | v5f magic 5f5f0001 hart 1: loops +872743, mcycle +38400692 in 100001 us -> 384003079 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2050 us (mailbox) 786461 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 96959 us result 0a8ecb60 | v5f 1823 us (mailbox) 699296 cycles result 0a8ecb60 match
+  v5f idle nops 256 chk 100 | v5f magic 5f5f0001 hart 1: loops +69066, mcycle +38400696 in 100001 us -> 384003119 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2050 us (mailbox) 786463 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 96959 us result 0a8ecb60 | v5f 1823 us (mailbox) 699288 cycles result 0a8ecb60 match
+  v5f idle nops 65536 chk 100 | v5f magic 5f5f0001 hart 1: loops +293, mcycle +38416988 in 100001 us -> 384166038 Hz
+    v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2077 us (mailbox) 786461 cycles result 0ee4523c match
+    v5f bench 3 n 8192: v3f 96959 us result 0a8ecb60 | v5f 2096 us (mailbox) 699284 cycles result 0a8ecb60 match
