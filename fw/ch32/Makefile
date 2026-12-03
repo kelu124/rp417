@@ -4,6 +4,8 @@
 #   make build                 # default PLL x32: 384 MHz, HCLK 96 MHz (D87)
 #   make build RP417_PLL_MUL=16  # PLL 192 MHz, HCLK 48 MHz (default of the tests up to 2026-12-02-8); make clean first
 #   make build RP417_RAMLOOPS=0  # E16: polling loops in flash instead of RAM (A/B)
+#   make build RP417_PLL_MUL=40 RP417_HPRE=2 RP417_FPRE=2  # E21: V5F 240, V3F 120 MHz (x40 alone is refused: V5F > 400)
+#   make build RP417_PLL_MUL=24 RP417_FPRE=2  # E21: V3F 144 MHz, flash in RM range; RP417_FLASH_SCK=0..2 overrides
 #   make build RP417_PLL_MUL=26 RP417_FPRE=2  # E19: V3F 156 MHz (PLL 312 MHz, V5F 312 MHz)
 #   make build RP417_SRAM_SPLIT=0  # E20: ch32fun's single-region RAM layout (A/B); make clean first
 #   make flash                 # minichlink (RP2350 funprog programmer, D11)
@@ -29,6 +31,18 @@ EXTRA_CFLAGS += -DRP417_SD_RSTLGC=$(RP417_SD_RSTLGC)
 endif
 ifdef RP417_FPRE
 EXTRA_CFLAGS += -DRP417_FPRE=$(RP417_FPRE)
+endif
+ifdef RP417_SD_WCHORDER
+EXTRA_CFLAGS += -DRP417_SD_WCHORDER=$(RP417_SD_WCHORDER)
+endif
+ifdef RP417_SD_FLASHFN
+EXTRA_CFLAGS += -DRP417_SD_FLASHFN=$(RP417_SD_FLASHFN)
+endif
+ifdef RP417_HPRE
+EXTRA_CFLAGS += -DRP417_HPRE=$(RP417_HPRE)
+endif
+ifdef RP417_FLASH_SCK
+EXTRA_CFLAGS += -DRP417_FLASH_SCK=$(RP417_FLASH_SCK)
 endif
 ifdef RP417_PLL_MUL
 EXTRA_CFLAGS += -DRP417_PLL_MUL=$(RP417_PLL_MUL)

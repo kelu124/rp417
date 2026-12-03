@@ -172,6 +172,27 @@ holds the *how to work* part.
 - **Report live state from a worker core:** the first V5F checker wrote its stats only at the end, so lagging runs
   printed stale numbers from the previous run. Publish counters as they change and wait for the worker to finish.
 
+### E21–E24 autonomous TODO pass (2026-12-03)
+- **Compare register sequences with the vendor example before hunting timing.** The SD first-read glitch took E18 and
+  half of E24 (delay sweeps, function bisect) before a look at WCH's `SD_ReadSingleBlock` showed the difference: DMA
+  address written after BLOCK_CFG. When a peripheral misbehaves only "sometimes", diff our register order against
+  the EVT example first.
+- **"Every check passed" is not "in spec" (user, 2026-12-03).** The 156 MHz main-core setting (E19, ×26 + FPRE /2) runs
+  the CH32's flash above the 150 MHz HCLK its reference manual allows (RM V1.8 46.4.1), even though every check passed
+  (selftest, SD, ADC, DVP, flash checksum). The datasheet's 160 MHz is the core/bus limit; the flash has its own, lower
+  one. Before adopting a clock, read the RM limit of every block it feeds, not only the core limit; keep in-spec builds
+  as the recommendation (×24 = 144 MHz) and flag the others (D99).
+- **An undefined macro reads as 0 in `#if`.** `FUNCONF_SYSTEM_CORE_CLOCK` is only defined later by ch32fun for default
+  builds, so the new flash-clock rule picked SCK /1 (flash at 96 MHz) for the default ×32 build; only `fcnt` showed it.
+  Compute derived clocks in our own macros and add `#error` range checks.
+- **Benchmarks of pure functions get merged or dropped by GCC.** A bare call with an unused result vanished; 16 identical
+  calls became one. Use the result (volatile sink) and a volatile argument.
+- **A figure that stays identical across very different conditions is a measurement bug.** "V3F free 6.3 %" at every
+  chunk size, both clocks and half the data rate: the reference was wrong, not the chip.
+- **Snapshot sources with every binary set.** Firmware kept changing while runs were queued; a source snapshot per build
+  set (and one final rerun on the final tree) keeps each archive's sources, binaries and results consistent.
+- **Never `rm` with a possibly empty variable** (user rule): overwrite with `cp` or guard with `${S:?}`.
+
 ### E20 SRAM split (2026-12-02)
 - **Read the linker map before blaming the CPU:** the default ch32fun script puts RAM code, DMA buffers and the stack in
   one region; `nm -n` showed the DVP buffer starting 40 KB after the V3F's RAM code. A layout switch (`RP417_SRAM_SPLIT`)

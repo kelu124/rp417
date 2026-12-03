@@ -24,6 +24,8 @@
 - [ ] Firmware: SAO header I2C — GPIO44/45 are on I2C0 like the Si5351 bus (GPIO4/5): use PIO I2C or switch pin functions
 - [ ] Firmware v0.2: V5F core, USBHS/USB3 throughput, SD writes (reads done, D75), DVP capture + RP PIO counter, HSADC, I2C/QSPI links
 - [ ] fw/rp: `ch_power_on()` → `ch_lines_enable()` re-inits UART0 at 115200 and drops the baud the host set on CDC1 — re-apply the CDC1 line coding after power-on.
+      **Fix written 2026-12-03** (`chlink.c`: host baud stored, applied on `ch_lines_enable()`), built, NOT flashed: flash the
+      RP (picotool / BOOTSEL), selftest, check a 921600 CDC1 session survives `ch off`/`ch on`, then tick.
 - [ ] Power tree incl. standalone power path
 - [ ] Sample clock source (programmable clock e.g. Si5351?) and ETR wiring
 - [ ] Analog front-end: Si5351 LC filter, input-select header, CH32 ADC stimulus (P2-2..P2-4)
@@ -71,22 +73,32 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E18 (done 2026-12-02, D96) SD first read after init: glitch depends on code speed (flash / 48 MHz); throw-away read kept
 - [x] E19 (done 2026-12-02, D97) V3F at 156 MHz (PLL ×26, FPRE /2, V5F 312 MHz): all checks pass; default stays ×32
 - [x] E20 (done 2026-12-02, D98) SRAM split by 128 KB block: 32-sample DVP chunks at 75 MS/s (96 MHz), V5F-checked 32-sample chunks (156 MHz)
-- [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4
+- [x] E21 (done 2026-12-03, D99) clock builds in DS/RM limits, flash SCK sweep, ×24 = 144 MHz
+- [x] E22 (done 2026-12-03, D100) DVP ring over two SRAM blocks: V5F load −6 points at most
+- [x] E23 (done 2026-12-03, D102) V5F runs the DVP ring alone, V3F free
+- [x] E24 (done 2026-12-03, D101) SD first-read glitch: DMA address after BLOCK_CFG
+- [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4.
+      **Test ready (2026-12-03):** `fw/usb3/build.sh` (WCH CH372Device, V3F, stock GCC) + `fw/tools/bringup/usb3test.py`
+      `check` (HSE must be 25 MHz) → `flash` → move the cable to J1 → `host` (speed, loopback, EP3 MB/s; flip the plug
+      if USB2) → back to J3 → `restore`. Needs: Y2 = C9006 25 MHz, a USB3 port + USB3 C cable
 - [ ] E8 SWIO/SDI reliability (rev B item 2): timing sweep with `swd t`, then a 1 kΩ bodge on board #2
 
 ## Firmware — from board #1 bring-up (2026-12-02)
 - [x] SD high-speed (CMD6) at PLL ×32/×40 (done 2026-12-02, D86: rising-edge sampling after CMD6 + RST_LGC before each read; TUNE delays not needed)
 - [x] Start the V5F core (done 2026-12-02, E13/D90: 384 MHz, shared-RAM mailbox, `v5f` console command)
 - [x] V3F 156 MHz build (done 2026-12-02, E19/D97: `RP417_PLL_MUL=26 RP417_FPRE=2`)
-- [ ] ×40 build (E6) runs SYSCLK = V5F clock at 480 MHz, over the DS 400 MHz V5F limit (V5F was not started then): set
-      HPRE /2 for ×40 (as WCH's 480 MHz presets) or drop the option
-- [ ] SD first-read glitch (E18/D96): find the cause (time between the clock switch to high-speed mode and the first
-      CMD17? DMA start-up?) — the throw-away read hides it meanwhile
-- [ ] V5F: try the DVP re-arm from the V5F itself (peripheral access from hart 1), so the V3F is free
+- [x] ×40 build over the V5F limit (done 2026-12-03, E21/D99: `RP417_HPRE=2 RP417_FPRE=2`, V5F 240 / V3F 120 MHz; builds
+      over DS limits no longer compile)
+- [x] SD first-read glitch (done 2026-12-03, E24/D101): DMA address must be written after BLOCK_CFG (WCH order); throw-away
+      read off by default
+- [ ] SD writes: `sd_write` still writes DMA_BEG1 before BLOCK_CFG (WCH writes it last). No write error seen (0 verify errors
+      in every stream); switch only with an A/B test of a first write after init
+- [x] V5F re-arms the DVP itself (done 2026-12-03, E23/D102: 64-sample chunks at 75 MS/s, V3F fully free)
 - [x] SRAM layout (done 2026-12-02, E20/D98): code, DVP buffer, ADC/SD buffers, mailbox in separate 128 KB blocks
-- [ ] Split the DVP ring over two blocks (DMA writes one, the V5F reads the other) to see whether the V5F check load drops
-- [ ] 156 MHz build: flash code is slower (flash clock HCLK/4 = 39 MHz); check the RM for the flash clock limit before
-      trying HCLK/2 = 78 MHz
+- [x] DVP ring over two SRAM blocks (done 2026-12-03, E22/D100: ≤ 6 points less V5F load; option, not default)
+- [x] Flash clock limits (done 2026-12-03, E21/D99: RM 46.4.1 HCLK ≤ 150 MHz for flash, /2 recommended ≤ 150 MHz;
+      ×24 = 144 MHz is the fastest in-spec V3F build; ×26 = 156 MHz flagged out of RM flash range)
+- [ ] V5F "performance mode" (DS V1.9: V5F 500 MHz with LDO_VDDK = 101): not tried; needs the LDO setting and a thermal check
 - [x] E14 follow-ups (done 2026-12-02): remaining V3F polling loops in RAM (E16/D94); V5F as a live DVP checker (E17/D95)
 - [x] USBFS on a direct PC port (done 2026-12-02, E15/D92: OUT 1020 kB/s; IN host-limited, EP3 ping-pong done).
       Optional: host-side libusb reader with large bulk transfers to approach 1.2 MB/s IN

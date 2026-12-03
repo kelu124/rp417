@@ -212,7 +212,8 @@ Decided 2026-11-12:
   to verify against the RP2350 datasheet (not yet in `datasheets/`).
 - **Status LEDs (D62, D66):** D6 RGB on RP GPIO43/46/47 (anode +3V3, 1k/1k/330 Ω) at the bottom edge by BOOTSEL; D7 RGB on CH32
   PC2 (R) + PF0 (G) + PF1 (B, D63) (anode +3V3_CH, 1k/1k/330 Ω), placed by hand near (20, 38) mm. NH-B2020RGBA-HF, common anode, pinout per
-  `datasheets/NH-B2020RGBA-HF.pdf` p.2. Blue at 3.3 V − 330 Ω: VF up to 3.2 V (DS) → may be dim on a high-VF part (to check on the bench).
+  `datasheets/NH-B2020RGBA-HF.pdf` p.2. Blue at 3.3 V − 330 Ω: VF up to 3.2 V (DS) → may be dim on a high-VF part. ✅ Board #1 (user, 2026-12-03): both
+  RGB LEDs work, all colours; firmware may use any colour for status (E7 USB3 test: D7 red = USBSS PLL no lock, blue = locked).
 - **Routing (D61):** finished by hand in KiCad on `hw/rp417.kicad_pcb`; the generators no longer overwrite it.
 - **DRC waiver (D59):** `hole_clearance` and `annular_width` errors whose items all sit inside the J1–J3 USB connector
   footprints (LCSC library geometry: GND shell/pin pads vs the footprint's own NPTH pegs; J1 shell pad 25 ring) are waived in
@@ -269,7 +270,7 @@ Decided 2026-11-12:
     ADC1 3.42/4.28 MS/s (ADC clock HCLK/2 = 48/60 MHz, DS 14–80 MHz), SD fine at 24 MHz and 48 MHz default-speed
     timing; high-speed after CMD6 failed at ×32/×40 until D86 (rising-edge sampling in high-speed mode + RST_LGC
     before every read): **now 48 MHz high-speed works at ×16/×32/×40**, die +1 °C at 120 MHz.
-  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E20), linked from README; enforced by a Stop hook.
+  - **Experiment pages (D88):** `docs/experiments/` (B1–B3, E1–E24), linked from README; enforced by a Stop hook.
   - **Dual ADC fast interleaved (E12, D89):** 11.43 MS/s evenly spaced (USBHS PLL / 6 = 80 MHz, 1.5-cycle sampling,
     rate = f_ADC / 7, RM V1.8 §11.2.7); same noise as E11.
   - **V5F core (E13, D90):** runs at SYSCLK = 384 MHz at ×32 (DS V1.9: ≤ 400 MHz), started from the V3F, shared-RAM
@@ -286,10 +287,17 @@ Decided 2026-11-12:
     build: shared-RAM reads are paced by HCLK). ⚠️ The V5F must never spin on shared RAM (a pure load loop locks the V3F
     out); pauses of 100 nops by default. Shared SRAM contends per block (128 KB inferred from RM V1.8 §1, ⚠️ to verify): keep V5F-polled
     data out of the V3F RAM-code block (D97).
-  - **SD init (E18, D96):** the throw-away read stays: without it the first transfer after init misses bytes 0–3 whenever
-    the code is slow (flash, or RAM at 48 MHz HCLK).
+  - **SD init (E18, D96 → superseded by D101):** ~~the throw-away read stays~~. E24 (D101): cause found: the DMA
+    address must be written after BLOCK_CFG (WCH EVT order); with it the first read after init is complete in every
+    case and the throw-away read is off by default (`sdinit 1` re-enables it).
   - **156 MHz V3F option (E19, D97):** `RP417_PLL_MUL=26 RP417_FPRE=2` → V3F 156 MHz (DS V1.9 ≤ 160 MHz), V5F 312 MHz
-    (both on the PLL); all checks pass. Default stays ×32 (V3F 96, V5F 384 MHz).
+    (both on the PLL); all checks pass. Default stays ×32 (V3F 96, V5F 384 MHz). ⚠️ E21: HCLK 156 MHz is above the RM V1.8
+    46.4.1 flash limit (HCLK ≤ 150 MHz).
+  - **Clock options within spec (E21, D99):** clock chain SYSCLK → HPRE → V5F → FPRE → V3F/HCLK (RM V1.8 §3). Builds
+    over DS V1.9 (V5F ≤ 400, HCLK ≤ 160 MHz) do not compile. Flash SCK_CFG from HCLK per RM 46.4.1 (/1 ≤ 75, /2 ≤ 150 MHz).
+    Fastest in-spec V3F: `RP417_PLL_MUL=24 RP417_FPRE=2` (144/288 MHz); ×40 = `RP417_HPRE=2 RP417_FPRE=2` (120/240 MHz).
+  - **V5F runs the DVP (E23, D102):** `dvpv5frun`: the V5F re-arms and checks the DVP ring (64-sample chunks at 75 MS/s),
+    the V3F stays fully free. Ring over two SRAM blocks (E22, D100): ≤ 6 points less V5F load, option only.
   - **SRAM layout (E20, D98):** shared SRAM split into its four 128 KB blocks (V3F code/data/stack | DVP buffer | ADC/SD
     buffers | V5F mailbox): DVP 75 MS/s streams with 32-sample chunks at 96 MHz, 32-sample chunks checked live by the V5F
     at 156 MHz. Default; `RP417_SRAM_SPLIT=0` = ch32fun layout.

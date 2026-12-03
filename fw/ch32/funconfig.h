@@ -27,8 +27,34 @@
 #ifndef RP417_FPRE
 #define RP417_FPRE 4
 #endif
-#if RP417_FPRE != 4
-#define FUNCONF_SYSTEM_CORE_CLOCK ( RP417_HSE_HZ * RP417_PLL_MUL / RP417_FPRE )   // no cast: used in #if
+// E21 (D99): V5F prescaler HPRE (RM V1.8 RCC_CFGR0 [7:4], clock tree §3.3: SYSCLK -> HPRE -> V5F -> FPRE -> V3F/HCLK).
+// 1 or 2. x40 needs 2: PLL 480 MHz is over the DS V1.9 400 MHz V5F limit (x40 + HPRE 2 + FPRE 2 = V5F 240, V3F 120 MHz).
+#ifndef RP417_HPRE
+#define RP417_HPRE 1
+#endif
+#if RP417_FPRE != 4 || RP417_HPRE != 1
+#define FUNCONF_SYSTEM_CORE_CLOCK ( RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE / RP417_FPRE )   // no cast: used in #if
+#endif
+#define RP417_V5F_HZ ( RP417_PLL_HZ / RP417_HPRE )
+#if RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE > 400000000
+#error "V5F clock over the DS V1.9 400 MHz limit: use RP417_HPRE=2"
+#endif
+// HCLK computed here: FUNCONF_SYSTEM_CORE_CLOCK is only defined above for non-default prescalers (ch32fun defines it
+// later otherwise), and an undefined macro reads as 0 in #if (E21 bug: x32 got SCK /1 = flash at 96 MHz).
+#define RP417_HCLK_HZ ( RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE / RP417_FPRE )
+#if RP417_HCLK_HZ > 160000000
+#error "V3F/HCLK over the DS V1.9 160 MHz limit"
+#endif
+// E21 (D99): flash interface clock SCK_CFG (RM V1.8 46.4.1: 0 = HCLK, recommended HCLK <= 75 MHz; 1 = HCLK/2, recommended
+// <= 150 MHz; 2 = HCLK/4, HCLK max 150 MHz, "not recommended" for reads). Default from HCLK; override RP417_FLASH_SCK.
+#ifndef RP417_FLASH_SCK
+#if RP417_HCLK_HZ > 150000000
+#define RP417_FLASH_SCK 2   // out of the RM flash range: keep E19's /4
+#elif RP417_HCLK_HZ > 75000000
+#define RP417_FLASH_SCK 1
+#else
+#define RP417_FLASH_SCK 0
+#endif
 #endif
 #define FUNCONF_USE_HSE 1
 #define FUNCONF_USE_HSI 0

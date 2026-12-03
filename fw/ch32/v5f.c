@@ -46,7 +46,7 @@ uint32_t v5f_bench_mem( const volatile uint32_t *p, uint32_t words, uint32_t rou
 // Runs from flash (V5F I-cache), data from shared RAM (no V5F D-cache: RM V1.8 §1, I-cache only, CSR 0xBC2).
 __attribute__( ( optimize( "O2" ) ) ) static void v5f_dvp_check( void )
 {
-	const uint16_t *base = (const uint16_t *)v5f_mb.arg0;
+	const uint16_t *base = (const uint16_t *)v5f_mb.arg0, *base1 = (const uint16_t *)v5f_mb.dvp_base1;
 	uint32_t chunk = v5f_mb.arg1, R = v5f_mb.arg2, k = 0, bad = 0, first = 0xffffffffu, lagmax = 0, over = 0, busy = 0;
 	uint32_t e = 0xffffffffu;   // expected next sample; unknown before the first one
 	v5f_mb.chk_bad = 0; v5f_mb.chk_first = first; v5f_mb.chk_lagmax = 0; v5f_mb.chk_over = 0; v5f_mb.chk_busy = 0;
@@ -61,7 +61,8 @@ __attribute__( ( optimize( "O2" ) ) ) static void v5f_dvp_check( void )
 		}
 		if( kk - k > lagmax ) lagmax = kk - k;
 		uint32_t c0 = rd_mcycle();
-		const uint32_t *p = (const uint32_t *)( base + ( k % R ) * chunk );
+		uint32_t s = k % R;
+		const uint32_t *p = (const uint32_t *)( base1 ? ( ( s & 1 ) ? base1 : base ) + ( s >> 1 ) * chunk : base + s * chunk );
 		uint32_t nb = 0, n = chunk / 2;
 		if( e == 0xffffffffu ) e = p[0] & 0x3ff;
 		// expected word: samples e (low) and e + 1 (high), mod 1024; next word = + 0x00020002, masked
@@ -91,6 +92,50 @@ __attribute__( ( optimize( "O2" ) ) ) static void v5f_dvp_check( void )
 	v5f_mb.chk_bad = bad; v5f_mb.chk_first = first; v5f_mb.chk_lagmax = lagmax; v5f_mb.chk_over = over; v5f_mb.chk_busy = busy;
 }
 
+// E23 (D102): V5F owns the DVP ring (peripheral access from hart 1). Re-arm first (deadline: one chunk time), then check
+// the finished chunk; a chunk whose ROW_DONE was missed is overwritten and shows up as bad samples.
+__attribute__( ( optimize( "O2" ) ) ) static void v5f_dvp_run( void )
+{
+	uint32_t base = v5f_mb.arg0, chunk = v5f_mb.arg1, R = v5f_mb.arg2, k = 0, bad = 0, first = 0xffffffffu, busy = 0, f = 0;
+	uint32_t e = 0xffffffffu, c_first = 0, c_last = 0;
+	v5f_mb.chk_bad = 0; v5f_mb.chk_first = first; v5f_mb.chk_busy = 0; v5f_mb.dvp_span = 0;
+	uint32_t pause = v5f_mb.chk_idle;   // E23b: nops between two polls of DVP->IFR (0 = back-to-back)
+	while( !v5f_mb.dvp_stop )
+	{
+		uint32_t i = DVP->IFR;
+		if( !i ) { for( uint32_t j = pause; j; j-- ) __asm volatile( "nop" ); continue; }
+		DVP->IFR = i; f |= i;
+		if( !( i & RB_DVP_IF_ROW_DONE ) ) continue;
+		uint32_t c0 = rd_mcycle();
+		if( !k ) c_first = c0;
+		c_last = c0;
+		uint32_t a = base + ( ( k + 2 ) % R ) * chunk * 2u;
+		if( k & 1 ) DVP->DMA_BUF1 = a; else DVP->DMA_BUF0 = a;
+		const uint32_t *p = (const uint32_t *)( base + ( k % R ) * chunk * 2u );
+		uint32_t nb = 0, n = chunk / 2;
+		if( e == 0xffffffffu ) e = p[0] & 0x3ff;
+		uint32_t x = e | ( ( ( e + 1 ) & 0x3ff ) << 16 );
+		for( uint32_t j = 0; j < n; j++ )
+		{
+			uint32_t w = p[j];
+			if( __builtin_expect( w != x, 0 ) )
+			{
+				if( first == 0xffffffffu ) first = k * chunk + 2 * j;
+				nb += ( ( w & 0xffff ) != ( x & 0xffff ) ) + ( ( w >> 16 ) != ( x >> 16 ) );
+				uint32_t h = w >> 16; x = ( ( h + 1 ) & 0x3ff ) | ( ( ( h + 2 ) & 0x3ff ) << 16 );
+			}
+			else x = ( x + 0x00020002u ) & 0x03ff03ffu;
+		}
+		e = x & 0x3ff;
+		bad += nb;
+		k++;
+		busy += rd_mcycle() - c0;
+		v5f_mb.dvp_k = k;
+	}
+	v5f_mb.dvp_k = k; v5f_mb.chk_k = k; v5f_mb.chk_bad = bad; v5f_mb.chk_first = first; v5f_mb.chk_busy = busy;
+	v5f_mb.dvp_span = c_last - c_first; v5f_mb.result = f;
+}
+
 static int v5f_entry( void )
 {
 	v5f_mb.hart = __get_MHARTID();
@@ -108,6 +153,7 @@ static int v5f_entry( void )
 		else if( c == 2 ) r = v5f_bench_alu_itcm( v5f_mb.arg0 );
 		else if( c == 4 ) r = v5f_bench_alu_ram( v5f_mb.arg0 );
 		else if( c == V5F_CMD_DVPCHECK ) v5f_dvp_check();
+		else if( c == V5F_CMD_DVPRUN ) { v5f_dvp_run(); v5f_mb.cmd = 0; v5f_mb.done++; continue; }   // keeps result = flags
 		else if( c == 3 ) r = v5f_bench_mem( (const volatile uint32_t *)v5f_mb.arg1, v5f_mb.arg0, v5f_mb.arg2 );
 		v5f_mb.cycles = rd_mcycle() - c0;
 		v5f_mb.result = r;

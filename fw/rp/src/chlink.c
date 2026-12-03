@@ -13,10 +13,16 @@ static bool busy;
 
 bool chlink_busy(void) { return busy; }
 
+static uint32_t host_baud = 115200;   // last CDC1 line coding from the host (kept across CH32 power cycles)
+
 void chlink_set_baud(uint32_t baud)
 {
-	if (baud >= 1200 && baud <= 3000000) uart_set_baudrate(uart0, baud);
+	if (baud < 1200 || baud > 3000000) return;
+	host_baud = baud;
+	if (ch_power_is_on()) uart_set_baudrate(uart0, baud);
 }
+
+uint32_t chlink_baud(void) { return host_baud; }
 
 void chlink_task(void)
 {

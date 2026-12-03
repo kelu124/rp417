@@ -117,7 +117,7 @@ RAMFN uint32_t dvp_stream( uint32_t chunk, uint32_t ms, uint32_t *bad, uint32_t 
 // E17 (D95): stream into a ring of R = DVP_BUF_SAMPLES / chunk slots (BUF0/BUF1 re-pointed to slot k + 2 after each
 // ROW_DONE) and publish the chunk count in the V5F mailbox; the V5F (started, cmd 5) checks every sample. The V3F does
 // no data check here. Returns chunks seen; *us = first to last ROW_DONE.
-RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t *wait_ms, uint32_t *us, uint32_t *catchup_ms )
+RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t base1, uint32_t *flags, uint32_t *wait_ms, uint32_t *us, uint32_t *catchup_ms )
 {
 	*flags = 0; *wait_ms = 0; *us = 0; *catchup_ms = 0;
 	if( v5f_mb.cmd ) return 0;   // V5F still busy with an earlier command
@@ -125,10 +125,14 @@ RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t 
 	uint32_t R = DVP_BUF_SAMPLES / chunk;
 	dvp_setup( chunk );
 	v5f_mb.dvp_k = 0; v5f_mb.dvp_stop = 0; v5f_mb.chk_k = 0;
-	v5f_mb.arg0 = (uint32_t)dvp_buf; v5f_mb.arg1 = chunk; v5f_mb.arg2 = R;
+	// E22 (D100): base1 != 0 puts odd slots in another SRAM block (R/2 slots each), so the DMA writing slot k and the V5F
+	// reading slot k-1 work in different blocks. Slot s address: linear base0 + s*chunk; split (s&1 ? base1 : base0) + (s>>1)*chunk.
+	uint32_t b0 = (uint32_t)dvp_buf, sh = base1 ? 1 : 0;
+#define SLOT( s ) ( ( sh && ( ( s ) & 1 ) ? base1 : b0 ) + ( ( ( s ) >> sh ) * chunk ) * 2u )
+	v5f_mb.arg0 = b0; v5f_mb.arg1 = chunk; v5f_mb.arg2 = R; v5f_mb.dvp_base1 = base1;
 	v5f_mb.cmd = V5F_CMD_DVPCHECK;
 	uint32_t k = 0, f = 0, t0 = SysTick->CNT, tstart = 0, tend = 0, lim = 3000u * DELAY_MS_TIME;
-	dvp_start( &dvp_buf[0], &dvp_buf[chunk] );
+	dvp_start( (uint16_t *)SLOT( 0 ), (uint16_t *)SLOT( 1 ) );
 	for( ;; )
 	{
 		uint8_t i = DVP->IFR;
@@ -136,7 +140,7 @@ RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t 
 		if( i & RB_DVP_IF_ROW_DONE )
 		{
 			if( !k ) { tstart = SysTick->CNT; lim = ms * DELAY_MS_TIME; *wait_ms = ( tstart - t0 ) / DELAY_MS_TIME; }
-			uint32_t a = (uint32_t)&dvp_buf[( ( k + 2 ) % R ) * chunk];
+			uint32_t a = SLOT( ( k + 2 ) % R );
 			if( k & 1 ) DVP->DMA_BUF1 = a; else DVP->DMA_BUF0 = a;
 			k++;
 			v5f_mb.dvp_k = k;
@@ -152,4 +156,32 @@ RAMFN uint32_t dvp_ring( uint32_t chunk, uint32_t ms, uint32_t *flags, uint32_t 
 	*flags = f | ( DVP->STATUS << 8 );
 	*us = k > 1 ? ( tend - tstart ) * 1000ull / DELAY_MS_TIME : 0;
 	return k;
+#undef SLOT
+}
+
+// E23 (D102): the V5F runs the ring (v5f.c V5F_CMD_DVPRUN); the V3F sets up the DVP, hands over, and meanwhile runs the
+// RAM ALU loop (n = 0x2000 per call) to show what is left for it. Returns chunks; *v3f_loops = ALU calls done in ms.
+RAMFN uint32_t dvp_ring_v5f( uint32_t chunk, uint32_t ms, uint32_t *wait_ms, uint32_t *v3f_loops, uint32_t *stuck )
+{
+	*wait_ms = 0; *v3f_loops = 0; *stuck = 0;
+	if( v5f_mb.cmd ) return 0;
+	if( chunk > 4096 || chunk < 16 || ( chunk & ( chunk - 1 ) ) ) return 0;
+	dvp_setup( chunk );
+	v5f_mb.dvp_k = 0; v5f_mb.dvp_stop = 0;
+	v5f_mb.arg0 = (uint32_t)dvp_buf; v5f_mb.arg1 = chunk; v5f_mb.arg2 = DVP_BUF_SAMPLES / chunk;
+	dvp_start( &dvp_buf[0], &dvp_buf[chunk] );
+	v5f_mb.cmd = V5F_CMD_DVPRUN;
+	uint32_t t0 = SysTick->CNT;
+	while( !v5f_mb.dvp_k && SysTick->CNT - t0 < 3000u * DELAY_MS_TIME ) Delay_Us( 2 );   // stream start (HSYNC)
+	*wait_ms = ( SysTick->CNT - t0 ) / DELAY_MS_TIME;
+	uint32_t t1 = SysTick->CNT, n = 0;
+	static volatile uint32_t sink, n2000 = 0x2000;   // result used and argument volatile, or GCC drops/merges the call (E23)
+	if( v5f_mb.dvp_k ) while( SysTick->CNT - t1 < ms * DELAY_MS_TIME ) { sink += v5f_bench_alu_ram( n2000 ); n++; }
+	*v3f_loops = n;
+	v5f_mb.dvp_stop = 1;
+	uint32_t t2 = SysTick->CNT;
+	while( v5f_mb.cmd && SysTick->CNT - t2 < 1000u * DELAY_MS_TIME ) Delay_Us( 10 );
+	*stuck = v5f_mb.cmd != 0;
+	dvp_stop();
+	return v5f_mb.dvp_k;
 }

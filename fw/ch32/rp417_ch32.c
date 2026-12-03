@@ -270,6 +270,16 @@ static void cmd_sdwtest( uint32_t lba, uint32_t n, uint32_t chunk )
 // E5: sustained writes. Save `win` blocks at lba (<= 256 = 128 KB, kept in dvp_buf), then write `total` blocks in
 // chunks of `chunk` cyclically over the window, timing each sd_write: log2 histogram of the per-chunk latency (bin k =
 // [2^k, 2^(k+1)) us), min/max/total. Verify the last pass, then restore the window and check the restore.
+// E21: FNV-1a of flash words 0..len (RAM code: instruction fetches stay off the flash, only data reads go through it)
+RAMFN static uint32_t flash_fnv( uint32_t len )
+{
+	static volatile uintptr_t base = 0;   // flash at address 0: through a volatile so GCC cannot treat it as a null pointer
+	volatile const uint32_t *p = (volatile const uint32_t *)base;
+	uint32_t h = 2166136261u;
+	for( uint32_t i = 0; i < len / 4; i++ ) h = ( h ^ p[i] ) * 16777619u;
+	return h;
+}
+
 static void cmd_sdstream( uint32_t lba, uint32_t win, uint32_t chunk, uint32_t total )
 {
 	uint8_t *save = (uint8_t *)dvp_buf;
@@ -745,9 +755,10 @@ static void handle_line( char *line )
 	if( !cmd ) return;
 
 	if( !strcmp( cmd, "ping" ) ) printf( "pong\n" );
-	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hclk %lu fpre %d flash actlr %lx ramloops %d\n",
-	                                          (unsigned long)RP417_HSE_HZ, RP417_PLL_MUL, (unsigned long)RP417_PLL_HZ,
-	                                          (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK, RP417_FPRE, (unsigned long)FLASH->ACTLR, RP417_RAMLOOPS );
+	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hpre %d v5f %lu fpre %d hclk %lu flash actlr %lx ramloops %d\n",
+	                                          (unsigned long)RP417_HSE_HZ, RP417_PLL_MUL, (unsigned long)RP417_PLL_HZ, RP417_HPRE,
+	                                          (unsigned long)RP417_V5F_HZ, RP417_FPRE, (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
+	                                          (unsigned long)FLASH->ACTLR, RP417_RAMLOOPS );
 	else if( !strcmp( cmd, "clk" ) )
 		printf( "sysclk %lu hse %lu cfgr0 %08lx\n", (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
 		        (unsigned long)HSE_VALUE, (unsigned long)RCC->CFGR0 );
@@ -797,6 +808,71 @@ static void handle_line( char *line )
 		printf( "cid %08lx %08lx %08lx %08lx\ncsd %08lx %08lx %08lx %08lx\n", (unsigned long)sd.cid[3],
 		        (unsigned long)sd.cid[2], (unsigned long)sd.cid[1], (unsigned long)sd.cid[0], (unsigned long)sd.csd[3],
 		        (unsigned long)sd.csd[2], (unsigned long)sd.csd[1], (unsigned long)sd.csd[0] );
+	else if( !strcmp( cmd, "dvpv5frun" ) )
+	{
+		// dvpv5frun <chunk> <ms> (hex), E23 (D102): the V5F re-arms the DVP ring and checks every chunk; the V3F is free and
+		// runs its RAM ALU loop meanwhile: v3f free % = loops done during the stream vs the same loops with no stream.
+		char *a2 = next_word( &line );
+		uint32_t chunk = arg ? parse_hex( arg ) : 0x400, ms = a2 ? parse_hex( a2 ) : 0x3e8, w, loops, stuck;
+		if( v5f_mb.magic != V5F_MAGIC ) { printf( "err v5f not started\n" ); return; }
+		uint32_t t0 = SysTick->CNT;
+		static volatile uint32_t sink, n2000 = 0x2000;
+		// volatile argument: with a constant one GCC merged the 16 calls into one (pure function), E23b
+		for( int i = 0; i < 16; i++ ) sink += v5f_bench_alu_ram( n2000 );
+		uint32_t ref_us = (uint32_t)( (uint64_t)( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME );   // 16 loops, no stream
+		uint32_t k = dvp_ring_v5f( chunk, ms, &w, &loops, &stuck );
+		uint64_t span = v5f_mb.dvp_span, hz = RP417_V5F_HZ;
+		uint32_t free10 = ref_us ? (uint32_t)( (uint64_t)loops * ref_us * 1000ull / 16u / ( (uint64_t)ms * 1000u ) ) : 0;
+		printf( "dvpv5frun chunk %lu %lu ms: chunks %lu = %lu samples (%lu S/s), ifr %02lx, waited %lu ms; v5f %s bad samples %lu (first %ld), "
+		        "busy %lu.%lu %%; v3f free %lu.%lu %% (%lu loops, ref %lu us per 16)\n",
+		        (unsigned long)chunk, (unsigned long)ms, (unsigned long)k, (unsigned long)( k * chunk ),
+		        (unsigned long)( span ? (uint64_t)( k - 1 ) * chunk * hz / span : 0 ), (unsigned long)v5f_mb.result, (unsigned long)w,
+		        stuck ? "STUCK" : "done", (unsigned long)v5f_mb.chk_bad,
+		        (long)( v5f_mb.chk_first == 0xffffffffu ? -1 : (long)v5f_mb.chk_first ),
+		        (unsigned long)( span ? (uint64_t)v5f_mb.chk_busy * 1000u / span / 10u : 0 ), (unsigned long)( span ? (uint64_t)v5f_mb.chk_busy * 1000u / span % 10u : 0 ),
+		        (unsigned long)( free10 / 10u ), (unsigned long)( free10 % 10u ), (unsigned long)loops, (unsigned long)ref_us );
+	}
+	else if( !strcmp( cmd, "sdfirst" ) )
+	{
+		// sdfirst <lba> <d1 us> <d2 us> [rounds] (hex), E24 (D101): per round sd_init without the throw-away read, then
+		// the first read with delay knobs (d1 before CMD17 with the DMA armed, d2 after its response) into sd_buf+64,
+		// guards of 64 bytes 0xEE on both sides; second read (no delays) into sd_buf+1024 as reference. Read-only.
+		// E24b: optional <pos> <d3 us>: delay at a position before BLOCK_CFG (sd.c SD_DBG: 1..4)
+		char *a2 = next_word( &line ), *a3 = next_word( &line ), *a4 = next_word( &line ), *a5 = next_word( &line ), *a6 = next_word( &line );
+		uint32_t lba = arg ? parse_hex( arg ) : 0, rounds = a4 ? parse_hex( a4 ) : 1, nbad = 0;
+		uint8_t *g = sd_buf, *b1 = sd_buf + 64, *b2 = sd_buf + 1024;
+		for( uint32_t r = 0; r < rounds; r++ )
+		{
+			int fl = sd_init_flush; sd_init_flush = 0; int ie = sd_init(); sd_init_flush = fl;
+			if( ie ) { printf( "init failed %d\n", ie ); return; }
+			uint32_t p3 = a5 ? parse_hex( a5 ) : 0, d3 = a6 ? parse_hex( a6 ) : 0;   // E24c: 5 = before the prefill, 6 = after it
+			// E24d: 7 / 8 = read SDMMC CLK_DIV / STATUS once right after sd_init, 9 = print a line (as `sdinit` does), then d3 us
+			static volatile uint32_t rd;
+			if( p3 == 7 ) rd = SDMMC->CLK_DIV;
+			if( p3 == 8 ) rd = SDMMC->STATUS;
+			if( p3 == 9 ) printf( "init done\n" );
+			if( p3 >= 5 && p3 != 6 ) Delay_Us( d3 );
+			memset( g, 0xee, 64 + 512 + 64 ); memset( b2, 0x55, 512 );
+			if( p3 == 6 ) Delay_Us( d3 );
+			sd_dbg_d1 = a2 ? parse_hex( a2 ) : 0; sd_dbg_d2 = a3 ? parse_hex( a3 ) : 0;
+			sd_dbg_p3 = p3; sd_dbg_d3 = d3;
+			int e1 = sd_read( lba, 1, b1 );
+			sd_dbg_d1 = sd_dbg_d2 = sd_dbg_d3 = sd_dbg_p3 = 0;
+			int e2 = sd_read( lba, 1, b2 );
+			uint32_t nd = 0, f0 = 0xffff, l0 = 0, gb = 0, ga = 0, gfirst = 0xffff;
+			for( uint32_t i = 0; i < 512; i++ ) if( b1[i] != b2[i] ) { if( !nd ) f0 = i; l0 = i; nd++; }
+			for( uint32_t i = 0; i < 64; i++ ) { if( g[i] != 0xee ) { gb++; if( gfirst == 0xffff ) gfirst = i; } if( b1[512 + i] != 0xee ) ga++; }
+			if( nd || gb || ga || e1 || e2 ) nbad++;
+			if( nd || gb || ga || e1 || e2 || r == 0 )
+				printf( "round %lu: e %d/%d, %lu bytes differ (%lx..%lx), guard before %lu (first at -%lu), after %lu; first word read %02x%02x%02x%02x ref %02x%02x%02x%02x\n",
+				        (unsigned long)r, e1, e2, (unsigned long)nd, (unsigned long)f0, (unsigned long)l0, (unsigned long)gb,
+				        (unsigned long)( gfirst == 0xffff ? 0 : 64 - gfirst ), (unsigned long)ga, b1[0], b1[1], b1[2], b1[3], b2[0], b2[1], b2[2], b2[3] );
+		}
+		printf( "sdfirst lba %lu d1 %lu us d2 %lu us pos %lu d3 %lu us: %lu of %lu first reads wrong\n", (unsigned long)lba,
+		        (unsigned long)( a2 ? parse_hex( a2 ) : 0 ), (unsigned long)( a3 ? parse_hex( a3 ) : 0 ),
+		        (unsigned long)( a5 ? parse_hex( a5 ) : 0 ), (unsigned long)( a6 ? parse_hex( a6 ) : 0 ), (unsigned long)nbad, (unsigned long)rounds );
+		sd_init();   // leave the card initialised the normal way (with the throw-away read)
+	}
 	else if( !strcmp( cmd, "sdrd" ) ) cmd_sdrd( arg ? parse_hex( arg ) : 0 );
 	else if( !strcmp( cmd, "sdbench" ) )
 	{
@@ -914,6 +990,22 @@ static void handle_line( char *line )
 		if( arg ) { uint32_t v = parse_hex( arg ); __asm volatile( "csrw 0xbc0, %0" ::"r"( v ) ); __asm volatile( "fence.i" ); }
 		uint32_t r; __asm volatile( "csrr %0, 0xbc0" : "=r"( r ) );
 		printf( "bc0 %08lx\n", (unsigned long)r );
+	}
+	else if( !strcmp( cmd, "flashsum" ) )
+	{
+		// flashsum <len> [reps] (hex), E21 (D99): FNV-1a over 32-bit words of flash from 0 (data reads through the flash
+		// interface at the current SCK_CFG); the host compares with the .bin. Loop in RAM so only the data path is tested.
+		char *a2 = next_word( &line );
+		uint32_t len = arg ? parse_hex( arg ) & ~3u : 0x8000, reps = a2 ? parse_hex( a2 ) : 1, h0 = 0, diff = 0, t0 = SysTick->CNT;
+		for( uint32_t r = 0; r < reps; r++ )
+		{
+			uint32_t h = flash_fnv( len );
+			if( r == 0 ) h0 = h; else if( h != h0 ) diff++;
+		}
+		uint32_t us = (uint32_t)( (uint64_t)( SysTick->CNT - t0 ) * 1000ull / DELAY_MS_TIME );
+		printf( "flashsum len %lu reps %lu: fnv %08lx, reps differing %lu, %lu us (%lu KB/s), actlr %04lx\n", (unsigned long)len,
+		        (unsigned long)reps, (unsigned long)h0, (unsigned long)diff, (unsigned long)us,
+		        (unsigned long)( us ? (uint64_t)len * reps * 1000000u / 1024u / us : 0 ), (unsigned long)FLASH->ACTLR );
 	}
 	else if( !strcmp( cmd, "flashcfg" ) )
 	{
@@ -1076,12 +1168,16 @@ static void handle_line( char *line )
 	}
 	else if( !strcmp( cmd, "dvpv5f" ) )
 	{
-		// dvpv5f <chunk> <ms> (hex), E17 (D95): ring stream, every sample checked live by the V5F (needs `v5f start`)
-		char *a2 = next_word( &line );
+		// dvpv5f <chunk> <ms> [base1] (hex), E17 (D95): ring stream, every sample checked live by the V5F (needs `v5f start`).
+		// E22 (D100): base1 = address of a 64 KB area in another SRAM block for the odd slots (0 = linear ring in dvp_buf).
+		// Allowed: 0x20140000 (block 2: overwrites the sdcheck/sdstream scratch buffers) or 0x20164000 (block 3, free).
+		char *a2 = next_word( &line ), *a3 = next_word( &line );
+		uint32_t base1 = a3 ? parse_hex( a3 ) : 0;
+		if( base1 && base1 != 0x20140000u && base1 != 0x20164000u ) { printf( "err base1\n" ); return; }
 		uint32_t chunk = arg ? parse_hex( arg ) : 0x400, ms = a2 ? parse_hex( a2 ) : 0x3e8, fl, w, us, cu;
 		if( v5f_mb.magic != V5F_MAGIC ) { printf( "err v5f not started\n" ); return; }
-		uint32_t k = dvp_ring( chunk, ms, &fl, &w, &us, &cu );
-		uint64_t cyc = (uint64_t)us * ( RP417_PLL_HZ / 1000000u );   // V5F clock = PLL (E13)
+		uint32_t k = dvp_ring( chunk, ms, base1, &fl, &w, &us, &cu );
+		uint64_t cyc = (uint64_t)us * ( RP417_V5F_HZ / 1000000u );   // V5F clock = PLL / HPRE (E13, E21)
 		printf( "dvpv5f chunk %lu %lu ms: chunks %lu = %lu samples (%lu S/s), ifr|st %04lx, waited %lu ms; v5f %s checked %lu chunks, "
 		        "bad samples %lu (first %ld), lag max %lu of %lu slots, overrun %lu, busy %lu.%lu %% of the stream time, caught up %lu ms after\n",
 		        (unsigned long)chunk, (unsigned long)ms, (unsigned long)k, (unsigned long)( k * chunk ),
@@ -1207,13 +1303,14 @@ int main( void )
 {
 	SystemInit();
 	memset( (void *)&v5f_mb, 0, sizeof v5f_mb );   // E20: block 3 is not zeroed by the startup code (NOLOAD)
-#if FUNCONF_SYSTEM_CORE_CLOCK > 120000000
-	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV4;   // E19: as WeAct's 143.75 MHz V3F setup
-#elif FUNCONF_SYSTEM_CORE_CLOCK > 60000000
-	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | FLASH_ACTLR_LATENCY_HCLK_DIV2;   // as WCH EVT SetSysClock at 100/120 MHz HCLK
+	// E21 (D99): flash interface clock first (SystemInit ran at HCLK = PLL/4 with ch32fun's setting), then HPRE, then FPRE:
+	// every step only lowers a clock or raises HCLK to its final value with the final flash setting already in place.
+	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | RP417_FLASH_SCK;
+#if RP417_HPRE == 2
+	RCC->CFGR0 = ( RCC->CFGR0 & ~RCC_HPRE ) | RCC_HPRE_DIV2;   // V5F = SYSCLK / 2
 #endif
 #if RP417_FPRE == 2
-	RCC->CFGR0 = ( RCC->CFGR0 & ~RCC_FPRE ) | RCC_FPRE_DIV2;   // E19 (D97): V3F = HCLK = SYSCLK / 2 (flash clock set first)
+	RCC->CFGR0 = ( RCC->CFGR0 & ~RCC_FPRE ) | RCC_FPRE_DIV2;   // E19 (D97): V3F = HCLK = V5F clock / 2
 #endif
 	// D90: FLASH enhanced read mode (RM V1.8 46.3, ACTLR EHMOD bit 7, needs the FPEC keys): V3F code from flash +17 %.
 	// The firmware never erases/programs flash (UART ISP runs in the bootloader after a reset, which exits the mode).

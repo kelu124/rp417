@@ -9,6 +9,47 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E21–E24: clock limits, DVP ring split, V5F-run DVP ring, SD first-read cause (D99–D102)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-1-clocks-v5fdvp-sdorder` (final sources, 7 CH32 builds, `results.txt`).
+- **Learned so far (E21):**
+  - Clock chain (RM V1.8 §3 clock tree): SYSCLK → HPRE → V5F (CORE1) → FPRE → V3F/HCLK. x40 + HPRE /2 + FPRE /2:
+    `v5f stat` measures 239.99 MHz (mcycle vs SysTick), V3F/HCLK 120 MHz: both inside DS V1.9 (V5F ≤ 400, bus ≤ 160).
+  - RM V1.8 46.4.1 FLASH_ACTLR SCK_CFG: HCLK/1 recommended for HCLK ≤ 75 MHz, HCLK/2 ≤ 150 MHz, HCLK/4 "HCLK max
+    150 MHz, not recommended" for reads. So the E19 156 MHz build reads flash outside the RM range.
+  - Flash data reads (FNV over the 32 KB image, 32 times) match the host at every SCK that keeps the chip running.
+    V3F flash-code loop (ms) vs SCK: HCLK 96 MHz: /4 415, /2 218, /1 120; 120 MHz: /4 332, /2 175, /1 hangs;
+    144 MHz: /4 277, /2 146, /1 resets the chip; 156 MHz: /4 255, /2 134, /1 resets the chip. RAM loop unaffected.
+  - x24 + FPRE /2 = V3F 144 MHz, V5F 288 MHz, flash /2 (in RM range): selftest 11/11, SD incl. CMD6, ADC1 5.13 MS/s,
+    HSADC 96 MHz 19.1 MS/s, DVP 75 MHz clean, 35 °C.
+  - Flash at 96 MHz (SCK /1 at HCLK 96, above the RM 75 MHz recommendation) is marginal: one boot ran every check
+    except `fcnt` (read 102.7 MHz for the RP's 12.5 MHz), the next hung on `fcnt`, and a runtime switch to /1 hung.
+    At /2 `fcnt` reads +27.8 ppm again. The data-read checksum passed at /1 every time it ran: only code fetch fails.
+- **E22 (DVP ring over two SRAM blocks):** odd slots in block 2 or 3, even in block 1, so the V5F reads the block
+  the DMA is not writing: V5F check load 65.1 → 59.5 % (96 MHz, 1024-sample chunks), 71.5 → 67.3 % (128),
+  78.4 → 79 % (64); 44.7 → 43.0 % at 156 MHz. Contention with the DMA costs at most ~6 points: the load is the shared
+  bus rate (HCLK-paced reads, E19), not the block.
+- **E24 (SD first read):** busy-waits of 1–200 µs before CMD17 (DMA armed) or after its response change nothing:
+  all-RAM build 0/10 wrong at every delay, flash build 10/10 wrong at every delay (also 0 µs). The DMA never writes
+  bytes 0..3 (0xEE prefill stays, ±64-byte guards untouched): the first word is dropped, not misplaced. The slow step is
+  elsewhere. Function bisect (one SD function in flash each, `RP417_SD_FLASHFN`): sd_gap, sd_cmd, sd_wait_data in
+  flash → 0/10 wrong; sd_read in flash → 10/10. So the slow step is inside sd_read before BLOCK_CFG (RST_LGC pulse,
+  INT_FG clear, DMA_BEG1, TRAN_MODE writes). Position sweep (all-RAM build): a busy-wait of 2, 20 or 200 µs at ANY
+  point between sd_read's entry (after the DAT0 check, before RST_LGC) and the BLOCK_CFG write → 10/10 wrong; after
+  BLOCK_CFG (before or after CMD17) → 0/10. Also 1 µs–100 ms before the buffer prefill → 10/10, and a few added
+  instructions in the test command flipped the no-delay case from 0/10 to 10/10.
+  **Cause: register order.** WCH EVT `SD_ReadSingleBlock` writes BLOCK_CFG (0 first, then the count) and only then
+  DMA_BEG1. With DMA_BEG1 written after BLOCK_CFG: 0/120 wrong in every build (RAM/flash code, 48/96 MHz) and at every
+  delay. Bisect: zeroing BLOCK_CFG first alone does not help (10/10); the DMA address after BLOCK_CFG alone does (0/10).
+  So a BLOCK_CFG write (with a count) evidently re-latches the SDMMC DMA pointer and on the first transfer after init a
+  DMA_BEG1 written before it is not honoured for the first word unless the write lands within ~1 µs: write DMA_BEG1 last.
+- **E23 (V5F runs the DVP ring alone):** V5F re-arms (DVP->DMA_BUFx from hart 1 works) and checks inline: 0 bad
+  samples down to 64-sample chunks at 75 MS/s at 96 and 156 MHz (busy 57–71 % / 50–63 %); 32 fails. But the V3F's RAM
+  "free" figure first read 6.3 % everywhere: a measurement error (GCC merged the 16 identical reference calls of a
+  pure RAM function into one; fixed with a volatile argument). Recomputed: 1803 calls × 1.124 ms = 2.03 s at 96 MHz,
+  2929 × 0.699 ms = 2.05 s at 156 MHz: the V3F runs at full speed while the V5F owns the stream. A pause of 0–100 nops
+  between the V5F's DVP->IFR polls changes neither the V3F nor the stream: back-to-back polling of a peripheral
+  register does not lock the V3F out (unlike a shared-RAM word, E17).
+
 ## 2026-12-02 — E20: shared SRAM split by 128 KB block (D98)
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-02-13-sram-split`. Decision: D98.
 - **Setup:** `fw/ch32/rp417_sram_split.ld` cuts the shared 512 KB into 0x20100000 / 0x20120000 / 0x20140000 / 0x20160000:

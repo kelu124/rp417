@@ -27,3 +27,7 @@ reliability) need hardware changes and have no page yet.
 - [E18](E18.md) — 2026-12-02 — SD first read after init — The first read after init misses bytes 0–3 whenever the code is slow (flash, or 48 MHz); never from RAM at 96 MHz; throw-away read kept.
 - [E19](E19.md) — 2026-12-02 — V3F at 156 MHz — PLL ×26 + FPRE /2: V3F 156 MHz passes every check; the V5F drops to 312 MHz (shared PLL), so ×32 stays the default.
 - [E20](E20.md) — 2026-12-02 — Shared SRAM split by 128 KB block — Code, DVP buffer, ADC/SD buffers and the V5F mailbox in separate SRAM blocks: 75 MS/s DVP streams with 32-sample chunks at 96 MHz (were all bad), V5F-checked 32-sample chunks at 156 MHz.
+- [E21](E21.md) — 2026-12-03 — Clock limits — ×40 now V5F 240 / V3F 120 MHz; flash clock per RM; ×24 = 144 MHz is the fastest in-spec V3F; ×26 flagged (flash above 150 MHz HCLK).
+- [E22](E22.md) — 2026-12-03 — DVP ring split — V5F check load only ≤ 6 points lower: the shared bus, not the block, sets it. Option only.
+- [E23](E23.md) — 2026-12-03 — V5F-run DVP — re-arm + check from hart 1, 64-sample chunks at 75 MS/s, V3F fully free.
+- [E24](E24.md) — 2026-12-03 — SD register order — DMA address must be written after BLOCK_CFG (WCH order): 0/120 wrong; throw-away read off.

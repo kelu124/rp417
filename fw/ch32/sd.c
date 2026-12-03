@@ -13,7 +13,12 @@
 #ifndef RP417_SD_RSTLGC
 #define RP417_SD_RSTLGC 1   // E18: build with 0 to test without the D86 RST_LGC pulse before each read
 #endif
-int sd_init_flush = 1;      // E18 (D96): 1 = throw-away read at the end of sd_init (`sdinit 0` clears it)
+#ifndef RP417_SD_WCHORDER
+#define RP417_SD_WCHORDER 1   // E24 (D101): DMA address after BLOCK_CFG (WCH order, default); 0 = old order (first read after
+                              // init loses its first word), 2/3 = bisect variants (see sd_read)
+#endif
+uint32_t sd_dbg_d1, sd_dbg_d2, sd_dbg_d3, sd_dbg_p3;   // E24b: d3 us at position p3 (1 before DMA_BEG1, 2 after it, 3 after TRAN_MODE, 4 before RST_LGC)   // E24 (D101): busy-wait µs before CMD17 (DMA armed) / after its response; 0 = none
+int sd_init_flush = !RP417_SD_WCHORDER;   // D101: the throw-away read is only needed with the old register order      // E18 (D96): 1 = throw-away read at the end of sd_init (`sdinit 0` clears it)
 
 #define RESP_NONE 0x0000
 #define RESP_136  0x0100
@@ -29,9 +34,36 @@ SRAM_BLK( 2 ) __attribute__( ( aligned( 16 ) ) ) uint8_t sd_buf[SD_BUF_BLOCKS * 
 
 static inline __attribute__( ( always_inline ) ) uint32_t now_us( void ) { return SysTick->CNT / DELAY_US_TIME; }   // deltas only (wraps)
 
+// E24 (D101): RP417_SD_FLASHFN = bit mask of SD functions kept in flash (slow code) to bisect the first-read glitch:
+// 1 sd_gap, 2 sd_cmd, 4 sd_wait_data, 8 sd_read. Default 0 (all in RAM with RP417_RAMLOOPS=1).
+#ifndef RP417_SD_FLASHFN
+#define RP417_SD_FLASHFN 0
+#endif
+#define SDFN_FLASH __attribute__( ( noinline ) )
+#if RP417_SD_FLASHFN & 1
+#define SDFN_GAP SDFN_FLASH
+#else
+#define SDFN_GAP RAMFN
+#endif
+#if RP417_SD_FLASHFN & 2
+#define SDFN_CMD SDFN_FLASH
+#else
+#define SDFN_CMD RAMFN
+#endif
+#if RP417_SD_FLASHFN & 4
+#define SDFN_WAIT SDFN_FLASH
+#else
+#define SDFN_WAIT RAMFN
+#endif
+#if RP417_SD_FLASHFN & 8
+#define SDFN_READ SDFN_FLASH
+#else
+#define SDFN_READ RAMFN
+#endif
+
 // >= 16 SD clocks of gap between a response and the next command (spec Ncc >= 8). Low-speed mode at div 31 is
 // ~97 kHz (SYSPLL 192 MHz on rev A), so 16 clocks ~ 165 us; high-speed mode needs only a few us.
-RAMFN static void sd_gap( void )
+SDFN_GAP static void sd_gap( void )
 {
 	uint32_t t0 = now_us();
 	while( !( SDMMC->STATUS & SDMMC_CMDSTA ) && now_us() - t0 < 5000 ) ;   // CMD line back high
@@ -39,7 +71,7 @@ RAMFN static void sd_gap( void )
 }
 
 // Send a command and wait for CMDDONE or a command error. Returns 0, or the INT_FG error bits.
-RAMFN uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
+SDFN_CMD uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
 {
 	sd_gap();
 	SDMMC->INT_FG = SDMMC_IF_CMDDONE | F_ERR;
@@ -56,7 +88,7 @@ RAMFN uint32_t sd_cmd( uint8_t idx, uint32_t arg, uint16_t flags )
 }
 
 // Wait for TRANDONE (or a data error) for up to ms. 0 = ok.
-RAMFN static uint32_t sd_wait_data( uint32_t ms )
+SDFN_WAIT static uint32_t sd_wait_data( uint32_t ms )
 {
 	uint32_t t0 = now_us();
 	while( 1 )
@@ -171,14 +203,14 @@ int sd_init( void )
 	sd_set_clock( 1, sd_div_for( 24000000 ) );   // 8 at PLL 192 MHz
 	sd.ok = 1;
 
-	// Board #1: the first data transfer after init leaves bytes 0..3 and 0x1f0..0x1ff of the buffer unwritten (DMA/FIFO
-	// start-up, not understood yet); every later transfer is complete. Do one throw-away read so callers never see it.
+	// Board #1: with the DMA address written before BLOCK_CFG, the first data transfer after init left bytes 0..3 unwritten
+	// (B2/E18). E24 (D101): writing DMA_BEG1 after BLOCK_CFG (WCH EVT order) fixes it; the throw-away read stays as an option.
 	if( sd_init_flush ) sd_read( 0, 1, sd_buf );
 	return 0;
 }
 
 // Read n blocks (CMD17 for one, CMD18 + CMD12 for more: rp569 found a single-block CMD18 never raises TRANDONE).
-RAMFN int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
+SDFN_READ int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 {
 	if( !sd.ok || !n || lba + n > sd.sectors ) return -1;
 	uint32_t addr = sd.hc ? lba : lba * 512;
@@ -189,16 +221,47 @@ RAMFN int sd_read( uint32_t lba, uint32_t n, uint8_t *buf )
 	// D86: reset the transmit/receive logic first (CONTROL RST_LGC, RM 33.3.4). In high-speed mode the data the card
 	// streams after the last block of a CMD18, until CMD12 stops it, stays in the controller and corrupts the next read
 	// of a different length (3rd block from byte ~240 for 64 after 1; 1 after 32 fails with INT_FG 0x8080).
+#define SD_DBG( p ) do { if( sd_dbg_p3 == ( p ) && sd_dbg_d3 ) { uint32_t t_ = now_us(); while( now_us() - t_ < sd_dbg_d3 ) ; } } while( 0 )
+	SD_DBG( 4 );
 #if RP417_SD_RSTLGC
 	SDMMC->CONTROL |= SDMMC_RST_LGC;
 	SDMMC->CONTROL &= ~SDMMC_RST_LGC;
 #endif
 	SDMMC->INT_FG = 0xffff;
-	SDMMC->DMA_BEG1 = (uint32_t)buf;
+	SD_DBG( 1 );
+#if RP417_SD_WCHORDER == 1
+	// E24 (D101): WCH EVT SD_ReadSingleBlock order: BLOCK_CFG = 0 first ("MUST Config to 0 first"), TRAN_MODE, then
+	// BLOCK_CFG with the count, and the DMA address last.
+	SDMMC->BLOCK_CFG = 0;
+	SD_DBG( 2 );
 	SDMMC->TRAN_MODE = 0;   // card -> controller
+	SD_DBG( 3 );
 	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+#elif RP417_SD_WCHORDER == 2   // E24 bisect: BLOCK_CFG = 0 first, DMA address before BLOCK_CFG (as ours)
+	SDMMC->BLOCK_CFG = 0;
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+	SD_DBG( 2 );
+	SDMMC->TRAN_MODE = 0;
+	SD_DBG( 3 );
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+#elif RP417_SD_WCHORDER == 3   // E24 bisect: no zeroing, DMA address after BLOCK_CFG
+	SD_DBG( 2 );
+	SDMMC->TRAN_MODE = 0;
+	SD_DBG( 3 );
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+#else
+	SDMMC->DMA_BEG1 = (uint32_t)buf;
+	SD_DBG( 2 );
+	SDMMC->TRAN_MODE = 0;   // card -> controller
+	SD_DBG( 3 );
+	SDMMC->BLOCK_CFG = ( 512u << 16 ) | n;
+#endif
+	if( sd_dbg_d1 ) { uint32_t t = now_us(); while( now_us() - t < sd_dbg_d1 ) ; }
 	uint32_t e = sd_cmd( n == 1 ? 17 : 18, addr, CHK | RESP_48 );
 	if( e ) { sd.last_flags = e; return -3; }
+	if( sd_dbg_d2 ) { uint32_t t = now_us(); while( now_us() - t < sd_dbg_d2 ) ; }
 	e = sd_wait_data( 100 + 10 * n );
 	if( n > 1 ) sd_cmd( 12, 0, CHK | RESP_R1b );
 	SDMMC->INT_FG = 0xffff;
@@ -252,9 +315,15 @@ int sd_cmd6( uint32_t mode, uint32_t fn, uint8_t *st )
 	if( !sd.ok ) return -1;
 	if( sd_wait_ready( 500 ) ) return -2;
 	SDMMC->INT_FG = 0xffff;
+#if RP417_SD_WCHORDER
+	SDMMC->TRAN_MODE = 0;
+	SDMMC->BLOCK_CFG = ( 64u << 16 ) | 1;
+	SDMMC->DMA_BEG1 = (uint32_t)st;   // D101: DMA address after BLOCK_CFG
+#else
 	SDMMC->DMA_BEG1 = (uint32_t)st;
 	SDMMC->TRAN_MODE = 0;
 	SDMMC->BLOCK_CFG = ( 64u << 16 ) | 1;
+#endif
 	uint32_t e = sd_cmd( 6, ( mode << 31 ) | 0x00fffff0u | ( fn & 0xf ), CHK | RESP_48 );
 	if( e ) { sd.last_flags = e; return -3; }
 	e = sd_wait_data( 200 );

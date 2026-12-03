@@ -26,6 +26,11 @@ also needs `pyusb`. Run with `python3 -I`.
 | `sdfirst.py` | E18 (D96): first SD read after `sdinit 0` (no throw-away read) vs the second, per build (clock × code location × RST_LGC); read-only |
 | `clockspeed.py` | E6 (D83) / E19 (D97): flash each CH32 clock build (name contains `mul<N>`), then timebase, selftest, SD, ADC, HSADC, DVP, temperature |
 | `sramsplit.py` | E20 (D98): split vs unsplit SRAM layout: DVP streams with shrinking chunks (V5F off, then checking), V3F RAM loop under V5F polling, moved buffers (ADC, dual ADC, SD, DVP capture) |
+| `clockspec.py` | E21 (D99): clock builds in DS/RM limits: V5F clock measured, flash checksum + flash/RAM code speed at each flash SCK_CFG, then `clockspeed.py` |
+| `dvpsplit.py` | E22 (D100): V5F DVP check load, ring linear in one SRAM block vs odd slots in another block |
+| `dvpv5frun.py` | E23 (D102): the V5F runs the DVP ring alone (re-arm + check), V3F free time; `--pauses` sweeps the V5F poll pause |
+| `sdgap.py` | E24 (D101): SD first-read glitch: delay knobs inside sd_read (`--pos`), function bisect builds (`--quick`) |
+| `usb3test.py` | E7: USB3 on J1 with the WCH CH372Device example (`fw/usb3/build.sh`): `check` HSE = 25 MHz (USBSS_PLL reference), `flash`, `host` (link speed, verified loopback, EP3 IN/OUT MB/s), `restore` |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

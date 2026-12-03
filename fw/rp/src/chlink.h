@@ -12,3 +12,4 @@ int ch_cmd(const char *line, char *data, size_t data_len, uint32_t timeout_ms);
 void chlink_task(void);           // UART <-> CDC1 bridge pump
 bool chlink_busy(void);
 void chlink_set_baud(uint32_t baud);
+uint32_t chlink_baud(void);       // CDC1 baud set by the host (115200 until it sets one); used at CH32 power-on

@@ -1,6 +1,7 @@
 // rp417 RP2354B supervisor — board-level control (power, reset, switches, monitors).
 #include "board.h"
 #include "si5351.h"
+#include "chlink.h"
 
 #include "pico/stdlib.h"
 #include "hardware/adc.h"
@@ -54,7 +55,7 @@ void ch_lines_release(void)
 
 void ch_lines_enable(void)
 {
-	uart_init(uart0, 115200);
+	uart_init(uart0, chlink_baud());   // the host's CDC1 baud survives a CH32 power cycle (was 115200 always)
 	gpio_set_function(PIN_UART_TX, GPIO_FUNC_UART);
 	gpio_set_function(PIN_UART_RX, GPIO_FUNC_UART);
 	gpio_pull_up(PIN_UART_RX);   // idle high if the CH32 has PA9 floating (e.g. in reset)

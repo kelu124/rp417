@@ -16,7 +16,8 @@ typedef struct {
 } sd_card_t;
 
 extern sd_card_t sd;
-extern int sd_init_flush;   // E18: throw-away read at the end of sd_init (default 1)
+extern uint32_t sd_dbg_d1, sd_dbg_d2, sd_dbg_d3, sd_dbg_p3;   // E24: delay knobs inside sd_read
+extern int sd_init_flush;   // E18 throw-away read at the end of sd_init; D101: default 0 with RP417_SD_WCHORDER (fixed), 1 with the old order
 extern uint8_t sd_buf[];            // DMA buffer, SD_BUF_BLOCKS x 512 bytes, 16-byte aligned
 #define SD_BUF_BLOCKS 64
 
