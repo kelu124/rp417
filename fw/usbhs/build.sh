@@ -12,17 +12,22 @@
 #      the EVT SystemInit makes PLLCLK = HSE x 16, 192 MHz from 12 MHz, so n = 8), and the lock wait is bounded and
 #      printed (RCC USBHS_PLLRDY sets for any input, D84: the line is a log, not a check). PLLCFGR2 is written directly:
 #      the EVT RCC_USBHSPLLReferConfig() does not shift its argument into REFSEL [3:2] (E27: 24M left ref = 25 MHz).
-# Output: fw/usbhs/build/$OUT.bin (default usbhs_ch372; + .elf, .map, patched sources in build/src).
+#   6. APP=stream only (E28): fw/usbhs/stream.c replaces Common/hardware.c (DVP -> EP1 IN stream, commands on EP1 OUT)
+#      and EP1 IN is put in burst mode (UEP_TX_BURST/_MODE, RM V1.8 25.2.1.17-18, as the OpenSourceLogic analyzer).
+# CFLAGS_EXTRA: extra compiler flags (E28: -DRP417_RING_OFS=16 rebuilds the misaligned ring).
+# Output: fw/usbhs/build/$OUT.bin (default usbhs_ch372, APP=stream: usbhs_stream; + .elf, .map, patched sources in
+# build/src_$APP).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 EVT=${EVT:-$HERE/../../projects/sdk/ch32h417-evt}
 HSE_HZ=${HSE_HZ:-12000000}
-OUT=${OUT:-usbhs_ch372}
+APP=${APP:-ch372}
+case $APP in ch372) OUT=${OUT:-usbhs_ch372};; stream) OUT=${OUT:-usbhs_stream};; *) echo "APP=ch372|stream"; exit 1;; esac
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$HERE" log -1 --format=%ct)}   # pins __DATE__/__TIME__
 EX=$EVT/examples/USBHS/DEVICE/CH372Device
 B=$HERE/build
-S=$B/src
-O=$B/obj
+S=$B/src_$APP
+O=$B/obj_$APP
 [ -d "$EX" ] || { echo "WCH EVT clone missing: $EX (run projects/clone.sh)"; exit 1; }
 mkdir -p "$S" "$O"
 for d in Core Debug Ld Peripheral Startup; do cp -r "$EVT/wch/$d" "$S/"; done
@@ -66,11 +71,23 @@ s = s.replace(o, n)
 if '#include "debug.h"' not in s: s = '#include "debug.h"\n' + s
 open(p, "w").write(s)
 PY
+if [ "$APP" = stream ]; then
+	cp "$HERE/stream.c" "$S/Common/hardware.c"
+	python3 - "$S/Common/ch32h417_usbhs_device.c" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+o = "    USBHSD->UEP_RX_TOG_AUTO = USBHS_UEP1_R_EN | USBHS_UEP3_R_EN | USBHS_UEP5_R_EN;\n"
+assert s.count(o) == 1, "USBHS_Device_Endp_Init changed upstream"
+s = s.replace(o, o + "    USBHSD->UEP_TX_BURST = USBHS_UEP1_T_EN;        /* rp417 E28: EP1 IN burst, no zero-length packet */\n"
+                     "    USBHSD->UEP_TX_BURST_MODE = USBHS_UEP1_T_EN;\n")
+open(p, "w").write(s)
+PY
+fi
 
 G=riscv-none-elf-gcc
 ARCH="-march=rv32imac_zicsr_zifencei -mabi=ilp32"
 CF="$ARCH -msmall-data-limit=8 -Os -g -ffunction-sections -fdata-sections -fno-common -std=gnu99 -DCore_V3F
-    -DHSE_VALUE=${HSE_HZ}u -I$S/V3F/User -I$S/Common -I$S/Debug -I$S/Core -I$S/Peripheral/inc"
+    -DHSE_VALUE=${HSE_HZ}u ${CFLAGS_EXTRA:-} -I$S/V3F/User -I$S/Common -I$S/Debug -I$S/Core -I$S/Peripheral/inc"
 objs=()
 for f in "$S"/V3F/User/*.c "$S"/Common/*.c "$S"/Peripheral/src/*.c "$S"/Core/*.c "$S"/Debug/*.c \
          "$S"/Startup/startup_ch32h417_v3f.S; do

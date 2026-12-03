@@ -1,0 +1,160 @@
+## E28 run 1: first build (ring 16-byte aligned at 0x20112ad0 = today's usbhs_stream_ofs16 layout), gen + DVP, pyusb reads of 1 MiB allocated per call
+flash: reset
+UART: rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:  28.54 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 2048 n 32768 sent 32768
+  burst   8192 B:  34.54 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  36.56 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  37.34 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  37.71 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:   0.00 MB/s, no data ERR [Errno 110] Operation timed out | no UART
+  burst   8192 B:  34.55 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  36.76 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  37.64 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  38.67 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  capsel rp
+  cnt run 5000000.0                        ->  10.00 MB/s ( 5.00 MS/s), 19.1 MiB, 9998336 samples, 684 steps != +1, 0 with bits above 10 (first at 131063: [124, 125, 126, 0, 0])
+      rp417 stream dvp chunk 4096 n 2441 done 2441 sent 2441 bursts 2390 maxbacklog 6/32 OK flags 03 status 00
+  cnt run 10000000.0                       ->  20.01 MB/s (10.00 MS/s), 38.1 MiB, 19996672 samples, 1368 steps != +1, 0 with bits above 10 (first at 131063: [519, 520, 521, 0, 0])
+      rp417 stream dvp chunk 4096 n 4882 done 4882 sent 4882 bursts 4595 maxbacklog 12/32 OK flags 03 status 00
+  cnt run 12500000.0                       ->  25.00 MB/s (12.50 MS/s), 47.7 MiB, 24997888 samples, 1710 steps != +1, 0 with bits above 10 (first at 131063: [776, 777, 778, 0, 0])
+      rp417 stream dvp chunk 4096 n 6103 done 6103 sent 6103 bursts 5258 maxbacklog 20/32 OK flags 03 status 00
+  cnt run 15000000.0                       ->  30.01 MB/s (15.01 MS/s), 57.2 MiB, 29999104 samples, 2052 steps != +1, 0 with bits above 10 (first at 131063: [648, 649, 650, 0, 0])
+      rp417 stream dvp chunk 4096 n 7324 done 7324 sent 7324 bursts 5580 maxbacklog 25/32 OK flags 03 status 00
+  cnt run 18750000.0                       ->   3.20 MB/s ( 1.60 MS/s), 6.0 MiB, 3153920 samples, 216 steps != +1, 0 with bits above 10 (first at 131063: [86, 87, 88, 0, 0]) ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 9155 done 798 sent 768 bursts 506 maxbacklog 30/32 OVERRUN flags 03 status 11
+  cnt run 25000000.0                       ->   0.02 MB/s ( 0.01 MS/s), 1.0 MiB, 540672 samples, 36 steps != +1, 0 with bits above 10 (first at 131063: [765, 766, 767, 0, 0]) ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 12207 done 158 sent 128 bursts 40 maxbacklog 30/32 OVERRUN flags 03 status 11
+
+## E28 run 2: same build, 5 MHz saved and analysed: the 8 bad samples per ring pass are the last 16 bytes of the ring (index 131064..131071), zeros, replaced not shifted
+
+## E28 run 3: ring 32-byte aligned (usbhs_stream.bin), same host reader
+flash: usbhs_stream.bin reset
+UART: rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:  28.72 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 2048 n 32768 sent 32768
+  burst   8192 B:  34.55 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  36.58 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  37.24 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  38.06 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  pwr cycle 300
+  cnt run 5000000.0                        ->  10.00 MB/s ( 5.00 MS/s), 19.1 MiB, 9998336 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 2441 done 2441 sent 2441 bursts 2390 maxbacklog 7/32 OK flags 03 status 00
+  cnt run 10000000.0                       ->  20.00 MB/s (10.00 MS/s), 38.1 MiB, 19996672 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 4882 done 4882 sent 4882 bursts 4586 maxbacklog 14/32 OK flags 03 status 00
+  cnt run 12500000.0                       ->  25.00 MB/s (12.50 MS/s), 47.7 MiB, 24997888 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 6103 done 6103 sent 6103 bursts 5231 maxbacklog 21/32 OK flags 03 status 00
+  cnt run 15000000.0                       ->  30.01 MB/s (15.00 MS/s), 57.2 MiB, 29999104 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 7324 done 7324 sent 7324 bursts 5852 maxbacklog 24/32 OK flags 03 status 11
+  cnt run 16670000.0                       ->  33.34 MB/s (16.67 MS/s), 63.6 MiB, 33337344 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 8139 done 8139 sent 8139 bursts 5351 maxbacklog 27/32 OK flags 03 status 00
+  cnt run 18750000.0                       ->   3.20 MB/s ( 1.60 MS/s), 6.0 MiB, 3158016 samples, 0 steps != +1, 0 with bits above 10 ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 9155 done 798 sent 768 bursts 299 maxbacklog 30/32 OVERRUN flags 03 status 11
+
+## E28 run 4: A/B: usbhs_stream_ofs16.bin (ring 16 B off a 32 B boundary) reproduces; then aligned with 4 MiB host reads (allocated per call): overrun at the first read boundary
+flash: usbhs_stream_ofs16.bin reset
+UART: rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 1.0 s per rate
+  pwr cycle 300
+  cnt run 5000000.0                        ->  10.01 MB/s ( 5.01 MS/s), 9.5 MiB, 4997120 samples, 342 steps != +1, 0 with bits above 10 (first at 131063: [377, 378, 379, 0, 0])
+      rp417 stream dvp chunk 4096 n 1220 done 1220 sent 1220 bursts 1196 maxbacklog 8/32 OK flags 03 status 00
+  cnt run 10000000.0                       ->  20.02 MB/s (10.01 MS/s), 19.1 MiB, 9998336 samples, 684 steps != +1, 0 with bits above 10 (first at 131063: [623, 624, 625, 0, 0])
+      rp417 stream dvp chunk 4096 n 2441 done 2441 sent 2441 bursts 2220 maxbacklog 17/32 OK flags 03 status 00
+flash: usbhs_stream.bin reset
+UART: rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:  29.22 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 2048 n 32768 sent 32768
+  burst   8192 B:  35.36 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  37.27 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  38.24 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  38.50 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  pwr cycle 300
+  cnt run 16670000.0                       ->   0.01 MB/s ( 0.00 MS/s), 4.0 MiB, 2101248 samples, 0 steps != +1, 0 with bits above 10 ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 8139 done 542 sent 512 bursts 513 maxbacklog 30/32 OVERRUN flags 03 status 11
+  cnt run 17500000.0                       ->   0.01 MB/s ( 0.00 MS/s), 4.0 MiB, 2101248 samples, 0 steps != +1, 0 with bits above 10 ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 8544 done 542 sent 512 bursts 513 maxbacklog 30/32 OVERRUN flags 03 status 00
+  cnt run 18750000.0                       ->   6.81 MB/s ( 3.40 MS/s), 16.0 MiB, 8392704 samples, 0 steps != +1, 0 with bits above 10 ERR [Errno 110] Operation timed out
+      rp417 stream dvp chunk 4096 n 9155 done 2078 sent 2048 bursts 1776 maxbacklog 30/32 OVERRUN flags 03 status 00
+
+## E28 run 5: host reads into preallocated buffers (this dvpusb.py), 1 MiB and 4 MiB
+#### prealloc, host reads 1048576
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:  30.49 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 2048 n 32768 sent 32768
+  burst   8192 B:  37.73 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  40.25 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  41.06 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  41.65 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  capsel rp
+  cnt run 16670000.0                       ->  33.36 MB/s (16.68 MS/s), 63.6 MiB, 33337344 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 8139 done 8139 sent 8139 bursts 7158 maxbacklog 22/32 OK flags 03 status 11
+  cnt run 17500000.0                       ->  35.04 MB/s (17.52 MS/s), 66.8 MiB, 34996224 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 8544 done 8544 sent 8544 bursts 7337 maxbacklog 16/32 OK flags 03 status 11
+  cnt run 18750000.0                       ->  37.51 MB/s (18.76 MS/s), 71.5 MiB, 37498880 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9155 done 9155 sent 9155 bursts 6951 maxbacklog 23/32 OK flags 03 status 00
+#### prealloc, host reads 4194304
+## gen: RAM counter buffer, EP1 IN burst, no DVP
+  burst   2048 B:  30.80 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 2048 n 32768 sent 32768
+  burst   8192 B:  38.19 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 8192 n 8192 sent 8192
+  burst  16384 B:  40.93 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 16384 n 4096 sent 4096
+  burst  32768 B:  42.13 MB/s, 33554432 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 32768 n 2048 sent 2048
+  burst  63488 B:  42.74 MB/s, 33553408 samples, 0 steps != +1, 0 with bits above 10 | rp417 stream gen len 63488 n 1057 sent 1057
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  capsel rp
+  cnt run 16670000.0                       ->  33.31 MB/s (16.65 MS/s), 63.6 MiB, 33337344 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 8139 done 8139 sent 8139 bursts 7423 maxbacklog 22/32 OK flags 03 status 00
+  cnt run 17500000.0                       ->  35.03 MB/s (17.51 MS/s), 66.8 MiB, 34996224 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 8544 done 8544 sent 8544 bursts 7635 maxbacklog 25/32 OK flags 03 status 00
+  cnt run 18750000.0                       ->  37.52 MB/s (18.76 MS/s), 71.5 MiB, 37498880 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9155 done 9155 sent 9155 bursts 7536 maxbacklog 25/32 OK flags 03 status 00
+
+## E28 run 6: 19.5-21.5 MHz, bursts 32 KB vs 63.5 KB
+#### burst 32768, host reads 4 MiB
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  cnt run 19500000.0                       ->  39.01 MB/s (19.50 MS/s), 74.4 MiB, 38998016 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9521 done 9521 sent 9521 bursts 7186 maxbacklog 30/32 OK flags 03 status 11
+  cnt run 20000000.0                       ->  40.01 MB/s (20.01 MS/s), 76.3 MiB, 39997440 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9765 done 9765 sent 9765 bursts 6301 maxbacklog 29/32 OK flags 03 status 00
+  cnt run 20500000.0                       ->  40.98 MB/s (20.49 MS/s), 78.2 MiB, 40996864 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10009 done 10009 sent 10009 bursts 4387 maxbacklog 29/32 OK flags 03 status 00
+  cnt run 21000000.0                       ->   0.03 MB/s ( 0.02 MS/s), 4.0 MiB, 2121728 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10253 done 544 sent 514 bursts 297 maxbacklog 30/32 OVERRUN flags 03 status 11
+  cnt run 21500000.0                       ->   2.64 MB/s ( 1.32 MS/s), 8.0 MiB, 4210688 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10498 done 1054 sent 1024 bursts 375 maxbacklog 30/32 OVERRUN flags 03 status 00
+#### burst 65024, host reads 4 MiB
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 65024 B, 2.0 s per rate
+  cnt run 19500000.0                       ->   8.72 MB/s ( 4.36 MS/s), 20.1 MiB, 10518528 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9521 done 2591 sent 2561 bursts 2012 maxbacklog 30/32 OVERRUN flags 03 status 00
+  cnt run 20000000.0                       ->   0.04 MB/s ( 0.02 MS/s), 4.1 MiB, 2129920 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 9765 done 543 sent 513 bursts 485 maxbacklog 30/32 OVERRUN flags 03 status 11
+  cnt run 20500000.0                       ->   0.05 MB/s ( 0.02 MS/s), 4.1 MiB, 2134016 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10009 done 544 sent 514 bursts 367 maxbacklog 30/32 OVERRUN flags 03 status 11
+  cnt run 21000000.0                       ->   0.04 MB/s ( 0.02 MS/s), 4.1 MiB, 2129920 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10253 done 543 sent 513 bursts 294 maxbacklog 30/32 OVERRUN flags 03 status 00
+  cnt run 21500000.0                       ->   0.05 MB/s ( 0.03 MS/s), 4.1 MiB, 2138112 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10498 done 545 sent 515 bursts 231 maxbacklog 30/32 OVERRUN flags 03 status 11
+
+## E28 run 7: usbhs_stream_ring384k.bin (48 slots), main firmware restored at the end
+flash: usbhs_stream_ring384k.bin reset
+UART: rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+found at 1-5.4.1: 480 Mb/s, bcdUSB 2.00
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 2.0 s per rate
+  pwr cycle 300
+  cnt run 20500000.0                       ->  41.01 MB/s (20.50 MS/s), 78.2 MiB, 40996864 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10009 done 10009 sent 10009 bursts 4426 maxbacklog 30/48 OK flags 03 status 00
+  cnt run 21000000.0                       ->  16.77 MB/s ( 8.39 MS/s), 44.0 MiB, 23085056 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10253 done 5678 sent 5632 bursts 1593 maxbacklog 46/48 OVERRUN flags 03 status 11
+  cnt run 21500000.0                       ->   4.95 MB/s ( 2.48 MS/s), 12.0 MiB, 6307840 samples, 0 steps != +1, 0 with bits above 10
+      rp417 stream dvp chunk 4096 n 10498 done 1582 sent 1536 bursts 473 maxbacklog 46/48 OVERRUN flags 03 status 00
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1

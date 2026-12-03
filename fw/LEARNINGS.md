@@ -9,6 +9,20 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E28: DVP → USB2 high speed stream, 32-byte DMA alignment
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-5-dvpusb`. Board #1, Y2 = 12 MHz, EVT clocks
+  (SYSCLK 192 MHz, V3F 48 MHz), RP PIO counter → DVP D0..D9 + PCLK, J1 on the bench hub. `fw/usbhs` `APP=stream`.
+- **USBHS EP1 IN burst mode works** (UEP_TX_BURST + UEP_TX_BURST_MODE, T_LEN up to 65535, 512-byte packets, no ZLP,
+  one interrupt per burst): 30.5 MB/s with 2 KB bursts, 41–42.7 MB/s with 32–62 KB bursts (host-bound).
+- **DVP → USB at 20.5 MS/s 10-bit = 41.0 MB/s, every sample correct** (41 M samples in 2 s), V3F at 48 MHz polling
+  DVP IFR and the EP1 state. Not CPU-bound: the device backlog only grows when the PC pauses between reads.
+- **DMA buffers need 32-byte alignment:** with the ring at 0x20112ad0 (16 mod 32), every 8 KB slot ended halfway
+  through a 32-byte word. The DVP wrote that tail only when the next chunk continued at the next address, so the ring's
+  last 16 bytes stayed at their old value (zeros) on every pass. Reproduced by an A/B build 16 bytes off. Matches the
+  256-bit DMA of RM V1.8 31.6.3. fw/ch32's `dvp_buf` is safe only because it starts a 128 KB block.
+- **Refs:** `fw/usbhs/stream.c`, `fw/tools/bringup/dvpusb.py`, RM V1.8 25.2.1.17–18 and 31.6.3, OpenSourceLogic-CH32H417
+  `ch32h417_usbhs_device.c` (burst set-up), D107, `docs/experiments/E28.md`.
+
 ## 2026-12-03 — E27 (E2): USB2 high speed on J1 with the 12 MHz HSE — WCH REFSEL library bug
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-4-usbhs`. Board #1, Y2 = 12 MHz, J1 (silk
   "USB3") on the bench hub (1-5.4.1), RP `usbsel usb`. WCH USBHS CH372Device (`fw/usbhs/build.sh`, stock GCC, V3F only).

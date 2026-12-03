@@ -193,6 +193,15 @@ holds the *how to work* part.
   set (and one final rerun on the final tree) keeps each archive's sources, binaries and results consistent.
 - **Never `rm` with a possibly empty variable** (user rule): overwrite with `cp` or guard with `${S:?}`.
 
+### E28 DVP → USB stream (2026-12-03)
+- **Check a stream at its wrap points.** The first run had 9 bad steps per 128 K samples, all at the ring end: a 16-byte
+  alignment left the last 16 bytes of the ring unwritten. A check of chunk heads and tails only (as `dvp_stream`) would
+  have passed it. Verify every sample, then look at *where* errors sit (index mod ring, mod chunk) before guessing.
+- **A throughput test measures the reader too.** The first ceilings (16.7 MS/s, then overrun at the first 4 MiB read)
+  were pyusb allocating a new array per read. Log the device's backlog next to the host rate to see which side is late.
+- **Bigger is not always better:** 4 MiB reads were worse than 1 MiB until the buffers were preallocated; 64 KB USB
+  bursts worse than 32 KB (more of the ring in flight).
+
 ### E27 USB2 high speed (2026-12-03)
 - **A vendor library is tested on the vendor's board only.** WCH's `RCC_USBHSPLLReferConfig()` writes its constant
   unshifted; with WCH's 25 MHz crystal the constant is 0 and the bug is invisible. Off the reference design, check the

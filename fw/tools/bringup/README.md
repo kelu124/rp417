@@ -33,6 +33,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `usb3test.py` | E7: USB3 on J1 with the WCH CH372Device example (`fw/usb3/build.sh`): `check` HSE = 25 MHz (USBSS_PLL reference), `flash`, `host` (link speed, verified loopback, EP3 IN/OUT MB/s), `restore` |
 | `sdwfirst.py` | E26 (D104): first SD write after init, `RP417_SD_WORDER=0/1` A/B (`sdwfirst`, 1/8/64 blocks in the LBA 0x400 window), then sdcheck/sdwtest/sdstream regression | `sdwfirst.py [--rounds N] <bin>…` |
 | `usbhstest.py` | E27 (D105): USB2 HS on J1, WCH CH372Device (`fw/usbhs/build.sh`): flash, RP power cycle + UART log, 480 Mb/s check, verified bulk loopback EP1/EP3→4/EP5→6, rate; main fw restored (`--keep` leaves it) | `usbhstest.py [--mb N] [--keep] [--bin path]` |
+| `dvpusb.py` | E28 (D107): RP counter → CH32 DVP → USB2 HS (fw/usbhs `APP=stream`) → PC, every sample checked; `gen` = USB alone per burst size; DVP sweep per PCLK with device backlog/overrun | `dvpusb.py [--rd B] [--bin path] [--save dir] [--secs S] [--chunk N] [--burst B] [--keep] [--noflash] [--gen-only\|--dvp-only] [hz …]` |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

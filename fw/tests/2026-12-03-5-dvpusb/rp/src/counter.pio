@@ -1,0 +1,11 @@
+; Counter pattern for the DVP capture test (D55, E1): D0..D9 = OUT pins (GPIO20..29), PCLK = side-set (GPIO30).
+; X counts down, ~X counts up, so the bus shows an incrementing value mod 1024. Data changes while PCLK is low and
+; is stable on the rising edge (DVP samples on the rising edge, P_POLAR = 0). 2 instructions per PCLK period:
+; f_PCLK = clk_sys / 2 / clkdiv (75 MHz max at 150 MHz).
+.program counter
+.side_set 1
+.wrap_target
+top:
+    mov pins, ~x    side 0
+    jmp x-- top     side 1   ; x = 0 falls through and wraps to top too (x becomes 0xffffffff)
+.wrap
