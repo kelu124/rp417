@@ -26,5 +26,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-03-1-clocks-v5fdvp-sdorder` | ebffd43 | E21 clock builds in DS/RM limits (D99), E22 DVP ring split (D100), E23 V5F-run DVP ring (D102), E24 SD register order (D101); 7 CH32 bins (`clockspec.py`, `dvpsplit.py`, `dvpv5frun.py`, `sdgap.py`) | ×24 = 144 MHz in spec, split −6 pts max, V5F runs DVP at 64-sample chunks, SD first read 0/360 wrong; `results.txt` |
 | `2026-12-03-2-usb3-12mhz` | fced7cb | E25 USB3 on the 12 MHz HSE (D103): WCH CH372Device with every USBSSPLL_REFSEL, USBSS_PLL measured on MCO (`usb3test.py`, `fw/usb3/build.sh`) | USBSS_PLL = 125 × 12/ref MHz, lock flag set, no enumeration; `results.txt` |
 | `2026-12-03-3-cdc1-sdwrite` | d6088cc | E26 (D104): RP CDC1-baud fix flashed + selftest at 115200; SD first write in both register orders (`sdwfirst.py`, 2 CH32 bins); SD 24 vs 48 MHz | selftest 11/11 with host at 921600; 0/192 first writes wrong per order; 48 MHz +49 % read / +52 % write; `results.txt` |
+| `2026-12-03-4-usbhs` | this commit | E27 USB2 HS on J1 (D105): WCH USBHS CH372Device with PLLCFGR2 written directly (`usbhstest.py`, `fw/usbhs/build.sh`), main pair unchanged from E26 | 480 Mb/s, 0 wrong in 2 × 12 MiB, 12–16 MB/s ping-pong; `results.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

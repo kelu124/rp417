@@ -1,0 +1,56 @@
+## E27 run 0a: build with the EVT RCC_USBHSPLLReferConfig(RCC_USBHSPLLRefer_24M) (library bug: REFSEL not shifted; PLLCFGR2 read 0x00080723, PLL at 460.8 MHz, PLLRDY set)
+RP: >
+flash: reset
+reset: reset
+UART:
+  
+RESULT: NOT FOUND (no 1a86:5537): check dmesg, the J1 cable, `usbsel usb`
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+
+## E27 run 0b: PLLCFGR2 written directly (this build.sh); enumerated, data test blocked by udev permissions (fixed by fw/tools/60-rp417.rules)
+RP: >
+flash: reset
+reset: reset
+UART:
+  
+RESULT: found at 1-5.4.1: speed 480 Mb/s, bcdUSB 2.00
+  ... usb.core.USBError: [Errno 13] Access denied (insufficient permissions)
+
+## E27 run 1 (usbhstest.py --mb 4, after the udev rule; UART read missed the banner: wchuart reset held the bridge)
+RP: >
+flash: reset
+reset: reset
+UART:
+  
+RESULT: found at 1-5.4.1: speed 480 Mb/s, bcdUSB 2.00
+  endpoints: 0x01 0x81 0x03 0x84 0x05 0x86
+  0x01 -> 0x81: 2048 x 512 B, 0 wrong, 11.58 MB/s both ways (ping-pong)
+  0x03 -> 0x84 inverted: 2048 x 512 B, 0 wrong, 4.18 MB/s both ways (ping-pong)
+  0x05 -> 0x86 inverted: 2048 x 512 B, 0 wrong, 4.25 MB/s both ways (ping-pong)
+  0x01 -> 0x81: 2048 x 2048 B, 0 wrong, 15.32 MB/s both ways (ping-pong)
+  0x01 -> 0x81: 1024 x 4096 B, 0 wrong, 16.37 MB/s both ways (ping-pong)
+data errors: 0
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+
+## E27 run 2 (usbhstest.py --mb 4, RP pwr cycle instead of wchuart reset)
+RP: >
+flash: reset
+UART:
+  SystemClk:192000000
+  V3F SystemCoreClk:48000000
+  Build Time: Dec  3 2026 14:41:15
+  GCC Version: 15.2.0
+  CH372Device Running On USBHS Controller
+  rp417 USBHS_PLL LOCKED after 1170 polls (PLLCFGR2 0008072b)
+RESULT: found at 1-5.4.1: speed 480 Mb/s, bcdUSB 2.00
+  endpoints: 0x01 0x81 0x03 0x84 0x05 0x86
+  0x01 -> 0x81: 2048 x 512 B, 0 wrong, 11.96 MB/s both ways (ping-pong)
+  0x03 -> 0x84 inverted: 2048 x 512 B, 0 wrong, 3.92 MB/s both ways (ping-pong)
+  0x05 -> 0x86 inverted: 2048 x 512 B, 0 wrong, 3.97 MB/s both ways (ping-pong)
+  0x01 -> 0x81: 2048 x 2048 B, 0 wrong, 14.36 MB/s both ways (ping-pong)
+  0x01 -> 0x81: 1024 x 4096 B, 0 wrong, 14.23 MB/s both ways (ping-pong)
+data errors: 0
+flash: reset
+rp417-ch32 0.1 Dec  3 2026 15:33:58 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1

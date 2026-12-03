@@ -9,6 +9,23 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E27 (E2): USB2 high speed on J1 with the 12 MHz HSE — WCH REFSEL library bug
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-4-usbhs`. Board #1, Y2 = 12 MHz, J1 (silk
+  "USB3") on the bench hub (1-5.4.1), RP `usbsel usb`. WCH USBHS CH372Device (`fw/usbhs/build.sh`, stock GCC, V3F only).
+- **Enumerates at 480 Mb/s (bcdUSB 2.00)** with the USBHS 480 MHz PLL fed from PLLCLK / 8 = 24 MHz (EVT SystemInit:
+  PLLCLK = HSE × 16 = 192 MHz) and REFSEL = 24 MHz: PLLCFGR2 = 0x0008072b (src 3 = PLLCLK/n, REFSEL 2, IN_DIV 7 = /8),
+  lock after 1170 polls. No crystal swap needed for USB2 high speed (D84 confirmed end to end).
+- **Bulk data clean:** EP1 OUT → EP1 IN, EP3 → EP4 and EP5 → EP6 (inverted by the device), 12 MiB per run of random data,
+  0 wrong, two runs. Ping-pong from Python (one write, one read): 12 MB/s both ways at 512 B, 14–16 MB/s at 2–4 KiB;
+  the inverting endpoints 4 MB/s (the example inverts byte by byte on the V3F). A round-trip figure, not the link
+  ceiling (HS bulk ≈ 40–50 MB/s): a streaming test needs firmware that sources/sinks without the echo.
+- **EVT library bug:** `RCC_USBHSPLLReferConfig()` does `PLLCFGR2 |= RCC_USBHSPLLRefer_x` (0..3, unshifted), but
+  USBHSPLL_REFSEL is bits [3:2] (mask 0x0C): the value lands in USBHSPLLSRC [1:0]. `Refer_24M` (2) leaves REFSEL = 0
+  (25 MHz); read back 0x00080723. The PLL then makes 480 × 24/25 = 460.8 MHz, USBHS_PLLRDY sets anyway and the host
+  sees nothing. Invisible on the EVT board (25 MHz HSE, Refer_25M = 0). Write the field directly (`ref << 2`).
+- **Refs:** `fw/usbhs/build.sh` (patch 5), EVT `ch32h417_rcc.c` RCC_USBHSPLLReferConfig, RM V1.8 RCC_PLLCFGR2, D84,
+  D105, `fw/tools/bringup/usbhstest.py`, `docs/experiments/E27.md`.
+
 ## 2026-12-03 — E26: SD first write, SD high speed, CDC1 baud
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-3-cdc1-sdwrite`. Board #1, default ×32 build
   (HCLK 96 MHz, SDCLK 24 MHz = PLL 384 / 16), SanDisk 29.8 GB SDHC, scratch window LBA 0x400–0x7ff.

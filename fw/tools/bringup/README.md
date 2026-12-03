@@ -32,6 +32,7 @@ also needs `pyusb`. Run with `python3 -I`.
 | `sdgap.py` | E24 (D101): SD first-read glitch: delay knobs inside sd_read (`--pos`), function bisect builds (`--quick`) |
 | `usb3test.py` | E7: USB3 on J1 with the WCH CH372Device example (`fw/usb3/build.sh`): `check` HSE = 25 MHz (USBSS_PLL reference), `flash`, `host` (link speed, verified loopback, EP3 IN/OUT MB/s), `restore` |
 | `sdwfirst.py` | E26 (D104): first SD write after init, `RP417_SD_WORDER=0/1` A/B (`sdwfirst`, 1/8/64 blocks in the LBA 0x400 window), then sdcheck/sdwtest/sdstream regression | `sdwfirst.py [--rounds N] <bin>…` |
+| `usbhstest.py` | E27 (D105): USB2 HS on J1, WCH CH372Device (`fw/usbhs/build.sh`): flash, RP power cycle + UART log, 480 Mb/s check, verified bulk loopback EP1/EP3→4/EP5→6, rate; main fw restored (`--keep` leaves it) | `usbhstest.py [--mb N] [--keep] [--bin path]` |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

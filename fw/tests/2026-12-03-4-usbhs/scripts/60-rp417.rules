@@ -1,0 +1,4 @@
+# rp417 bench: let the user open the CH32 test devices with libusb (pyusb) without root.
+# 1a86:5537 = WCH CH372Device examples (fw/usbhs USB2 high speed on J1, E2/E27; fw/usb3 USB3, E7).
+# Install: sudo cp fw/tools/60-rp417.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5537", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"

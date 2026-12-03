@@ -159,6 +159,7 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E24](docs/experiments/E24.md) — 2026-12-03 — SD register order — DMA address must be written after BLOCK_CFG (WCH order): 0/120 wrong; throw-away read off.
 - [E25](docs/experiments/E25.md) — 2026-12-03 — USB3 on a 12 MHz HSE — USBSS_PLL = 125 MHz × 12/ref for every REFSEL (18.7–74.8 MHz), lock flag set anyway, no enumeration: USB3 needs the Y2 25 MHz swap.
 - [E26](docs/experiments/E26.md) — 2026-12-03 — CDC1 baud fix, SD first write, SD high speed — RP keeps the host CDC1 baud, selftest uses 115200 (11/11); first SD write clean in both register orders (0/192 each), kept; CMD6 48 MHz +49 % read / +52 % write.
+- [E27](docs/experiments/E27.md) — 2026-12-03 — CH32 USB2 high speed on J1 (E2) — enumerates at 480 Mb/s from the 12 MHz crystal (USBHS PLL from PLLCLK/8, REFSEL written directly: WCH `RCC_USBHSPLLReferConfig` never shifts it); bulk loopback 0 wrong in 2 × 12 MiB, 12–16 MB/s Python ping-pong.
 
 ## License
 

@@ -32,8 +32,9 @@ def wch(*a):
                        text=True, timeout=240)
     return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-300:]
 
-def board():
+def board():   # dvpcap opens the ports at import: drop a cached (closed) copy so every call gets fresh ports
     sys.path.insert(0, os.path.dirname(__file__))
+    sys.modules.pop("dvpcap", None)
     import dvpcap as d
     return d
 

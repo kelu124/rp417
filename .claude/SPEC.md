@@ -225,6 +225,9 @@ Decided 2026-11-12:
   C70582 on Y1). Measured on board #1: MCO = HSE 12.000 MHz. Firmware builds for 12 MHz by default (D72); Y1 (Si5351) is
   probably 12 MHz too — to verify (marking / scope). USBHS_PLL refs are 25/20/24/32 MHz and USBSS_PLL refs 20–80 MHz
   (RM V1.8 RCC_PLLCFGR2), so a 12 MHz HSE cannot feed them directly (SYS_PLL ÷ USBHSPLL_IN_DIV can, for USBHS).
+  **CH32 internal op-amps (D106, parked):** MEU6 bonds OPA1 (P PB0/MCO, N PB1 n.c., out PA5/DVP_VSYNC) and OPA3
+  (P PC2/LED_CH_R, N PC3/CH_AIN3, out PA0 n.c. or PA4/HSYNC); HS mode GBW 28 MHz, 25 V/µs, load ≥ 4 kΩ, PGA ×8/16/32/64
+  (DS V1.9 / RM V1.8 OPA). Not used on rev A/B.
   ✅ Measured (E25, D103): USBSS_PLL = 125 MHz × f<sub>HSE</sub>/f<sub>REFSEL</sub> (12 MHz → 18.7–74.8 MHz over the 8 settings, via
   MCO = USBSS_PLL/2); USBSS_PLLRDY sets anyway; nothing enumerates. USB3 on rev A boards needs Y2 = 25 MHz.
 - `fw/ch32` (ch32fun, V3F only): HSE `RP417_HSE_HZ` (12 MHz rev A as assembled, D72) → SYSCLK = HSE/4 × 16 (48 MHz; 100 MHz with 25 MHz), USART1 PA9/PA10 115200 command protocol (`fw/PROTOCOL.md`),
@@ -316,7 +319,9 @@ Decided 2026-11-12:
     (≈ 9–10 effective bits) at every sample time, vs 0.5 LSB from HCLK/2 at 7.5 cycles (2.4 MS/s).
   - **USBHS clock (D84):** USBHS PLL from PLLCLK/8 = 24 MHz (REFSEL 24 MHz) gives UTMI 60 MHz from the 12 MHz HSE;
     verified by scaling (UTMI = 60 MHz × input/ref, measured on MCO). RCC USBHS_PLLRDY sets even for wrong settings.
-    Enumeration not tested yet (needs J1 cabled).
+  - **USB2 high speed on J1 (E27, D105):** WCH CH372Device (`fw/usbhs/build.sh`) enumerates at 480 Mb/s with the D84
+    clock, bulk loopback 0 errors (2 × 12 MiB), 12–16 MB/s Python ping-pong (one-way ceiling not measured yet).
+    Write RCC_PLLCFGR2 directly: the EVT `RCC_USBHSPLLReferConfig()` does not shift REFSEL into [3:2] (stays 25 MHz).
   - **USBFS on J2 (E9, D85):** enumerates as a CDC ACM device (ch32fun fsusb ported to H41x, USBFS 48 MHz = USBHS PLL
     / 10); bulk IN 525 kB/s, OUT 290–390 kB/s, 0 errors, same at HCLK 48 and 96 MHz (host/hub-bound, board behind a
     dock hub; the full-speed bulk ceiling is ≈ 1.2 MB/s).

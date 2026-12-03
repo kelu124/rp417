@@ -47,7 +47,7 @@ Run as soon as the headers are fitted on board #1 (J5/J6/J7 are DNP, D68). Add e
 No hardware change needed unless marked. Order = recommended.
 - [x] E1 (done 2026-12-02, D81: 0 errors up to 75 MS/s) **DVP gapless capture of the RP counter** (SPEC §3 open point, D16/D55): RP PIO counter on GPIO20–30 at
       a few MHz → CH32 DVP + DMA ping-pong, check that the sequence has no gap across lines/frames, then raise the rate
-- [ ] E2 **CH32 USB2 high-speed on J1** (USBHS PB8/PB9 → TS3USB221 → J1 D±; J2 is the 12 Mbps USBFS port): clock
+- [x] E2 (done 2026-12-03 as E27, D105: 480 Mb/s, loopback 0 errors; EVT REFSEL bug worked around) **CH32 USB2 high-speed on J1** (USBHS PB8/PB9 → TS3USB221 → J1 D±; J2 is the 12 Mbps USBFS port): clock
       prerequisite done (D84: USBHS PLL from PLLCLK/8 = 24 MHz, no crystal swap needed). Next: port a USBHS vendor-bulk
       device (WCH EVT CH372Device registers, ch32fun hsusb has no H41x clock code), enumerate, bulk throughput to the PC.
       **Needs: J1 cabled to the PC (user).**
@@ -106,7 +106,8 @@ No hardware change needed unless marked. Order = recommended.
 - [x] ADC1 at 5 MS/s (done 2026-12-02, E11/D87: 4.996 MS/s, USBHS PLL / 6 = 80 MHz, 3.5-cycle sampling; DC noise sd 3–9 LSB with this clock source). Next: ~~dual-ADC fast interleaved~~ (done E12/D89: 11.43 MS/s); retest the noise with the USBHS PLL fed from a 25 MHz HSE after the Y2 swap (jitter of the PLLCLK/16 reference suspected)
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
-- [ ] Next feature tests: CH32 USB2 high-speed on J1 (E2; clock done D84, USBFS on J2 done E9/D85); USB3 on J1 (E7)
+- [ ] Next feature tests: ~~CH32 USB2 high-speed on J1~~ (done E27/D105); USB3 on J1 (E7, after the Y2 swap)
+- [ ] USB2 HS one-way throughput: source/sink bulk endpoints (EVT CH372Device only echoes), libusb async reader; then decide whether USBHS goes into fw/ch32
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)
 - [ ] fw/ch32: the CH32 runs the HSE crystal with no load-capacitance check: +28…+80 ppm vs Y1 is fine for tests, but measure both against a reference before quoting absolute frequencies
 - [x] (2026-12-02, E18/D96: reproduced with slow code only; throw-away read kept, cause still open above) SD: find why the first DMA transfer after init skips bytes 0–3 and 0x1F0–0x1FF (throw-away read in sd_init hides it)
@@ -129,4 +130,5 @@ No hardware change needed unless marked. Order = recommended.
   GPIO35 between sessions, and RVSWD-only mode, as a rev A workaround.
 
 ## Parked
+- [ ] CH32 internal op-amps as an analog front end (minus-style two AC-coupled stages; OPA1/OPA3 pins clash with MCO, DVP_VSYNC, LED_CH_R) — D106
 - [ ] UHSIF: revisit as a test target (RP2350 PIO master, or FPGA connector) — D21

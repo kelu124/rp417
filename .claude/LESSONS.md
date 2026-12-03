@@ -193,6 +193,15 @@ holds the *how to work* part.
   set (and one final rerun on the final tree) keeps each archive's sources, binaries and results consistent.
 - **Never `rm` with a possibly empty variable** (user rule): overwrite with `cp` or guard with `${S:?}`.
 
+### E27 USB2 high speed (2026-12-03)
+- **A vendor library is tested on the vendor's board only.** WCH's `RCC_USBHSPLLReferConfig()` writes its constant
+  unshifted; with WCH's 25 MHz crystal the constant is 0 and the bug is invisible. Off the reference design, check the
+  bits a library call writes against the RM (read the register back and decode it) before trusting it.
+- **Reading the target's UART after a reset: no other process may hold the port.** `wchuart.py reset` still owned the
+  bridge when the banner went out, so the script read nothing; an RP `pwr cycle` from the reading script shows it all.
+- **Device permissions are part of the test setup:** a new VID:PID needs a udev rule (user, sudo) before pyusb can
+  open it; ship the rule in the repo (`fw/tools/60-rp417.rules`).
+
 ### E26 CDC1 baud fix (2026-12-03)
 - **A "keep the host's setting" fix changes what every other user of the line sees.** Keeping the host's CDC1 baud
   across a CH32 power-on broke the RP selftest whenever the last program had opened CDC1 at another baud: the selftest
