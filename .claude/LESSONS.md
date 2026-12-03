@@ -193,6 +193,13 @@ holds the *how to work* part.
   set (and one final rerun on the final tree) keeps each archive's sources, binaries and results consistent.
 - **Never `rm` with a possibly empty variable** (user rule): overwrite with `cp` or guard with `${S:?}`.
 
+### E28 test suite (2026-12-03)
+- **Quote the sustained figure, not the peak.** 2 s sweeps said 20.5 MS/s; a 30 s run at 20 MS/s overran. Add an
+  endurance test before calling a rate the limit.
+- **A first suite run that fails everywhere usually tests the harness.** One read timeout too short left a burst in
+  flight; every later test then read stale data and a late UART reply. Tag commands with an id that the device
+  echoes, drain the data pipe before each run, and allocate everything before starting the device.
+
 ### E28 DVP → USB stream (2026-12-03)
 - **Check a stream at its wrap points.** The first run had 9 bad steps per 128 K samples, all at the ring end: a 16-byte
   alignment left the last 16 bytes of the ring unwritten. A check of chunk heads and tails only (as `dvp_stream`) would

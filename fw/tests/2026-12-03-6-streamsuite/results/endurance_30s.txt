@@ -1,0 +1,10 @@
+## Endurance search before the 384 KB default (dvpusb.py --secs 30, reader buffers allocated before arming)
+flash: reset
+rp417 E28 DVP->USBHS stream, build Dec  3 2026 22:01:45
+## dvp: RP counter -> DVP 10-bit, chunk 4096 samples, bursts <= 32768 B, 30.0 s per rate
+  cnt pclk   18750000.0 Hz ->  37.50 MB/s (18.75 MS/s), 1072.9 MiB, 562499584 samples, 0 steps != +1, 0 with bits above 10
+      device: done 137329/137329 sent 137329 bursts 130060 maxbacklog 24/32 OK flags 03 status 11
+  cnt pclk   19500000.0 Hz ->  38.98 MB/s (19.49 MS/s), 1115.8 MiB, 584998912 samples, 0 steps != +1, 0 with bits above 10
+      device: done 142822/142822 sent 142822 bursts 136246 maxbacklog 19/32 OK flags 03 status 00
+  cnt pclk   20000000.0 Hz ->  37.22 MB/s (18.61 MS/s), 772.0 MiB, 404754432 samples, 0 steps != +1, 0 with bits above 10 ERR [Errno 110] Operation timed out
+      device: done 98846/146484 sent 98816 bursts 72857 maxbacklog 30/32 OVERRUN flags 03 status 00

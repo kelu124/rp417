@@ -3,7 +3,8 @@
  * burst mode (RM V1.8 25.2.1.17/18: one DMA set-up sends up to 64 KB as 512-byte packets, no zero-length packet; the
  * pattern of the OpenSourceLogic CH32H417 logic analyzer).
  *
- * Commands: one EP1 OUT packet, little-endian u32 fields after a command byte.
+ * Commands: one EP1 OUT packet, little-endian u32 fields after a command byte; bytes 13..16 = run id (echoed as
+ * "id N" in every report line, so the host can tell a reply to this command from a late one).
  *   'D' chunk n burst  DVP stream: the RP counter (or ADC10065) on DVP D0..D9 + PCLK, 10-bit JPEG mode, chunk samples
  *                      per DMA "row" (DVP BUF0/BUF1 ping-pong re-pointed along a ring of RING_BYTES), n chunks; EP1 IN
  *                      sends finished ring data in bursts of <= burst bytes. Stops at the end, or on overrun (the DVP
@@ -17,7 +18,7 @@
 #include <string.h>
 
 #ifndef RING_BYTES
-#define RING_BYTES  ( 256 * 1024 )   /* build option: CFLAGS_EXTRA=-DRING_BYTES=393216 (E28) */
+#define RING_BYTES  ( 384 * 1024 )   /* E28 suite: 20 MS/s for 30 s needs it (256 KB overran after ~20 s); 448 KB RAM */
 #endif
 #define BURST_MAX   65024u                     /* 127 x 512: largest multiple of 512 in the 16-bit T_LEN */
 
@@ -50,6 +51,8 @@ static void dvp_pins( void )
     }
 }
 
+static uint32_t run_id;   /* echoed in every report line ("id N"): the host matches replies to its command */
+
 static uint32_t rd32( const uint8_t *p ) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 
 static int ep1_idle( void ) { return ( USBHSD->UEP1_TX_CTRL & USBHS_UEP_T_RES_MASK ) == USBHS_UEP_T_RES_NAK; }
@@ -65,7 +68,7 @@ static int host_gone( void ) { return !USBHS_DevEnumStatus; }
 
 static void gen( uint32_t len, uint32_t n )
 {
-    if( !len || len > BURST_MAX || ( len & 2047 ) ) { printf( "rp417 stream err gen len %lu\r\n", len ); return; }
+    if( !len || len > BURST_MAX || ( len & 2047 ) ) { printf( "rp417 stream err gen len %lu id %lu\r\n", len, run_id ); return; }
     for( uint32_t i = 0; i < len / 2; i++ ) ring[i] = i & 0x3ff;
     __asm volatile( "fence" );
     uint32_t k = 0;
@@ -74,7 +77,7 @@ static void gen( uint32_t len, uint32_t n )
         if( ep1_idle() ) { ep1_send( ring, len ); k++; }
     }
     while( !ep1_idle() && !host_gone() );
-    printf( "rp417 stream gen len %lu n %lu sent %lu\r\n", len, n, k );
+    printf( "rp417 stream gen len %lu n %lu sent %lu id %lu\r\n", len, n, k, run_id );
 }
 
 /* Ring of R = RING_BYTES / (2 chunk) slots. done = chunks the DVP finished, sent = chunks whose burst completed. Chunk
@@ -84,7 +87,7 @@ static void dvp_usb( uint32_t chunk, uint32_t n, uint32_t burst )
 {
     uint32_t cb = chunk * 2, R = RING_BYTES / cb;
     if( chunk < 256 || chunk > 4096 || ( cb & 511 ) || R < 4 || R * cb != RING_BYTES || !n )
-    { printf( "rp417 stream err chunk %lu\r\n", chunk ); return; }
+    { printf( "rp417 stream err chunk %lu id %lu\r\n", chunk, run_id ); return; }
     if( burst < cb ) burst = cb;
     if( burst > BURST_MAX ) burst = BURST_MAX;
     uint32_t per = burst / cb;                       /* chunks per burst at most */
@@ -101,7 +104,7 @@ static void dvp_usb( uint32_t chunk, uint32_t n, uint32_t burst )
     DVP->DMA_BUF1 = (uint32_t)&ring[chunk];
     DVP->CR1 = RB_DVP_DMA_EN;
     DVP->CR0 |= RB_DVP_ENABLE;
-    printf( "rp417 stream armed chunk %lu n %lu ring %lu slots burst %lu\r\n", chunk, n, R, per * cb );
+    printf( "rp417 stream armed chunk %lu n %lu ring %lu slots burst %lu id %lu\r\n", chunk, n, R, per * cb, run_id );
     uint32_t done = 0, sent = 0, infl = 0, f = 0, maxback = 0, bursts = 0, over = 0;
     while( sent < n && !host_gone() )
     {
@@ -127,9 +130,9 @@ static void dvp_usb( uint32_t chunk, uint32_t n, uint32_t burst )
     }
     DVP->CR0 &= ~RB_DVP_ENABLE;
     DVP->CR1 = 0;
-    printf( "rp417 stream dvp chunk %lu n %lu done %lu sent %lu bursts %lu maxbacklog %lu/%lu %s flags %02lx status %02x\r\n",
+    printf( "rp417 stream dvp chunk %lu n %lu done %lu sent %lu bursts %lu maxbacklog %lu/%lu %s flags %02lx status %02x id %lu\r\n",
             chunk, n, done, sent, bursts, maxback, R, over ? "OVERRUN" : ( host_gone() ? "HOSTGONE" : "OK" ), f,
-            DVP->STATUS );
+            DVP->STATUS, run_id );
 }
 
 void Hardware( void )
@@ -141,9 +144,9 @@ void Hardware( void )
     for( ;; )
     {
         if( !USBHS_DevEnumStatus || !RingBuffer_Comm.RemainPack ) continue;
-        uint8_t c[16] = { 0 };
+        uint8_t c[20] = { 0 };
         uint32_t len = RingBuffer_Comm.PackLen[RingBuffer_Comm.DealPtr];
-        memcpy( c, &Data_Buffer[RingBuffer_Comm.DealPtr * DEF_USBD_HS_PACK_SIZE], len < 16 ? len : 16 );
+        memcpy( c, &Data_Buffer[RingBuffer_Comm.DealPtr * DEF_USBD_HS_PACK_SIZE], len < 20 ? len : 20 );
         NVIC_DisableIRQ( USBHS_IRQn );
         RingBuffer_Comm.RemainPack--;
         if( ++RingBuffer_Comm.DealPtr == DEF_Ring_Buffer_Max_Blks ) RingBuffer_Comm.DealPtr = 0;
@@ -153,8 +156,9 @@ void Hardware( void )
             RingBuffer_Comm.StopFlag = 0;
             USBHSD->UEP1_RX_CTRL = ( USBHSD->UEP1_RX_CTRL & ~USBHS_UEP_R_RES_MASK ) | USBHS_UEP_R_RES_ACK;
         }
+        run_id = rd32( c + 13 );
         if( c[0] == 'G' ) gen( rd32( c + 1 ), rd32( c + 5 ) );
         else if( c[0] == 'D' ) dvp_usb( rd32( c + 1 ), rd32( c + 5 ), rd32( c + 9 ) );
-        else printf( "rp417 stream err cmd %02x len %lu\r\n", c[0], len );
+        else printf( "rp417 stream err cmd %02x len %lu id %lu\r\n", c[0], len, run_id );
     }
 }

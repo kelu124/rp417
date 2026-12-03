@@ -160,7 +160,7 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E25](docs/experiments/E25.md) — 2026-12-03 — USB3 on a 12 MHz HSE — USBSS_PLL = 125 MHz × 12/ref for every REFSEL (18.7–74.8 MHz), lock flag set anyway, no enumeration: USB3 needs the Y2 25 MHz swap.
 - [E26](docs/experiments/E26.md) — 2026-12-03 — CDC1 baud fix, SD first write, SD high speed — RP keeps the host CDC1 baud, selftest uses 115200 (11/11); first SD write clean in both register orders (0/192 each), kept; CMD6 48 MHz +49 % read / +52 % write.
 - [E27](docs/experiments/E27.md) — 2026-12-03 — CH32 USB2 high speed on J1 (E2) — enumerates at 480 Mb/s from the 12 MHz crystal (USBHS PLL from PLLCLK/8, REFSEL written directly: WCH `RCC_USBHSPLLReferConfig` never shifts it); bulk loopback 0 wrong in 2 × 12 MiB, 12–16 MB/s Python ping-pong.
-- [E28](docs/experiments/E28.md) — 2026-12-03 — RP counter → DVP → USB2 HS → PC — 20.5 MS/s 10-bit (41.0 MB/s) with every sample checked, USB alone 42.7 MB/s (EP1 IN burst mode): the PC link is the limit; DVP DMA buffers must be 32-byte aligned (a 16-byte offset loses the ring's last 16 bytes).
+- [E28](docs/experiments/E28.md) — 2026-12-03 — RP counter → DVP → USB2 HS → PC — 20 MS/s 10-bit (40 MB/s) for 30 s and 21.5 MS/s peak with every sample checked, USB alone 44 MB/s (EP1 IN burst mode): the PC link is the limit; DVP DMA buffers must be 32-byte aligned; pytest suite fw/tools/streamtest 37/37, both chips' firmware in fw/tests/2026-12-03-6-streamsuite.
 
 ## License
 

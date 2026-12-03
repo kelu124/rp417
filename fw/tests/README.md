@@ -28,5 +28,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-03-3-cdc1-sdwrite` | d6088cc | E26 (D104): RP CDC1-baud fix flashed + selftest at 115200; SD first write in both register orders (`sdwfirst.py`, 2 CH32 bins); SD 24 vs 48 MHz | selftest 11/11 with host at 921600; 0/192 first writes wrong per order; 48 MHz +49 % read / +52 % write; `results.txt` |
 | `2026-12-03-4-usbhs` | f4cc9c0 | E27 USB2 HS on J1 (D105): WCH USBHS CH372Device with PLLCFGR2 written directly (`usbhstest.py`, `fw/usbhs/build.sh`), main pair unchanged from E26 | 480 Mb/s, 0 wrong in 2 × 12 MiB, 12–16 MB/s ping-pong; `results.txt` |
 | `2026-12-03-5-dvpusb` | 877259e | E28 (D107): RP counter → DVP → USB2 HS stream (`dvpusb.py`, `fw/usbhs` `APP=stream`), aligned / 16-byte-off / 384 KB-ring builds; main pair unchanged | 20.5 MS/s (41.0 MB/s) 0 wrong; USB alone 42.7 MB/s; misaligned ring loses 16 B per pass; `results.txt` |
+| `2026-12-03-6-streamsuite` | this commit | E28 suite (D109): both chips' firmware (RP `rp/` + uf2, CH32 stream `usbhs/` + 384 KB default, ring256k and ofs16 variants, main), pytest suite `streamtest/`, `results/` | 37/37 pass; 20 MS/s for 30 s clean, 21.5 MS/s peak, USB alone 44 MB/s |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

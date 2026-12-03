@@ -9,6 +9,19 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-03 — E28 suite: sustained vs peak stream rate
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-6-streamsuite` (both chips' firmware, pytest
+  suite, results). Same setup as E28 below; `fw/tools/streamtest`, 37/37 pass.
+- **Sustained ≠ peak:** with a 256 KB ring the DVP → USB stream ran 20.5 MS/s for 2 s but 20 MS/s overran after 7–20 s
+  (PC pauses beyond the ring's ~6.5 ms); 19.5 MS/s held for 30 s. A 384 KB ring (48 × 8 KB slots, fits in the 448 KB
+  V3F RAM) holds **20 MS/s = 40 MB/s for 30 s (600 M samples, 0 wrong)**, backlog peak 26/48; 2 s peak 21.5 MS/s.
+- **USB alone reached 44.0 MB/s** (62 KB bursts) and 43.2 MB/s over 512 MiB in this run.
+- **256-sample DMA rows work at 10 MS/s** (39 k DVP row interrupts per second polled by the 48 MHz V3F, plus USB):
+  the per-row re-arm is not the limit at these rates.
+- **A burst stays armed after the device stops** (overrun): the next host read gets it. Any protocol on this
+  endpoint needs a drain or a run id.
+- **Refs:** `fw/tools/streamtest/README.md`, `fw/usbhs/stream.c`, D109, `docs/experiments/E28.md`.
+
 ## 2026-12-03 — E28: DVP → USB2 high speed stream, 32-byte DMA alignment
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-03-5-dvpusb`. Board #1, Y2 = 12 MHz, EVT clocks
   (SYSCLK 192 MHz, V3F 48 MHz), RP PIO counter → DVP D0..D9 + PCLK, J1 on the bench hub. `fw/usbhs` `APP=stream`.

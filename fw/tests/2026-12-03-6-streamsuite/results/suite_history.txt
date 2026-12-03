@@ -1,0 +1,140 @@
+## First suite run (harness bugs: read timeout, stale burst, late UART replies -> run ids, drain; 16 passed / 21 failed)
+
+    @pytest.mark.parametrize("c,args,expect", [
+        ("Z", (), "err cmd"),
+        ("D", (100, 4, 32768), "err chunk"),      # chunk < 256
+        ("D", (3000, 4, 32768), "err chunk"),     # not a power of 2 of the ring
+        ("G", (1000, 4), "err gen len"),          # not a multiple of 2048
+    ])
+    def test_bad_commands_rejected(rig, record, c, args, expect):
+        rig.d.br.reset_input_buffer()
+        s.cmd(rig.dev, c, *args)
+        line = s.uart(rig.d, 2, b"rp417 stream err")
+        record(reply=line.splitlines()[-1:] if line else [])
+>       assert expect in line
+E       AssertionError: assert 'err chunk' in ''
+
+fw/tools/streamtest/test_stream.py:153: AssertionError
+_______________ test_bad_commands_rejected[G-args3-err gen len] ________________
+
+rig = <conftest.Rig object at 0x727e469dce90>
+record = <function record.<locals>.rec at 0x727e4695a7a0>, c = 'G'
+args = (1000, 4), expect = 'err gen len'
+
+    @pytest.mark.parametrize("c,args,expect", [
+        ("Z", (), "err cmd"),
+        ("D", (100, 4, 32768), "err chunk"),      # chunk < 256
+        ("D", (3000, 4, 32768), "err chunk"),     # not a power of 2 of the ring
+        ("G", (1000, 4), "err gen len"),          # not a multiple of 2048
+    ])
+    def test_bad_commands_rejected(rig, record, c, args, expect):
+        rig.d.br.reset_input_buffer()
+        s.cmd(rig.dev, c, *args)
+        line = s.uart(rig.d, 2, b"rp417 stream err")
+        record(reply=line.splitlines()[-1:] if line else [])
+>       assert expect in line
+E       AssertionError: assert 'err gen len' in ''
+
+fw/tools/streamtest/test_stream.py:153: AssertionError
+=========================== short test summary info ============================
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[1000000.0] - ...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[5000000.0] - ...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[10000000.0]
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[15000000.0]
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[18750000.0]
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20000000.0]
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20500000.0]
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_max_rate - AssertionError...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[256] - Assert...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[512] - Assert...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[1024] - Asser...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[2048] - Asser...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[4096] - Asser...
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[8192] - Asser...
+FAILED fw/tools/streamtest/test_stream.py::test_overrun_is_reported - Asserti...
+FAILED fw/tools/streamtest/test_stream.py::test_restart_after_overrun_and_repeat
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_endurance - AssertionErro...
+FAILED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[Z-args0-err cmd]
+FAILED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args1-err chunk]
+FAILED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args2-err chunk]
+FAILED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[G-args3-err gen len]
+================== 21 failed, 16 passed in 384.33s (0:06:24) ===================
+
+## Second suite run (256 KB ring: 36 passed, endurance 20 MS/s x 10 s overran after 7 s, data clean)
+fw/tools/streamtest/test_stream.py::test_enumerates_high_speed PASSED    [  2%]
+fw/tools/streamtest/test_stream.py::test_firmware_banner PASSED          [  5%]
+fw/tools/streamtest/test_stream.py::test_rp_firmware_status PASSED       [  8%]
+fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[1000000.0] PASSED [ 10%]
+fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[10000000.0] PASSED [ 13%]
+fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[20500000.0] PASSED [ 16%]
+fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[2048] PASSED    [ 18%]
+fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[8192] PASSED    [ 21%]
+fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[16384] PASSED   [ 24%]
+fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[32768] PASSED   [ 27%]
+fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[63488] PASSED   [ 29%]
+fw/tools/streamtest/test_stream.py::test_usb_gen_long PASSED             [ 32%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[1000000.0] PASSED [ 35%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[5000000.0] PASSED [ 37%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[10000000.0] PASSED [ 40%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[15000000.0] PASSED [ 43%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[18750000.0] PASSED [ 45%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20000000.0] PASSED [ 48%]
+fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20500000.0] PASSED [ 51%]
+fw/tools/streamtest/test_stream.py::test_dvp_max_rate PASSED             [ 54%]
+fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[256] PASSED     [ 56%]
+fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[512] PASSED     [ 59%]
+fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[1024] PASSED    [ 62%]
+fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[2048] PASSED    [ 64%]
+fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[4096] PASSED    [ 67%]
+fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[8192] PASSED    [ 70%]
+fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[16384] PASSED   [ 72%]
+fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[32768] PASSED   [ 75%]
+fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[65024] PASSED   [ 78%]
+fw/tools/streamtest/test_stream.py::test_overrun_is_reported PASSED      [ 81%]
+fw/tools/streamtest/test_stream.py::test_restart_after_overrun_and_repeat PASSED [ 83%]
+fw/tools/streamtest/test_stream.py::test_dvp_endurance FAILED            [ 86%]
+fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[Z-args0-err cmd] PASSED [ 89%]
+fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args1-err chunk] PASSED [ 91%]
+fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args2-err chunk] PASSED [ 94%]
+fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[G-args3-err gen len] PASSED [ 97%]
+fw/tools/streamtest/test_stream.py::test_alignment_ab PASSED             [100%]
+E       AssertionError: assert False
+E        +  where False = lossless_or_loud({'hz': 20000000.0, 'pclk': 20000000.0, 'chunk': 4096, 'burst': 32768, ...})
+PASSED fw/tools/streamtest/test_stream.py::test_enumerates_high_speed
+PASSED fw/tools/streamtest/test_stream.py::test_firmware_banner
+PASSED fw/tools/streamtest/test_stream.py::test_rp_firmware_status
+PASSED fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[1000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[10000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_rp_counter_pclk[20500000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[2048]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[8192]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[16384]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[32768]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_ceiling_gen[63488]
+PASSED fw/tools/streamtest/test_stream.py::test_usb_gen_long
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[1000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[5000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[10000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[15000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[18750000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20000000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_stream_rate[20500000.0]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_max_rate
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[256]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[512]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[1024]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[2048]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_chunk_sizes[4096]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[8192]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[16384]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[32768]
+PASSED fw/tools/streamtest/test_stream.py::test_dvp_burst_sizes[65024]
+PASSED fw/tools/streamtest/test_stream.py::test_overrun_is_reported
+PASSED fw/tools/streamtest/test_stream.py::test_restart_after_overrun_and_repeat
+PASSED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[Z-args0-err cmd]
+PASSED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args1-err chunk]
+PASSED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[D-args2-err chunk]
+PASSED fw/tools/streamtest/test_stream.py::test_bad_commands_rejected[G-args3-err gen len]
+PASSED fw/tools/streamtest/test_stream.py::test_alignment_ab
+FAILED fw/tools/streamtest/test_stream.py::test_dvp_endurance - AssertionErro...
+=================== 1 failed, 36 passed in 423.29s (0:07:03) ===================

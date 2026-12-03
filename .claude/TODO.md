@@ -107,7 +107,7 @@ No hardware change needed unless marked. Order = recommended.
 - [ ] HSADC with a real signal once J6 is fitted (high-priority list): noise and SNR with the generator through 100 Ω; burst / ping-pong mode for continuous capture
 - [ ] RP `sq` is a 50 % PWM up to ~75 MHz/2: use it as a quick ADC stimulus on PA4/PA5 in `features.py`
 - [ ] Next feature tests: ~~CH32 USB2 high-speed on J1~~ (done E27/D105); USB3 on J1 (E7, after the Y2 swap)
-- [x] USB2 HS one-way throughput (done 2026-12-03, E28/D107: RAM 42.7 MB/s, DVP counter 20.5 MS/s = 41.0 MB/s verified)
+- [x] USB2 HS one-way throughput (done 2026-12-03, E28/D107/D109: RAM 44 MB/s, DVP counter 20 MS/s = 40 MB/s for 30 s, 21.5 MS/s peak; pytest suite fw/tools/streamtest 37/37)
 - [ ] fw/ch32: `dvp_buf` is 32-byte aligned only because it starts block 1; make every DMA buffer `aligned(32)` explicitly (D107), and check SD/ADC buffers
 - [ ] USBHS into fw/ch32 (burst EP1 IN, as fw/usbhs/stream.c) when a product path needs DVP/ADC streaming to the PC; libusb async reader (several URBs in flight) to close the 41 → ~43 MB/s gap. Stays vendor bulk, no UVC/UAC2 (D108)
 - [ ] DVP peripheral capture: counter pattern from an RP PIO program (D55) clocked by CLK1, CH32 DVP + DMA; reference `projects/firmware/ch32h417-tinyml-symbol-recognition` (OV5640 on DVP)

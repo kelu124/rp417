@@ -322,8 +322,9 @@ Decided 2026-11-12:
   - **USB2 high speed on J1 (E27, D105):** WCH CH372Device (`fw/usbhs/build.sh`) enumerates at 480 Mb/s with the D84
     clock, bulk loopback 0 errors (2 × 12 MiB), 12–16 MB/s Python ping-pong (one-way ceiling not measured yet).
     Write RCC_PLLCFGR2 directly: the EVT `RCC_USBHSPLLReferConfig()` does not shift REFSEL into [3:2] (stays 25 MHz).
-  - **DVP → USB2 HS stream (E28, D107):** RP counter → DVP 10-bit → EP1 IN burst mode → PC: 20.5 MS/s (41.0 MB/s) with
-    every sample checked; USB alone 42.7 MB/s on the bench PC (the link/host is the limit). **DMA buffers and ring slots
+  - **DVP → USB2 HS stream (E28, D107, D109):** RP counter → DVP 10-bit → 384 KB ring → EP1 IN burst mode → PC:
+    **20 MS/s (40 MB/s) sustained for 30 s**, 21.5 MS/s peak (2 s), every sample checked; USB alone 44 MB/s on the
+    bench PC (the link/host is the limit). Test suite `fw/tools/streamtest` (pytest, 37 tests, "lossless or loud"). **DMA buffers and ring slots
     32-byte aligned** (DMA bus 256 bits, RM V1.8 31.6.3): a ring 16 bytes off lost its last 16 bytes on every pass.
     **Device class (D108): vendor bulk + libusb**, chosen for the highest lossless rate; UVC/UAC2 not used (isochronous
     is lossy and capped at 24.6 MB/s on USB2 HS; UVC over bulk adds firmware for no rate). Comparison in E28.
