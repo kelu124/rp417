@@ -26,6 +26,12 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/experiments-index.py\"",
             "timeout": 15,
             "statusMessage": "Checking experiment pages and README links"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/datasheet-annexes.py\"",
+            "timeout": 60,
+            "statusMessage": "Checking the datasheet PDF follows its annex sources"
           }
         ]
       }

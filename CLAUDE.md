@@ -27,6 +27,9 @@ CH32H417 for automated limit testing (USB3, parallel ADC capture, internal ADCs,
   D88) blocks when a page, archive or ticked E-item in `.claude/TODO.md` lacks its page or links.
 - `fw/LEARNINGS.md` — log of CH32H417 experiments (date, commit, archive, learned facts). A Stop hook
   (`.claude/hooks/ch32-learnings.py`, D80) asks for an entry when CH32 work changed and this file did not.
+- `datasheet/` — rp417 datasheet (D110), `make -C datasheet`; annexes come from `docs/experiments/index.md`,
+  `.claude/LESSONS.md` and `docs/ch32h417-bugs.md`. A Stop hook (`.claude/hooks/datasheet-annexes.py`, D111) blocks
+  until the PDF is rebuilt and committed after an experiment, lesson or bug is added.
 - `fw/tests/` — firmware pair (sources + `rp417_rp.uf2` + `rp417_ch32.bin`) of every bench-test session, with results
   (D78). Archive each new session with `fw/tests/archive.sh`.
 - `fw/tools/` — host tools: `wchuart.py` (CH32 flashing over UART ISP, D73), `rp417con.py`; `bringup/` = board #1 scripts.
