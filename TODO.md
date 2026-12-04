@@ -121,6 +121,10 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 - [ ] **Board #2 bring-up**: same sequence (`picotool load`, `fw/tools/wchuart.py flash`, `selftest`); record its RP chip ID
       and CH32 UID; do the crystal swap (URGENT section) and try a SWIO 1 kΩ bodge to settle item 2.
 
+- [ ] **QSPI link pull resistors (E29, 2026-12-04):** a floating QSPI nCS (CH32 PE11 ↔ RP GPIO7) started the RP's
+      next transfer early. The firmware now pulls nCS up and SCK down when released; a 10 kΩ pull-up on nCS in rev B
+      would make that independent of firmware. Optional: nothing else in E29–E36 asks for a rev B change.
+
 - [ ] SWIO/RVSWD bit timings vs the H417, once item 2 is worked around (external 1 kΩ bodge on board #2?).
 - [x] Y1 frequency (Si5351 crystal): 12 MHz, from the batch BOM and a measurement on CLK1 (2026-12-02, D76).
 - [ ] LC filter (L3/L4 470 nH) corner and Si5351 amplitude into the ADC10065.

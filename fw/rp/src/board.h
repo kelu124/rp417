@@ -63,3 +63,9 @@ float adc_v3v3ch(void);
 float adc_vsys(void);
 
 uint32_t freq_measure(uint pin, uint32_t gate_ms);   // edges per second on a GPIO in 16..47
+
+// E33 (2026-12-04): power-on / power-off / reset timing (us from PWR_EN or NRST edge)
+struct pwr_timing { uint32_t t10, t90, t3v0, t_first, t_banner, vmax_mv; };
+int ch_power_timing(bool on, struct pwr_timing *r);   // on: off -> on, rail trace + CH32 boot banner; off: discharge
+int ch_reset_timing(uint32_t hold_ms, struct pwr_timing *r);
+int ch_power_trace(const uint16_t **mv, const uint32_t **us);

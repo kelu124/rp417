@@ -331,11 +331,29 @@ Decided 2026-11-12:
   - **USBFS on J2 (E9, D85):** enumerates as a CDC ACM device (ch32fun fsusb ported to H41x, USBFS 48 MHz = USBHS PLL
     / 10); bulk IN 525 kB/s, OUT 290–390 kB/s, 0 errors, same at HCLK 48 and 96 MHz (host/hub-bound, board behind a
     dock hub; the full-speed bulk ceiling is ≈ 1.2 MB/s).
+  - **Inter-chip links and limits (E29–E36, D112–D116, 2026-12-04):** test commands in `fw/ch32/links.c` and
+    `fw/rp/src/links.c` (D112).
+    - **QSPI (D113):** CH32 QSPI2 master ↔ RP PIO. CH32 → RP 48 MHz SCK (24 MB/s), RP → CH32 19.2 MHz, 32 MHz with RP
+      input synchronisers bypassed. Needs CR SIOXEN, an RCC reset per set-up, and nCS/SCK pulls when released.
+    - **I2C (D114):** RP I2C1 → CH32 I2C2 slave 0x42 at 1 MHz exact (94 / 89 kB/s write/read). STOP before each read:
+      the slave loses the pointer byte after a repeated start.
+    - **LOGIC bus (E30):** CH32 → RP 4.8 M steps/s, skew ≤ 6.7 ns per port, PD → PC ~27 ns. RP → CH32 limited by CH32
+      polling (7.4 MS/s). One line carries 48 MHz (TIM3_CH1 on PC6, AF2).
+    - **Latency (E32):** PD10 edge → PB14 with RAM handlers at 96 MHz: IRQ 0.8–1.4 µs, poll 0.1–0.27 µs, WFI sleep
+      1.25 µs ± 6 ns, Stop 21.8 µs, Stop + LPDS 52.8 µs (DS typ 4 / 35 µs).
+    - **Power (E33):** +3V3_CH 3.0 V at 14.4 ms; firmware banner 65.5 ms after PWR_EN, 14.9 ms after NRST;
+      200/200 power cycles, 100/100 resets, 7/7 reflashes.
+    - **Crypto (E34, D115):** CRC (MPEG-2) 42 MB/s. AES-128/SM4 vectors pass; RAM mode up to 169 MB/s; single-block
+      input byte-reversed. RNG: ~800 distinct words per 2048 reads, seed a DRBG only.
+    - **ADC stimulus (E36):** RP square wave on PA5 confirms every ADC rate within 0.15 %. Dual mode is matched (±0.4 LSB)
+      at 1.5 cycles only.
+    - **Performance mode (E35, D116):** `RP417_VDDK=5` (SYS_CFGR0 LDO_VDDK, DS V1.9: V5F ≤ 500 MHz, commercial grade,
+      Ta ≤ 70 °C). V5F 480 MHz ran clean in both LDO settings at room temperature (die ≤ 47 °C). Default unchanged.
   - Details: `fw/LEARNINGS.md`.
   - **Datasheet (D110):** `datasheet/rp417-datasheet.pdf`, every measured value generated from the bench campaign
     `docs/bench/2026-12-03-datasheet/` (board #1: HSE −27.3 ppm, V5F 384 MHz, ADC1 5.71 MS/s, dual 11.43 MS/s, HSADC 19.0 MS/s
     at 96 MHz, DVP 75 MS/s bit-exact, SD 13.5 MB/s write at 48 MHz, USB2 HS 44.0 MB/s / 20 MS/s for 30 s); annexes generated
-    from the experiment index, LESSONS and `docs/ch32h417-bugs.md` (CH32H417 bug list H1–H22). `make -C datasheet`.
+    from the experiment index, LESSONS and `docs/ch32h417-bugs.md` (CH32H417 bug list H1–H28). `make -C datasheet`.
     A Stop hook (`.claude/hooks/datasheet-annexes.py`, D111) blocks when an annex source (experiment index, LESSONS,
     bug list) or a datasheet input changed and the PDF was not rebuilt and committed; the build is reproducible (fixed
     SOURCE_DATE_EPOCH), so a rebuild with no change leaves the PDF byte-identical.

@@ -1,0 +1,24 @@
+# E34 CRC / ECDC / RNG 2026-12-04 15:16:10 rp417-ch32 0.1 Dec  4 2026 14:58:01 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007983a
+== 1 CRC
+crc vec 199ac3ca sw 199ac3ca (exp 199ac3ca) buf 14336 words hw da7af8b3 sw da7af8b3 hw_us 1361 sw_us 501958
+== 2 AES-128 / SM4 (clkcfg 0 = PLL/1, 2 = PLL/2)
+aes vec ct 69c4e0d86a7b0430d8cdb78070b4c55a dec_ok 1 r 0 aes clk 0 blocks 1024 single_us 10581 ram_enc_us 97 ram_dec_us 97 ct0 3257c7fe 49a86c77 951cd801 e98ec9bc crc_ct d35c8778 rt_bad 0
+aes vec ct 69c4e0d86a7b0430d8cdb78070b4c55a dec_ok 1 r 0 aes clk 2 blocks 1024 single_us 10667 ram_enc_us 161 ram_dec_us 161 ct0 3257c7fe 49a86c77 951cd801 e98ec9bc crc_ct d35c8778 rt_bad 0
+sm4 vec ct 681edf34d206965e86b3e94f536e4246 dec_ok 1 r 0 sm4 clk 0 blocks 1024 single_us 10581 ram_enc_us 119 ram_dec_us 119 ct0 b83cc3c9 8441aace 05a4f401 c0181e2c crc_ct 61157f21 rt_bad 0
+sm4 vec ct 681edf34d206965e86b3e94f536e4246 dec_ok 1 r 0 sm4 clk 2 blocks 1024 single_us 10667 ram_enc_us 215 ram_dec_us 215 ct0 b83cc3c9 8441aace 05a4f401 c0181e2c crc_ct 61157f21 rt_bad 0
+== 3 RNG
+rng words 14336 src 0 us 39873 ones 225346 of 458752 chi2 51088.12 (255 dof) maxrun 17 eqwords 0 errs 0 sr 00000001
+rng words 14336 src 0 us 91691 ones 225887 of 458752 chi2 50928.62 (255 dof) maxrun 17 eqwords 0 errs 0 sr 00000001
+rng words 14336 src 0 us 346155 ones 225397 of 458752 chi2 52008.58 (255 dof) maxrun 18 eqwords 0 errs 0 sr 00000001
+rng words 14336 src 0 us 2933206 ones 225678 of 458752 chi2 51237.43 (255 dof) maxrun 16 eqwords 32 errs 0 sr 00000001
+  dump 2049 words, first 06f6649f 5bb31807 d80c81f9 76b54857
+  P(bit=1) bits 31..0: 0.49 0.52 0.48 0.50 0.53 0.50 0.51 0.51 0.55 0.53 0.50 0.51 0.50 0.50 0.44 0.46 0.45 0.47 0.51 0.52 0.47 0.48 0.46 0.50 0.48 0.52 0.51 0.49 0.49 0.48 0.51 0.50
+  byte lane 0: chi2 3181 (255 dof), 203 distinct values of 256
+  byte lane 1: chi2 1166 (255 dof), 245 distinct values of 256
+  byte lane 2: chi2 6179 (255 dof), 146 distinct values of 256
+  byte lane 3: chi2 9419 (255 dof), 121 distinct values of 256
+  mean Hamming distance consecutive words 16.02 (16 ideal), repeated words 1286
+# manual check right after (same session, links_lib.py): distinct 32-bit words in 2048 reads
+  src 0 (sysclk) dly 0: 832 distinct; most frequent c0b4aadd x18, 0b5a9eb7 x14; commonest repeat distances 10, 14, 57 words
+  src 0 dly 20 us: 793 distinct; add88403 x15
+  src 1 (pll) dly 0: 807 distinct; chi2 7589 (255 dof)

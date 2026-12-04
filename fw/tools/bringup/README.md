@@ -34,6 +34,15 @@ also needs `pyusb`. Run with `python3 -I`.
 | `sdwfirst.py` | E26 (D104): first SD write after init, `RP417_SD_WORDER=0/1` A/B (`sdwfirst`, 1/8/64 blocks in the LBA 0x400 window), then sdcheck/sdwtest/sdstream regression | `sdwfirst.py [--rounds N] <bin>…` |
 | `usbhstest.py` | E27 (D105): USB2 HS on J1, WCH CH372Device (`fw/usbhs/build.sh`): flash, RP power cycle + UART log, 480 Mb/s check, verified bulk loopback EP1/EP3→4/EP5→6, rate; main fw restored (`--keep` leaves it) | `usbhstest.py [--mb N] [--keep] [--bin path]` |
 | `dvpusb.py` | E28 (D107): RP counter → CH32 DVP → USB2 HS (fw/usbhs `APP=stream`) → PC, every sample checked; `gen` = USB alone per burst size; DVP sweep per PCLK with device backlog/overrun | `dvpusb.py [--rd B] [--bin path] [--save dir] [--secs S] [--chunk N] [--burst B] [--keep] [--noflash] [--gen-only\|--dvp-only] [hz …]` |
+| `links_lib.py` | E29–E36 (D112): shared helper: board by USB identity, RP console `rp()`, CH32 straight over CDC1 `ch()` (full replies); CLI `links_lib.py "rp:<cmd>" "<ch32 cmd>" …` |
+| `links_qspi.py` | E29 (D113): QSPI2 ↔ RP PIO, write/read sweep over SCK 8–96 MHz with/without RP input synchronisers, then 1.1 MB soaks → `qspi.txt` |
+| `links_logic.py` | E30: LOGIC0..7 Gray sequences both ways, skew per port, TIM3 PWM on LOGIC6 → `logic.txt` |
+| `links_i2c.py` | E31 (D114): RP I2C1 → CH32 I2C2 slave, speed sweep and repeated-start vs STOP soak per ISR variant → `i2c.txt` |
+| `links_latency.py` | E32: LOGIC4 edge → MARK latency per mode (irq/poll/sleep/stop/stoplp), RP PIO timed → `latency.txt` |
+| `links_power.py` | E33: rail ramp, boot timing, power-cycle/reset/reflash soak → `power.txt`, `rail_*.csv`, `rail.png` |
+| `links_crypto.py` | E34 (D115): CRC, AES/SM4 vectors and speed, RNG statistics → `crypto.txt` |
+| `links_perf.py` | E35 (D116): flash each binary, V5F clock, checksummed V3F/V5F loop soak with die temperature → `perf.txt` |
+| `links_adcsq.py` | E36: RP square wave → ADC1 / dual ADC: rate vs RP clock, levels, edge width, ADC2−ADC1 offset → `adcsq.txt` |
 | `t6.py` | MCO active and ping silent right after power-up (before the HSE fix) |
 
 Results are in `/TODO.md` (bring-up table) and `.claude/LESSONS.md`.

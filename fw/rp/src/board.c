@@ -11,6 +11,7 @@
 #include "edgecount.pio.h"
 #include "counter.pio.h"
 #include "hardware/clocks.h"
+#include <string.h>
 
 // Every RP GPIO that reaches the CH32 domain (D29): must be high-Z while the CH32 is off.
 static const uint8_t ch_pins[] = {
@@ -220,4 +221,109 @@ void counter_stop(void)
 	if (cnt_offset < 0) return;
 	pio_sm_set_enabled(pio0, CNT_SM, false);
 	for (uint p = PIN_CNT_BASE; p <= PIN_CNT_PCLK; p++) { gpio_init(p); gpio_set_dir(p, GPIO_IN); gpio_disable_pulls(p); }
+}
+
+// ---- E33 (2026-12-04): CH32 power-on / reset timing. Rail +3V3_CH on ADC0 (GPIO40, /2 divider), single ADC reads
+// (~2 us each). UART RX (GPIO1) listens from PWR_EN high; TX stays high-Z until the rail is up (D29).
+#define PT_MAX 6000
+static uint16_t pt_mv[PT_MAX];
+static uint32_t pt_us[PT_MAX];
+static int pt_n;
+
+static int wait_banner(uint64_t t0, uint32_t tmo_ms, uint32_t *t_first, uint32_t *t_line, char *buf, size_t blen)
+{
+	size_t len = 0;
+	*t_first = *t_line = 0;
+	uint64_t end = time_us_64() + (uint64_t)tmo_ms * 1000;
+	while (time_us_64() < end) {
+		if (!uart_is_readable(uart0)) continue;
+		char c = uart_getc(uart0);
+		uint32_t t = (uint32_t)(time_us_64() - t0);
+		if (!*t_first) *t_first = t;
+		if (c == '\r') continue;
+		if (c == '\n') {
+			buf[len] = 0;
+			if (strstr(buf, "boot")) { *t_line = t; return 0; }
+			len = 0;
+			continue;
+		}
+		if (len < blen - 1) buf[len++] = c;
+	}
+	buf[len] = 0;
+	return -1;
+}
+
+int ch_power_timing(bool on, struct pwr_timing *r)
+{
+	memset(r, 0, sizeof *r);
+	adc_select_input(PIN_ADC_V3V3CH - 40);
+	char line[64];
+	if (on) {
+		if (ch_on && ch_power_off()) return -1;
+		sleep_ms(200);
+		uart_init(uart0, 115200);
+		gpio_set_function(PIN_UART_RX, GPIO_FUNC_UART);
+		gpio_pull_up(PIN_UART_RX);
+		while (uart_is_readable(uart0)) (void)uart_getc(uart0);
+		uint64_t t0 = time_us_64();
+		gpio_put(PIN_CH_PWR_EN, 1);
+		pt_n = 0;
+		for (;;) {
+			uint32_t t = (uint32_t)(time_us_64() - t0);
+			uint32_t mv = adc_read() * 3300u * 2u / 4096u;
+			if (pt_n < PT_MAX) { pt_us[pt_n] = t; pt_mv[pt_n] = mv; pt_n++; }
+			if (!r->t10 && mv >= 330) r->t10 = t;
+			if (!r->t90 && mv >= 2970) r->t90 = t;
+			if (!r->t3v0 && mv >= 3000) r->t3v0 = t;
+			if (mv > r->vmax_mv) r->vmax_mv = mv;
+			if ((r->t3v0 && t > r->t3v0 + 2000) || t > 50000) break;
+		}
+		ch_on = true;
+		gpio_set_function(PIN_UART_TX, GPIO_FUNC_UART);   // rail up: TX may drive now (uart0 kept at 115200)
+		int b = wait_banner(t0, 3000, &r->t_first, &r->t_banner, line, sizeof line);
+		uart_set_baudrate(uart0, chlink_baud());
+		return r->t3v0 ? b : -2;
+	}
+	// off: release every line first (D29), then sample the discharge (TPS22918 QOD)
+	si5351_output_enable(0x00);
+	counter_stop();
+	usb_sel_swd(false);
+	cap_sel_rp(false);
+	ch_lines_release();
+	uint64_t t0 = time_us_64();
+	gpio_put(PIN_CH_PWR_EN, 0);
+	ch_on = false;
+	pt_n = 0;
+	for (;;) {
+		uint32_t t = (uint32_t)(time_us_64() - t0);
+		uint32_t mv = adc_read() * 3300u * 2u / 4096u;
+		if (pt_n < PT_MAX) { pt_us[pt_n] = t; pt_mv[pt_n] = mv; pt_n++; }
+		if (!r->t90 && mv <= 2970) r->t90 = t;
+		if (!r->t10 && mv <= 330) r->t10 = t;
+		if ((r->t10 && t > r->t10 + 2000) || t > 200000) break;
+	}
+	return r->t10 ? 0 : -2;
+}
+
+int ch_reset_timing(uint32_t hold_ms, struct pwr_timing *r)
+{
+	memset(r, 0, sizeof *r);
+	char line[64];
+	if (!ch_on) return -1;
+	uart_set_baudrate(uart0, 115200);
+	ch_reset_hold(true);
+	sleep_ms(hold_ms ? hold_ms : 10);
+	while (uart_is_readable(uart0)) (void)uart_getc(uart0);
+	uint64_t t0 = time_us_64();
+	ch_reset_hold(false);
+	int b = wait_banner(t0, 3000, &r->t_first, &r->t_banner, line, sizeof line);
+	uart_set_baudrate(uart0, chlink_baud());
+	return b;
+}
+
+int ch_power_trace(const uint16_t **mv, const uint32_t **us)
+{
+	*mv = pt_mv;
+	*us = pt_us;
+	return pt_n;
 }

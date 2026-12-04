@@ -3,6 +3,25 @@
 What cost time or would have, and what to do differently. Newest first. Facts live in SPEC/TODO/DECISIONS; this file
 holds the *how to work* part.
 
+## Link and limit tests E29–E36 (2026-12-04)
+
+- **The same result at every setting points at the test.** QSPI "every read 100 % bad" came from a hang left by an
+  earlier failed 96 MHz write. Reproduce one failing row by hand right after the step that runs before it.
+- **Check the counters before theorising.** The I2C "STAR2 read clears ADDR too early" theory was disproved by an
+  exact ADDR count. A diagnostic counter in the ISR (pointer at the first byte of each read) found the real fault in
+  one run: the pointer byte is lost.
+- **Check one raw line against the parsed values before believing a failure count.** A key/value parser shifted by two
+  words reported 200 failed power cycles that had all passed.
+- **A pure function can be timed at 0 µs.** GCC moved the software CRC out of the timed window; put asm barriers around
+  benchmarks. `__builtin_bswap32` called a libgcc routine in flash from a RAM loop: write the swap inline.
+- **Short UART FIFOs lose replies.** The RP's UART FIFO is 32 bytes; while the RP is busy in a PIO measurement loop, the
+  CH32 must wait before printing (100 ms).
+- **Bisect a "does not boot" build against the last good binary before changing settings.** The ×40 build failure was
+  not about the core voltage: the archived E21 ×40 binary still booted, HEAD at ×40 booted, and only RAMLOOPS=0 made
+  today's source boot.
+- **A delay loop from flash on HSI is slow:** 3.3 µs per pass, so 20 000 passes added 67 ms to boot. Measure delays
+  with the RP (`pwrt on` banner time), don't guess them.
+
 ## Board #1 bring-up (2026-12-02)
 
 ### Manufacturing

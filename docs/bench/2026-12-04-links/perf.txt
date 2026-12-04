@@ -1,0 +1,26 @@
+# E35 V5F 480 MHz soak 2026-12-04 14:58:19
+#### rp417_ch32_mul40_vddk5_rl0.bin: flash True
+pwrt on rv 0 t10 1871 t90 13792 t3v0 14346 first 58219 banner 60303 vmax 3082 (us, mV)
+rp417-ch32 0.1 Dec  4 2026 14:57:58 hse 12000000 pll x40 = 480000000 hpre 1 v5f 480000000 fpre 4 hclk 120000000 flash actlr 48c1 ramloops 0 sys_cfgr0 c007985a
+v5f start: magic 5f5f0001 after 47 us, hart 1 sp 200fffd0
+v5f magic 5f5f0001 hart 1: loops +196724, mcycle +48000656 in 100001 us -> 480001759 Hz
+  first pass: v5f bench 1 n 131072: v3f 174766 us result 0ee4523c | v5f 1655 us (mailbox) 790908 cycles result 0ee4523c match | v5f bench 4 n 131072: v3f 14201 us result 0ee4523c | v5f 7655 us (mailbox) 3672756 cycles result 0ee4523c match
+  soak 4.0 min: 794 passes, 0 checksum mismatches; die T start 36.9 C max 46.9 C end 46.7 C
+v5f magic 5f5f0001 hart 1: loops +196723, mcycle +48000412 in 100001 us -> 479999320 Hz
+#### rp417_ch32_mul40_rated_rl0.bin: flash True
+pwrt on rv 0 t10 1877 t90 13754 t3v0 14299 first 57891 banner 59974 vmax 3084 (us, mV)
+rp417-ch32 0.1 Dec  4 2026 14:54:55 hse 12000000 pll x40 = 480000000 hpre 1 v5f 480000000 fpre 4 hclk 120000000 flash actlr 48c1 ramloops 0 sys_cfgr0 c007983a
+v5f start: magic 5f5f0001 after 47 us, hart 1 sp 200fffd0
+v5f magic 5f5f0001 hart 1: loops +196723, mcycle +48000412 in 100001 us -> 479999320 Hz
+  first pass: v5f bench 1 n 131072: v3f 174766 us result 0ee4523c | v5f 1655 us (mailbox) 790944 cycles result 0ee4523c match | v5f bench 4 n 131072: v3f 14201 us result 0ee4523c | v5f 7655 us (mailbox) 3672756 cycles result 0ee4523c match
+  soak 4.0 min: 794 passes, 0 checksum mismatches; die T start 38.8 C max 46.9 C end 46.9 C
+v5f magic 5f5f0001 hart 1: loops +196724, mcycle +48000656 in 100001 us -> 480001759 Hz
+# E35 V5F 480 MHz soak 2026-12-04 15:09:37
+#### rp417_ch32_mul32_final.bin: flash True
+pwrt on rv 0 t10 1878 t90 13758 t3v0 14317 first 16327 banner 65812 vmax 3084 (us, mV)
+rp417-ch32 0.1 Dec  4 2026 14:58:01 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007983a
+v5f start: magic 5f5f0001 after 61 us, hart 1 sp 200fffd0
+v5f magic 5f5f0001 hart 1: loops +112944, mcycle +38400620 in 100001 us -> 384002359 Hz
+  first pass: v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 2068 us (mailbox) 790786 cycles result 0ee4523c match | v5f bench 4 n 131072: v3f 17751 us result 0ee4523c | v5f 9565 us (mailbox) 3671936 cycles result 0ee4523c match
+  soak 4.0 min: 680 passes, 0 checksum mismatches; die T start 38.9 C max 44.1 C end 43.7 C
+v5f magic 5f5f0001 hart 1: loops +112943, mcycle +38400620 in 100001 us -> 384002359 Hz

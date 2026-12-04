@@ -1,0 +1,15 @@
+# E33 power/reset timing 2026-12-04 13:31:00
+pwrt off rv 0 t10 13080 t90 871 t3v0 0 first 0 banner 0 vmax 0 (us, mV)
+pwrt on rv 0 t10 1876 t90 13840 t3v0 14414 first 63410 banner 65493 vmax 3080 (us, mV)
+power cycles 200 fails 0
+  t10     us: min 1863 median 1870 max 1877 sd 3
+  t90     us: min 13774 median 13835 max 13897 sd 22
+  t3v0    us: min 14329 median 14391 max 14457 sd 24
+  first   us: min 16413 median 63401 max 63420 sd 3314
+  banner  us: min 65468 median 65484 max 65502 sd 7
+resets 100 fails 0
+  first   us: min 12808 median 12814 max 12822 sd 2
+  banner  us: min 14891 median 14897 max 14904 sd 2
+flash 0: verify True ping True 86.2 s
+flash 1: verify True ping True 86.3 s
+flash cycles 2 fails 0

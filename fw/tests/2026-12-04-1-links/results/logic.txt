@@ -1,0 +1,30 @@
+# E30 LOGIC bus 2026-12-04 14:21:20
+lgray steps 30000 dly 0 us 6250 steps_per_us 4.80 lsamp gray n 65536 done 1 steps 0 bad 0 firstbad -1 run min 0 max 0 mean 0.000
+lgray steps 30000 dly 1 us 10000 steps_per_us 3.00 lsamp gray n 65536 done 1 steps 1310 bad 0 firstbad -1 run min 43 max 57 mean 50.002
+lgray steps 30000 dly 5 us 25000 steps_per_us 1.20 lsamp gray n 65536 done 1 steps 524 bad 0 firstbad -1 run min 118 max 132 mean 125.004
+lgray steps 30000 dly 20 us 81250 steps_per_us 0.36 lsamp gray n 65536 done 1 steps 161 bad 0 firstbad -1 run min 399 max 413 mean 406.262
+lskew n 3000 both 0 dly 20 us 15777 lsamp skew n 65536 done 1 mask 3f edges 166 mid 6 maxmid 1
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask ff edges 166 mid 536 maxmid 4
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask c0 edges 167 mid 0 maxmid 0
+lskew n 3000 both 0 dly 20 us 15777 lsamp skew n 65536 done 1 mask 3f edges 166 mid 10 maxmid 1
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask ff edges 166 mid 539 maxmid 4
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask c0 edges 167 mid 1 maxmid 1
+lskew n 3000 both 0 dly 20 us 15777 lsamp skew n 65536 done 1 mask 3f edges 166 mid 6 maxmid 1
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask ff edges 166 mid 531 maxmid 4
+lskew n 3000 both 1 dly 20 us 15777 lsamp skew n 65536 done 1 mask c0 edges 167 mid 1 maxmid 1
+ldrv gray 1000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 1941 bad 0 firstbad -1
+ldrv gray 2000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 3883 bad 0 firstbad -1
+ldrv gray 3000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 5824 bad 0 firstbad -1
+ldrv gray 5000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 9706 bad 0 firstbad -1
+ldrv gray 6000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 11648 bad 0 firstbad -1
+ldrv gray 7500000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 14322 bad 237 firstbad 38
+ldrv gray 10000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 14335 bad 5077 firstbad 3
+ldrv gray 25000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 14335 bad 14335 firstbad 1
+ldrv gray 75000000.0 Hz lcap n 14336 us 1942 ksps 7382 steps 14335 bad 14335 firstbad 1
+lpwm div 96 hclk 96000000 -> GPIO18: 999977 Hz expected 1000000 Hz
+lpwm div 24 hclk 96000000 -> GPIO18: 3999890 Hz expected 4000000 Hz
+lpwm div 8 hclk 96000000 -> GPIO18: 11999671 Hz expected 12000000 Hz
+lpwm div 4 hclk 96000000 -> GPIO18: 23999342 Hz expected 24000000 Hz
+lpwm div 3 hclk 96000000 -> GPIO18: 31999146 Hz expected 32000000 Hz
+lpwm div 2 hclk 96000000 -> GPIO18: 47998721 Hz expected 48000000 Hz
+lpwm div 0 hclk 96000000

@@ -6,6 +6,7 @@
 #include "chlink.h"
 #include "programmer.h"
 #include "si5351.h"
+#include "links.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -42,6 +43,7 @@ static void cmd_help(void)
 	       "  swd | swd rd <reg> [n] | swd t [i cyc]  probe / read stats / SWIO timings\n"
 	       "  selftest                    bring-up tests\n"
 	       "  bootsel                     reboot the RP into its USB bootloader\n");
+	links_help();
 }
 
 static void cmd_status(void)
@@ -348,7 +350,10 @@ static void run(char *s)
 		printf("rebooting to BOOTSEL\n");
 		sleep_ms(100);
 		reset_usb_boot(0, 0);
-	} else printf("unknown '%s' (help)\n", cmd);
+	} else {
+		char *a3 = strtok(NULL, " \t");
+		if (!links_cmd(cmd, a1, a2, a3)) printf("unknown '%s' (help)\n", cmd);
+	}
 }
 
 void console_task(void)

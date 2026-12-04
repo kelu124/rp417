@@ -9,6 +9,36 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-04 — E29–E36: inter-chip links, latency, power soak, crypto/CRC/RNG, ADC stimulus, performance mode
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-04-1-links`; raw results in
+  `docs/bench/2026-12-04-links/`. Board #1, Y2 = 12 MHz, ×32 build (HCLK 96 MHz), new `fw/ch32/links.c` + `fw/rp/src/links.c`.
+- **QSPI2 (PE10–15, AF7) as a link to the RP:** IO2/IO3 stay idle unless **CR bit 13 SIOXEN** is set, even with
+  DMODE = quad. A transfer at SCK = HCLK/1 fails and leaves the block **BUSY forever**: reset it through RCC
+  (HB1PRSTR QSPI2RST) before each set-up. Released pins must be pulled (nCS up, SCK down), or the RP sees a floating nCS
+  as a start. CH32→RP 0 errors up to 48 MHz (24 MB/s); RP→CH32 0 errors up to 19.2 MHz, 32 MHz with the RP synchroniser
+  bypassed; soak 1.1 MB each way, 0 errors.
+- **I2C2 slave (PB10/PB11 AF4, FREQ 48):** at a repeated start the register byte written just before is sometimes lost
+  (read starts at ptr 64; ~2 chunks per 64 KB); a STOP between write and read
+  gives 0 errors in 2 × 640 KB. Final soak at 1 MHz: repeated start 1464 / 1656 bad bytes per 640 KB (ISR variants 0/1), STOP 0. Up to 3 MHz
+  requested with STOP: 0 errors (230 / 203 kB/s); 4 MHz: reads fail.
+- **GPIO:** a RAM loop steps 8 lines at 4.8 M steps/s; one GPIOD write switches 6 lines within ≤ 6.7 ns; PD+PC = two writes
+  ~27 ns apart. Polling GPIO input from RAM: 7.4 MS/s. TIM3_CH1 on PC6 (AF2) gives a clean HCLK/2 = 48 MHz.
+- **Latency PD10 edge → PB14 (RAM handlers):** EXTI IRQ 0.80–1.36 µs, poll 93–267 ns, WFI sleep 1.25 µs (sd 6 ns),
+  Stop 21.76 µs (DS: 4 µs), Stop LPDS 52.8 µs (DS: 35 µs), jitter ≤ 7 ns; wake runs on HSI (SystemInit needed). Same from
+  flash: IRQ 1.84–2.39 µs, poll 0.41–2.64 µs.
+- **Power:** 3.0 V at 14.4 ms after PWR_EN; first UART byte 63.4 ms, banner 65.5 ms (bootloader window ~49 ms); after NRST
+  banner 14.9 ms. 200/200 power cycles, 100/100 resets, 7/7 reflashes OK.
+- **CRC:** = MPEG-2 software CRC, 42 MB/s. **ECDC:** AES-128/SM4 vectors pass; **single-block data input is written fully
+  byte-reversed** (SGSD_127T96 = bswap(in[3]) … SGSD_31T0 = bswap(in[0])), outputs normal; RAM mode AES 102/169 MB/s
+  (PLL/2, PLL/1), SM4 76/138 MB/s; single block ~10 µs. **RNG:** ~2.8 µs/word (14336 in 39.9 ms) but little entropy: ~800 distinct 32-bit words in 2048 reads, byte χ² ~51 000 on 14336 words (255 dof), same with either clock source: seed a DRBG only.
+- **ADC with the RP square wave:** rate from the square wave = SysTick rate within ±0.15 % in all modes, full scale 0–4095,
+  transition ~25 ns in every mode (1.5 cycles enough at 80 MHz); dual mode ADC2−ADC1 ±0.4 LSB at 1.5 cycles, ±9 LSB at 3.5.
+- **LDO_VDDK (SYS_CFGR0 0x5003C000 bits 6:4):** reads 3 after reset; writing 5 before SystemInit works at ×32. ×40 builds of
+  today's source do not boot (even the E21-validated ×40/HPRE 2/FPRE 2) unless built with RAMLOOPS=0, while HEAD and the
+  archived E21 ×40 binary do: a firmware regression, open. With RAMLOOPS=0, **V5F 480 MHz ran a 4 min checksummed soak
+  with 0 errors at LDO_VDDK 5 and at 3 (rated)**, die 36.9 → 46.9 °C either way (×32: 38.9 → 44.1 °C).
+- **Refs:** RM V1.8 (QSPI, I2C, ECDC, PWR), DS V1.9 Table 3-2, `docs/bench/2026-12-04-links/`.
+
 ## 2026-12-03 — Datasheet campaign (D110): rerun of E1/E4/E5/E11–E13 on today's firmware, HSADC at PLL ×32
 - **Commit:** see `.claude/commits.md`. **Archive:** none (main firmware `fw/ch32` and `fw/rp` unchanged since
   `fw/tests/2026-12-03-6-streamsuite`); raw files in `docs/bench/2026-12-03-datasheet/`. Board #1, Y2 = 12 MHz, ×32 build.

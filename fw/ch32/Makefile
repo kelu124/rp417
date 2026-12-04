@@ -9,6 +9,7 @@
 #   make build RP417_PLL_MUL=26 RP417_FPRE=2  # E19: V3F 156 MHz (PLL 312 MHz, V5F 312 MHz)
 #   make build RP417_SD_WORDER=1  # sd_write in the WCH EVT register order (DMA address last), A/B with sdwfirst
 #   make build RP417_SRAM_SPLIT=0  # E20: ch32fun's single-region RAM layout (A/B); make clean first
+#   make build RP417_PLL_MUL=40 RP417_VDDK=5  # E35: V5F 480 MHz in the LDO_VDDK performance mode (V3F 120 MHz)
 #   make flash                 # minichlink (RP2350 funprog programmer, D11)
 #
 # ch32fun comes from the reference clone (projects/clone.sh) unless CH32FUN is given.
@@ -19,7 +20,7 @@ TARGET := rp417_ch32
 TARGET_MCU ?= CH32H417
 CH32FUN ?= $(abspath ../../projects/tools/ch32fun/ch32fun)
 
-ADDITIONAL_C_FILES := sd.c dvp.c fsusb.c usbfs_test.c v5f.c
+ADDITIONAL_C_FILES := sd.c dvp.c fsusb.c usbfs_test.c v5f.c links.c
 EXTRA_CFLAGS := -Wextra -Wno-unused-parameter -Wno-cpp -I$(CH32FUN)/../extralibs
 ifdef RP417_HSE_HZ
 EXTRA_CFLAGS += -DRP417_HSE_HZ=$(RP417_HSE_HZ)
@@ -47,6 +48,12 @@ EXTRA_CFLAGS += -DRP417_HPRE=$(RP417_HPRE)
 endif
 ifdef RP417_FLASH_SCK
 EXTRA_CFLAGS += -DRP417_FLASH_SCK=$(RP417_FLASH_SCK)
+endif
+ifdef RP417_ALLOW_OVERCLOCK
+EXTRA_CFLAGS += -DRP417_ALLOW_OVERCLOCK=1   # E35 test builds only: skip the V5F limit check
+endif
+ifdef RP417_VDDK
+EXTRA_CFLAGS += -DRP417_VDDK=$(RP417_VDDK)
 endif
 ifdef RP417_PLL_MUL
 EXTRA_CFLAGS += -DRP417_PLL_MUL=$(RP417_PLL_MUL)

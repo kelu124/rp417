@@ -36,8 +36,19 @@
 #define FUNCONF_SYSTEM_CORE_CLOCK ( RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE / RP417_FPRE )   // no cast: used in #if
 #endif
 #define RP417_V5F_HZ ( RP417_PLL_HZ / RP417_HPRE )
-#if RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE > 400000000
-#error "V5F clock over the DS V1.9 400 MHz limit: use RP417_HPRE=2"
+// E35 (2026-12-04): core LDO setting SYS_CFGR0 (0x5003C000) LDO_VDDK[6:4] (RM V1.8 2.4): 3 = rated (reset value),
+// 5 = "performance" (DS V1.9 Table 3-2: V5F <= 500 MHz, HCLK <= 200 MHz; commercial grade, TA <= 70 C, good cooling).
+// 0 = leave the reset value. Set in main() before SystemInit, while the chip still runs from HSI.
+#ifndef RP417_VDDK
+#define RP417_VDDK 0
+#endif
+#if RP417_VDDK == 5
+#define RP417_V5F_MAX 500000000
+#else
+#define RP417_V5F_MAX 400000000
+#endif
+#if RP417_HSE_HZ * RP417_PLL_MUL / RP417_HPRE > RP417_V5F_MAX && !defined( RP417_ALLOW_OVERCLOCK )
+#error "V5F clock over the DS V1.9 limit (400 MHz, 500 MHz with RP417_VDDK=5): use RP417_HPRE=2"
 #endif
 // HCLK computed here: FUNCONF_SYSTEM_CORE_CLOCK is only defined above for non-default prescalers (ch32fun defines it
 // later otherwise), and an undefined macro reads as 0 in #if (E21 bug: x32 got SCK /1 = flash at 96 MHz).

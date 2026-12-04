@@ -77,6 +77,18 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E23 (done 2026-12-03, D102) V5F runs the DVP ring alone, V3F free
 - [x] E24 (done 2026-12-03, D101) SD first-read glitch: DMA address after BLOCK_CFG
 - [x] E25 (done 2026-12-03, D103) USB3 tried on the 12 MHz HSE: USBSS_PLL = 125 × 12/ref MHz, no enumeration → Y2 swap needed
+- [x] E29 (done 2026-12-04, D113) QSPI link: CH32 → RP 48 MHz, RP → CH32 32 MHz (sync bypass), 0 errors in 1.1 MB soaks
+- [x] E30 (done 2026-12-04) LOGIC bus: 4.8 M steps/s CH32 → RP, skew ≤ 6.7 ns per port, RP → CH32 limited by CH32 polling
+- [x] E31 (done 2026-12-04, D114) I2C link 1 MHz; STOP before each read (repeated start loses the pointer byte)
+- [x] E32 (done 2026-12-04) latency: IRQ 0.8–1.4 µs, sleep 1.25 µs, Stop 21.8 µs / 52.8 µs (LPDS)
+- [x] E33 (done 2026-12-04) power: banner 65.5 ms after PWR_EN; 200 power cycles, 100 resets, 7 reflashes clean
+- [x] E34 (done 2026-12-04, D115) CRC 42 MB/s, AES/SM4 up to 169 MB/s, RNG ~800 distinct words per 2048 reads (seed only)
+- [x] E35 (done 2026-12-04, D116) LDO_VDDK performance mode; V5F 480 MHz clean in both LDO settings at ≤ 47 °C
+- [x] E36 (done 2026-12-04) RP square wave → ADC: rates within 0.15 %, edge ~25 ns, dual mode matched at 1.5 cycles only
+- [ ] E29–E36 follow-ups: (1) ×40 builds of the current firmware hang before their first print unless
+      `RP417_RAMLOOPS=0` (HEAD ×40 and the E21 ×40 binary boot): find why (RAM-code size/placement at HCLK 120 MHz?);
+      (2) RP → CH32 LOGIC capture by timer-triggered DMA instead of polling; (3) RNG conditioning (hash) in firmware if a
+      random source is needed; (4) E35 at temperature (performance mode is rated to 70 °C ambient only)
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4.
       **Test ready (2026-12-03):** `fw/usb3/build.sh` (WCH CH372Device, V3F, stock GCC) + `fw/tools/bringup/usb3test.py`
       `check` (HSE must be 25 MHz) → `flash` → move the cable to J1 → `host` (speed, loopback, EP3 MB/s; flip the plug

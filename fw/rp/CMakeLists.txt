@@ -28,10 +28,12 @@ add_executable(rp417_rp
 	src/console.c
 	src/programmer.c
 	src/usb_descriptors.c
+	src/links.c
 )
 
 pico_generate_pio_header(rp417_rp ${CMAKE_CURRENT_LIST_DIR}/src/edgecount.pio)
 pico_generate_pio_header(rp417_rp ${CMAKE_CURRENT_LIST_DIR}/src/counter.pio)
+pico_generate_pio_header(rp417_rp ${CMAKE_CURRENT_LIST_DIR}/src/links.pio)
 
 target_include_directories(rp417_rp PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/src
@@ -48,6 +50,7 @@ target_link_libraries(rp417_rp
 	hardware_i2c
 	hardware_pio
 	hardware_pwm
+	hardware_dma
 	hardware_uart
 	tinyusb_device
 	tinyusb_board

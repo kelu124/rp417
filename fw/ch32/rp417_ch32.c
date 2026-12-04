@@ -13,6 +13,7 @@
 #include "v5f.h"
 #include "sd.h"
 #include "dvp.h"
+#include "links.h"
 
 #define FW_VERSION "0.1"
 
@@ -758,10 +759,10 @@ static void handle_line( char *line )
 	if( !cmd ) return;
 
 	if( !strcmp( cmd, "ping" ) ) printf( "pong\n" );
-	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hpre %d v5f %lu fpre %d hclk %lu flash actlr %lx ramloops %d\n",
+	else if( !strcmp( cmd, "ver" ) ) printf( "rp417-ch32 " FW_VERSION " " __DATE__ " " __TIME__ " hse %lu pll x%d = %lu hpre %d v5f %lu fpre %d hclk %lu flash actlr %lx ramloops %d sys_cfgr0 %lx\n",
 	                                          (unsigned long)RP417_HSE_HZ, RP417_PLL_MUL, (unsigned long)RP417_PLL_HZ, RP417_HPRE,
 	                                          (unsigned long)RP417_V5F_HZ, RP417_FPRE, (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
-	                                          (unsigned long)FLASH->ACTLR, RP417_RAMLOOPS );
+	                                          (unsigned long)FLASH->ACTLR, RP417_RAMLOOPS, (unsigned long)*(volatile uint32_t *)0x5003C000 );
 	else if( !strcmp( cmd, "clk" ) )
 		printf( "sysclk %lu hse %lu cfgr0 %08lx\n", (unsigned long)FUNCONF_SYSTEM_CORE_CLOCK,
 		        (unsigned long)HSE_VALUE, (unsigned long)RCC->CFGR0 );
@@ -1348,6 +1349,7 @@ static void handle_line( char *line )
 		else { sd_set_clock( arg[0] == 'h', parse_hex( a2 ) ); printf( "clkdiv %04x\n", sd_clkdiv() ); }
 	}
 	else if( !strcmp( cmd, "help" ) ) cmd_help();
+	else if( links_cmd( cmd, arg, line ) ) { }   // E29–E34 (links.c)
 	else { printf( "err unknown %s\n", cmd ); return; }
 	printf( "ok\n" );
 }
@@ -1355,6 +1357,14 @@ static void handle_line( char *line )
 // ---------------------------------------------------------------- main
 int main( void )
 {
+#if RP417_VDDK
+	// E35: core LDO first, on the reset clock (HSI), then wait as WCH's EVT does (200 us) before the PLL comes up
+	{
+		volatile uint32_t *sys_cfgr0 = (volatile uint32_t *)0x5003C000;
+		*sys_cfgr0 = ( *sys_cfgr0 & ~0x70u ) | ( (uint32_t)RP417_VDDK << 4 );
+		for( volatile uint32_t i = 0; i < 100; i++ );   // >= 200 us: ~3.3 us per pass from flash on HSI (E35, measured)
+	}
+#endif
 	SystemInit();
 	memset( (void *)&v5f_mb, 0, sizeof v5f_mb );   // E20: block 3 is not zeroed by the startup code (NOLOAD)
 	// E21 (D99): flash interface clock first (SystemInit ran at HCLK = PLL/4 with ch32fun's setting), then HPRE, then FPRE:

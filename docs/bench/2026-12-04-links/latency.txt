@@ -1,0 +1,43 @@
+# E32 latency main 2026-12-04 13:35:36 rp417-ch32 0.1 Dec  4 2026 13:19:46 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== irq (main)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 800.0 p50 880.0 p99 1346.7 max 1360.0 mean 942.4 sd 139.9 ns
+  fall n 1000 min 813.3 p50 893.3 p99 1346.7 max 1360.0 mean 959.2 sd 143.0 ns
+  lat irq edges 2000 got 2000 ms 20 00000000 cstar1 00000000
+== poll (main)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 93.3 p50 186.7 p99 266.7 max 266.7 mean 181.2 sd 52.9 ns
+  fall n 1000 min 80.0 p50 173.3 p99 266.7 max 266.7 mean 171.1 sd 52.7 ns
+  lat poll edges 2000 got 2000 ms  cstar0 00000000 cstar1 00000000
+== sleep (main)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 1240.0 p50 1253.3 p99 1253.3 max 1253.3 mean 1249.4 sd 6.1 ns
+  fall n 1000 min 1253.3 p50 1253.3 p99 1266.7 max 1266.7 mean 1258.6 sd 6.5 ns
+  lat sleep edges 2000 got 2000 ms2 sws_or 0 cstar0 00000000 cstar1 00000000
+# E32 latency main 2026-12-04 13:37:19 rp417-ch32 0.1 Dec  4 2026 13:35:49 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+== stop (main)
+  lat n 300 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 300 min 21760.0 p50 21760.0 p99 21760.0 max 21760.0 mean 21760.0 sd 0.0 ns
+  fall n 300 min 21906.7 p50 21920.0 p99 21920.0 max 21920.0 mean 21919.8 sd 1.7 ns
+  lat stop edges 600 got 600 ms 46 sws_or 0 cstar0 00000800 cstar1 0000c000
+== stoplp (main)
+  lat n 300 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 300 min 52813.3 p50 52826.7 p99 52826.7 max 52840.0 mean 52821.3 sd 6.6 ns
+  fall n 300 min 52973.3 p50 52973.3 p99 52986.7 max 52986.7 mean 52979.6 sd 6.7 ns
+  lat stoplp edges 600 got 600 ms 46 sws_or 0 cstar0 00000800 cstar1 0000c000
+# E32 latency ramloops0 2026-12-04 13:39:05 rp417-ch32 0.1 Dec  4 2026 13:37:36 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 0
+== irq (ramloops0)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 1840.0 p50 1920.0 p99 2373.3 max 2386.7 mean 1984.2 sd 145.6 ns
+  fall n 1000 min 2293.3 p50 2373.3 p99 2826.7 max 2853.3 mean 2435.0 sd 148.1 ns
+  lat irq edges 2000 got 2000 ms 264 sws_or 0 cstar0 00000000 cstar1 00000000
+== poll (ramloops0)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 413.3 p50 1560.0 p99 2626.7 max 2640.0 mean 1537.3 sd 634.4 ns
+  fall n 1000 min 413.3 p50 1493.3 p99 2613.3 max 2640.0 mean 1516.3 sd 629.6 ns
+  lat poll edges 2000 got 2000 ms 263 sws_or 0 cstar0 00000000 cstar1 00000000
+== sleep (ramloops0)
+  lat n 1000 miss_r 0 miss_f 0 (2 PIO cycles = 13.33 ns per count)
+  rise n 1000 min 2280.0 p50 2280.0 p99 2280.0 max 2280.0 mean 2280.0 sd 0.0 ns
+  fall n 1000 min 2733.3 p50 2733.3 p99 2746.7 max 2746.7 mean 2737.5 sd 6.2 ns
+  lat sleep edges 2000 got 2000 ms 265 sws_or 0 cstar0 00000000 cstar1 00000000

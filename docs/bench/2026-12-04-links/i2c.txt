@@ -1,0 +1,18 @@
+# E31 I2C 2026-12-04 15:15:06 rp417-ch32 0.1 Dec  4 2026 14:58:01 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007983a
+i2cs badptr 0 last 0 var 0 cr1 0401 sr1 0000 sr2 0000 addr 0 ev 0 rx 0 tx 0 stop 0 err 0
+== 1 speed sweep (STOP before read)
+  i2c 100 kHz actual 100000 n 2048 wr_us 199871 rd_us 204526 wr_kBps 10.2 rd_kBps 10.0 werr 0 rerr 0 bad 0
+  i2c 400 kHz actual 400000 n 16384 wr_us 411859 rd_us 426072 wr_kBps 39.8 rd_kBps 38.5 werr 0 rerr 0 bad 0
+  i2c 1000 kHz actual 1000000 n 65536 wr_us 696293 rd_us 737238 wr_kBps 94.1 rd_kBps 88.9 werr 0 rerr 0 bad 0
+  i2c 1500 kHz actual 1500000 n 65536 wr_us 484999 rd_us 536445 wr_kBps 135.1 rd_kBps 122.2 werr 0 rerr 0 bad 0
+  i2c 2000 kHz actual 2000000 n 65536 wr_us 379644 rd_us 421298 wr_kBps 172.6 rd_kBps 155.6 werr 0 rerr 0 bad 0
+  i2c 3000 kHz actual 3000000 n 65536 wr_us 284560 rd_us 322193 wr_kBps 230.3 rd_kBps 203.4 werr 0 rerr 0 bad 0
+  i2c 4000 kHz actual 3947368 n 1024 wr_us 3718 rd_us 326 wr_kBps 275.4 rd_kBps 3141.1 werr 0 rerr 16 bad 0
+== 2 soak 1 MHz, 10 x 64 KB per case
+  variant 0 rs  : 1464 bad bytes of 655360 (20+ bad chunks)
+  variant 0 stop: 0 bad bytes of 655360 (0+ bad chunks)
+  i2cs badptr 23 last 64 var 0 cr1 0401 sr1 0000 sr2 0000 addr 61440 ev 2751684 rx 1310720 tx 1331200 stop 30720 err 20480
+  variant 1 rs  : 1656 bad bytes of 655360 (22+ bad chunks)
+  variant 1 stop: 0 bad bytes of 655360 (0+ bad chunks)
+  i2cs badptr 26 last 64 var 1 cr1 0401 sr1 0000 sr2 0000 addr 61440 ev 2753491 rx 1310720 tx 1331200 stop 30720 err 20480
+i2cs badptr 26 last 64 var 1 cr1 0000 sr1 0000 sr2 0000 addr 61440 ev 2753491 rx 1310720 tx 1331200 stop 30720 err 20480

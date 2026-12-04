@@ -1,0 +1,11 @@
+# E36 ADC with the RP square wave 2026-12-04 14:22:57 rp417-ch32 0.1 Dec  4 2026 14:17:55 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1
+ok
+ADC1 HCLK/8 239.5cyc         sq   5000.0 Hz SysTick     47617 S/s | square     47600 S/s (-0.036 %) | low    3 high 4095 | edges 860 mid   1 (0.1 % -> ~24 ns)
+ADC1 HCLK/4 1.5cyc           sq  97024.6 Hz SysTick   1714062 S/s | square   1713454 S/s (-0.035 %) | low    3 high 4095 | edges 1854 mid  79 (4.3 % -> ~25 ns)
+ADC1 USBHS/6 80MHz 1.5cyc    sq  97024.6 Hz SysTick   5711696 S/s | square   5713778 S/s (+0.036 %) | low    0 high 4095 | edges 556 mid  79 (14.2 % -> ~25 ns)
+ADC1 USBHS/6 80MHz 3.5cyc    sq  97024.6 Hz SysTick   4997285 S/s | square   4999677 S/s (+0.048 %) | low    3 high 4094 | edges 636 mid  80 (12.6 % -> ~25 ns)
+ADC1 USBHS/6 80MHz 5.5cyc    sq  97024.6 Hz SysTick   4441613 S/s | square   4443726 S/s (+0.048 %) | low    3 high 4094 | edges 715 mid  79 (11.0 % -> ~25 ns)
+dual USBHS/6 80MHz 1.5cyc    sq  97024.6 Hz SysTick  11416148 S/s | square  11427555 S/s (+0.100 %) | low    0 high 4087 | edges 278 mid  79 (28.4 % -> ~25 ns) | ADC2-ADC1 high -0.2 low +0.4 LSB
+dual USBHS/6 80MHz 3.5cyc    sq  97024.6 Hz SysTick   9985190 S/s | square   9999353 S/s (+0.142 %) | low    7 high 4089 | edges 318 mid  80 (25.2 % -> ~25 ns) | ADC2-ADC1 high -8.9 low +8.4 LSB
+ok
+ok

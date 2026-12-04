@@ -1,0 +1,42 @@
+#### /tmp/claude-1000/s/374949262334/scratchpad/rp417_ch32_mul32.bin: flash -> reset; host fnv b94f53cb over 45472 bytes
+#### PLL x32: flash -> reset
+rp417-ch32 0.1 Dec  4 2026 14:24:29 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007983a
+fcnt of RP 12.5 MHz: 12500348 Hz (+27.8 ppm; x16 reference +27.8 ppm)
+selftest: ['--- 0 failure(s)']
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd read 2048 blocks (1024 KiB) in 130277 us = 7860 KiB/s, chunk 64
+48 MHz default-speed timing (div 8, no CMD6): clkdiv 0308 | sd check 64 blocks x2, chunk 1: 0 bytes differ | sd read 2048 blocks (1024 KiB) in 86731 us = 11806 KiB/s, chunk 64
+sdstream 8192 blocks (4 MB) chunk 64 over 256-block window: 1275 ms = 3289 KB/s; write us min 2323 avg 2337 max 2508; verify words wrong 0 (read fails 0); restore ok (0 chunks differ)
+CMD6 high speed: sd clkdiv 0308 | sd check 64 blocks x2, chunk 1: 0 bytes differ
+sd v2 SDHC/XC rca 0001 ocr c0ff8000 width 4 sectors 61067264 (29818 MB) clkdiv 0310
+adcrun ch 10 pre /2 smp 0 lp 0 fl 1 n 4096: 1196.66 us -> 3422860 S/s; min 2049 max 2055 mean 2051; rises 256,
+hsrun div 3 (HSADC 96 MHz): hsrun ch 0 div 3 (96 MHz) n 4096: 215.66 us -> 18992859 S/s; min 487 max 514 mean 500; statr 003
+dvpcap 75 MHz: dvpcap ok chunk 256 x 256: events 256 ifr|st 1103; 65536 samples in 870 us (255 chunks) = 75034482 S/s; steps!=1: 0 (at chunk boundaries 0), first at 
+dvpcap 75 MHz: dvpcap ok chunk 1024 x 64: events 64 ifr|st 2103; 65536 samples in 860 us (63 chunks) = 75013953 S/s; steps!=1: 0 (at chunk boundaries 0), first at -1
+dvpstream 75 MHz: dvpstream chunk 256 2000 ms: chunks 585954 = 150004224 samples (75002112 S/s), bad chunks 0, ifr|st 2103, waited 148 ms
+ts n 256: vsense 1349.53 mV, vrefint 1195.89 mV (codes 428711/379903 x100: 167465 148399); T = 36.7 C (DS typ); AVDD from vrefint 3338 mV
+rp417-ch32 0.1 Dec  4 2026 14:24:29 hse 12000000 pll x32 = 384000000 hpre 1 v5f 384000000 fpre 4 hclk 96000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007983a
+  v5f start: magic 5f5f0001 after 62 us, hart 1 sp 200fffd0
+  v5f magic 5f5f0001 hart 1: loops +112943, mcycle +38400620 in 100001 us -> 384002359 Hz
+  sck 2: flashsum len 45472 reps 32: fnv b94f53cb, reps differing 0, 102503 us (13863 KB/s), actlr 48c2 -> MATCH
+     V3F flash loop: v5f bench 1 n 131072: v3f 415069 us result 0ee4523c | v5f 20 | RAM loop: v5f bench 4 n 131072: v3f 17754 us result 0ee4523c | v5f 957
+  sck 1 (build default): flashsum len 45472 reps 32: fnv b94f53cb, reps differing 0, 72099 us (19709 KB/s), actlr 48c1 -> MATCH
+     V3F flash loop: v5f bench 1 n 131072: v3f 218457 us result 0ee4523c | v5f 20 | RAM loop: v5f bench 4 n 131072: v3f 17751 us result 0ee4523c | v5f 956
+  sck 0: flashsum len 45472 reps 32: fnv b94f53cb, reps differing 0, 56897 us (24974 KB/s), actlr 48c0 -> MATCH
+     V3F flash loop: v5f bench 1 n 131072: v3f 120151 us result 0ee4523c | v5f 20 | RAM loop: v5f bench 4 n 131072: v3f 17750 us result 0ee4523c | v5f 956
+#### /tmp/claude-1000/s/374949262334/scratchpad/rp417_ch32_mul40_vddk5.bin: flash -> reset; host fnv 8ba490b3 over 45524 bytes
+Traceback (most recent call last):
+  File "/home/kelu/projets/rp417/fw/tools/bringup/clockspec.py", line 63, in <module>
+    for b in args: run_bin(b)
+                   ^^^^^^^^^^
+  File "/home/kelu/projets/rp417/fw/tools/bringup/clockspec.py", line 41, in run_bin
+    dflt = session(part1)
+           ^^^^^^^^^^^^^^
+  File "/home/kelu/projets/rp417/fw/tools/bringup/clockspec.py", line 27, in session
+    try: return fn(d)
+                ^^^^^
+  File "/home/kelu/projets/rp417/fw/tools/bringup/clockspec.py", line 36, in part1
+    print(B("ver").splitlines()[0])
+          ~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range

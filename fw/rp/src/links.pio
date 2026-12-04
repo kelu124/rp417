@@ -1,0 +1,64 @@
+; E29–E32 (2026-12-04): RP <-> CH32 link tests. pio2 (GPIO base 0) for QSPI and LOGIC, pio1 (GPIO base 16) for latency.
+
+; E29 CH32 QSPI2 master writes (indirect write, quad data only) -> RP samples IO0..3 (GPIO8..11) on each SCK rising
+; edge (GPIO6) once nCS (GPIO7) is low. IN base = GPIO8, shift left, autopush 32: first nibble lands in bits 31:28.
+.program qspi_rx
+    wait 0 gpio 7
+.wrap_target
+    wait 0 gpio 6
+    wait 1 gpio 6
+    in pins, 4
+.wrap
+
+; E29 RP drives IO0..3 for a CH32 indirect read (quad data only, no instruction): first nibble as soon as nCS is low,
+; next nibble after every SCK falling edge (the CH32 samples on the rising edge). OUT/SET base = GPIO8, shift left,
+; autopull 32. The CPU releases the pins (pindirs in) after the transfer.
+.program qspi_tx
+    wait 0 gpio 7
+    set pindirs, 15
+    out pins, 4
+.wrap_target
+    wait 1 gpio 6
+    wait 0 gpio 6
+    out pins, 4
+.wrap
+
+; E30 LOGIC0..7 (GPIO12..19) sampler: waits for LOGIC0 high, then one 8-bit sample per PIO clock (autopush 32).
+.program lsample
+    wait 1 gpio 12
+.wrap_target
+    in pins, 8
+.wrap
+
+; E30 LOGIC0..7 driver: one byte from the TX FIFO per PIO clock (autopull 32, DMA-fed ring of patterns).
+.program ldrive
+.wrap_target
+    out pins, 8
+.wrap
+
+; E32 latency probe (pio1, GPIO base 16): SET pin = GPIO16 (LOGIC4 -> CH32 PD10), JMP pin = GPIO33 (CH32 MARK).
+; The CPU pushes a loop limit L. Rising: X = L, LOGIC4 high, count 2-cycle loops until MARK is high -> push X.
+; Falling (after a second limit word): X = L, LOGIC4 low, count until MARK is low -> push X. Latency = (L - X) * 2 PIO cycles (+ fixed offset).
+.program latency
+.wrap_target
+    pull block
+    mov x, osr
+    set pins, 1
+rloop:
+    jmp pin rdone
+    jmp x-- rloop
+rdone:
+    mov isr, x
+    push block
+    pull block
+    mov x, osr
+    set pins, 0
+floop:
+    jmp pin fhigh
+    jmp fdone
+fhigh:
+    jmp x-- floop
+fdone:
+    mov isr, x
+    push block
+.wrap
