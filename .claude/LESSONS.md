@@ -5,6 +5,10 @@ holds the *how to work* part.
 
 ## Link and limit tests E29–E36 (2026-12-04)
 
+- **When an outcome depends on code layout, look for a window where the chip runs out of spec before your own init**
+  (E37). The ×40 hang moved with RAMLOOPS and with unrelated new code; the cause was the flash clock left at /1 by
+  ch32fun's SystemInit. A knob that only changes a value written *after* the suspect window (`RP417_FLASH_SCK=2`) not
+  helping is evidence about where the window is.
 - **The same result at every setting points at the test.** QSPI "every read 100 % bad" came from a hang left by an
   earlier failed 96 MHz write. Reproduce one failing row by hand right after the step that runs before it.
 - **Check the counters before theorising.** The I2C "STAR2 read clears ADDR too early" theory was disproved by an

@@ -30,5 +30,6 @@ The sources reference `projects/tools/ch32fun` and `~/projets/pico-sdk`: to rebu
 | `2026-12-03-5-dvpusb` | 877259e | E28 (D107): RP counter → DVP → USB2 HS stream (`dvpusb.py`, `fw/usbhs` `APP=stream`), aligned / 16-byte-off / 384 KB-ring builds; main pair unchanged | 20.5 MS/s (41.0 MB/s) 0 wrong; USB alone 42.7 MB/s; misaligned ring loses 16 B per pass; `results.txt` |
 | `2026-12-03-6-streamsuite` | 803b21c | E28 suite (D109): both chips' firmware (RP `rp/` + uf2, CH32 stream `usbhs/` + 384 KB default, ring256k and ofs16 variants, main), pytest suite `streamtest/`, `results/` | 37/37 pass; 20 MS/s for 30 s clean, 21.5 MS/s peak, USB alone 44 MB/s |
 | `2026-12-04-1-links` | dcfabf0 | E29–E36 (D112–D116): QSPI, LOGIC, I2C links, latency, power/reset/reflash soak, CRC/AES/SM4/RNG, LDO performance mode + V5F 480 MHz, RP square wave → ADC; 6 CH32 bins (`links_*.py`) | QSPI 48/32 MHz 0 errors, I2C 1 MHz with STOP 0 errors, Stop wake 21.8 µs, 200 power cycles clean, RNG ~800 distinct words/2048, V5F 480 MHz clean; `results/` |
+| `2026-12-04-2-x40fix` | this commit | E37 (D117): flash SCK set before SystemInit; ×40 before/after binaries (`links_perf.py`) | ×40 + RAM loops 50/50 boots, V5F 480 MHz 2 min 0 errors; `results/perf.txt` |
 
 Learnings from these runs: `fw/LEARNINGS.md`.

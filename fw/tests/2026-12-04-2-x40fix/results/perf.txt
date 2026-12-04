@@ -1,0 +1,10 @@
+# E35 V5F 480 MHz soak 2026-12-04 15:44:52
+#### fix_mul40_vddk5.bin: flash True
+pwrt on rv 0 t10 1872 t90 13785 t3v0 14356 first 16364 banner 66246 vmax 3082 (us, mV)
+rp417-ch32 0.1 Dec  4 2026 15:38:23 hse 12000000 pll x40 = 480000000 hpre 1 v5f 480000000 fpre 4 hclk 120000000 flash actlr 48c1 ramloops 1 sys_cfgr0 c007985a
+v5f start: magic 5f5f0001 after 47 us, hart 1 sp 200fffd0
+v5f magic 5f5f0001 hart 1: loops +196724, mcycle +48000656 in 100001 us -> 480001759 Hz
+  first pass: v5f bench 1 n 131072: v3f 174766 us result 0ee4523c | v5f 1655 us (mailbox) 791016 cycles result 0ee4523c match | v5f bench 4 n 131072: v3f 14201 us result 0ee4523c | v5f 7654 us (mailbox) 3672240 cycles result 0ee4523c match
+  soak 2.0 min: 396 passes, 0 checksum mismatches; die T start 36.8 C max 45.6 C end 45.5 C
+v5f magic 5f5f0001 hart 1: loops +196724, mcycle +48000412 in 100001 us -> 479999320 Hz
+x40 vddk5 ramloops1 (SCK set before SystemInit): 50/50 power cycles boot + ping, banner 66227..66251 us

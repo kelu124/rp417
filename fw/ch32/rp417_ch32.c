@@ -1365,6 +1365,11 @@ int main( void )
 		for( volatile uint32_t i = 0; i < 100; i++ );   // >= 200 us: ~3.3 us per pass from flash on HSI (E35, measured)
 	}
 #endif
+	// E37: flash interface clock BEFORE SystemInit. SCK_CFG resets to 0 (flash at HCLK/1, RM V1.8 46.4.1: reads <= 75 MHz),
+	// and ch32fun's SystemInit switches to the PLL (HCLK = PLL/4 = 96 / 120 MHz) without touching it, so the code
+	// between that switch and the old ACTLR write below ran from flash out of spec. At x40 (120 MHz) that hung some
+	// code layouts before the first print (E35). Set here, on HSI, it is in range at every later clock.
+	FLASH->ACTLR = ( FLASH->ACTLR & ~3u ) | RP417_FLASH_SCK;
 	SystemInit();
 	memset( (void *)&v5f_mb, 0, sizeof v5f_mb );   // E20: block 3 is not zeroed by the startup code (NOLOAD)
 	// E21 (D99): flash interface clock first (SystemInit ran at HCLK = PLL/4 with ch32fun's setting), then HPRE, then FPRE:

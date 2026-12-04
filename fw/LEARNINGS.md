@@ -9,6 +9,19 @@ Format: `## YYYY-MM-DD — title` · **Commit** · **Archive** · **Setup** · *
 
 ---
 
+## 2026-12-04 — E37: ×40 boot hang = flash at HCLK/1 inside SystemInit (fixed, D117)
+- **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-04-2-x40fix` (before/after binaries).
+  Board #1, Y2 = 12 MHz.
+- **FLASH ACTLR SCK_CFG resets to 0 = flash clocked at HCLK** (RM V1.8 46.4.1: reads ≤ 75 MHz at /1, ≤ 150 MHz at /2).
+  ch32fun `SystemInit()` (H41x) sets only EHMOD, then switches SYSCLK to the PLL with FPRE /4: HCLK = 96 MHz (×32) or
+  120 MHz (×40) with the flash still at /1 until the application changes SCK. Code fetched in that window is out of spec.
+- At ×40 this hung some code layouts before the first print (no MCO): E35 source with `links.c` and RAM loops; HEAD, the
+  E21 binary, the build without `links.c` and `RAMLOOPS=0` builds booted. `RP417_FLASH_SCK=2` did not help (written
+  after the window). Setting SCK before `SystemInit()` (on HSI): ×40 + RAM loops + LDO_VDDK 5 boots 50/50 power cycles
+  (banner 66.23–66.25 ms), V5F 480 MHz 2 min checksummed soak 0 errors (die 36.8 → 45.6 °C).
+- ×32 also ran that window at 96 MHz /1 (out of spec, never seen to fail). Banner at ×32 now 65.93 ms (E33: 65.48 ms).
+- **Refs:** RM V1.8 46.4.1, ch32fun.c `SystemInit` (H41x branch), E35, `docs/experiments/E37.md`.
+
 ## 2026-12-04 — E29–E36: inter-chip links, latency, power soak, crypto/CRC/RNG, ADC stimulus, performance mode
 - **Commit:** see `.claude/commits.md`. **Archive:** `fw/tests/2026-12-04-1-links`; raw results in
   `docs/bench/2026-12-04-links/`. Board #1, Y2 = 12 MHz, ×32 build (HCLK 96 MHz), new `fw/ch32/links.c` + `fw/rp/src/links.c`.

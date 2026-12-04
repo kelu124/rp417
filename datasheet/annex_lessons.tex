@@ -4,6 +4,7 @@ What cost time or would have, and what to do differently. Newest first. Facts li
 
 \subsection*{Link and limit tests E29–E36 (2026-12-04)}
 \begin{itemize}
+\item \textbf{When an outcome depends on code layout, look for a window where the chip runs out of spec before your own init} (E37). The ×40 hang moved with RAMLOOPS and with unrelated new code; the cause was the flash clock left at /1 by ch32fun's SystemInit. A knob that only changes a value written \emph{after} the suspect window (\texttt{RP417\_FLASH\_SCK=2}) not helping is evidence about where the window is.
 \item \textbf{The same result at every setting points at the test.} QSPI "every read 100 \% bad" came from a hang left by an earlier failed 96 MHz write. Reproduce one failing row by hand right after the step that runs before it.
 \item \textbf{Check the counters before theorising.} The I2C "STAR2 read clears ADDR too early" theory was disproved by an exact ADDR count. A diagnostic counter in the ISR (pointer at the first byte of each read) found the real fault in one run: the pointer byte is lost.
 \item \textbf{Check one raw line against the parsed values before believing a failure count.} A key/value parser shifted by two words reported 200 failed power cycles that had all passed.

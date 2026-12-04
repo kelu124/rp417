@@ -85,9 +85,8 @@ No hardware change needed unless marked. Order = recommended.
 - [x] E34 (done 2026-12-04, D115) CRC 42 MB/s, AES/SM4 up to 169 MB/s, RNG ~800 distinct words per 2048 reads (seed only)
 - [x] E35 (done 2026-12-04, D116) LDO_VDDK performance mode; V5F 480 MHz clean in both LDO settings at ≤ 47 °C
 - [x] E36 (done 2026-12-04) RP square wave → ADC: rates within 0.15 %, edge ~25 ns, dual mode matched at 1.5 cycles only
-- [ ] E29–E36 follow-ups: (1) ×40 builds of the current firmware hang before their first print unless
-      `RP417_RAMLOOPS=0` (HEAD ×40 and the E21 ×40 binary boot): find why (RAM-code size/placement at HCLK 120 MHz?);
-      (2) RP → CH32 LOGIC capture by timer-triggered DMA instead of polling; (3) RNG conditioning (hash) in firmware if a
+- [x] E37 (done 2026-12-04, D117) ×40 boot hang: flash SCK at its reset value (HCLK/1) inside ch32fun SystemInit; set before it
+- [ ] E29–E36 follow-ups: (2) RP → CH32 LOGIC capture by timer-triggered DMA instead of polling; (3) RNG conditioning (hash) in firmware if a
       random source is needed; (4) E35 at temperature (performance mode is rated to 70 °C ambient only)
 - [ ] E7 USB3 on J1 (needs a 20–80 MHz USBSS PLL reference: after the Y2 swap): "how bad are the rev A pairs" for rev B item 4.
       **Test ready (2026-12-03):** `fw/usb3/build.sh` (WCH CH372Device, V3F, stock GCC) + `fw/tools/bringup/usb3test.py`

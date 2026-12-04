@@ -169,8 +169,9 @@ One page per bench experiment ([index](docs/experiments/index.md)); firmware, sc
 - [E32](docs/experiments/E32.md) — 2026-12-04 — response latency and wake-up — PD10 edge → PB14 at 96 MHz: IRQ 0.8–1.4 µs, poll 93–267 ns, WFI sleep 1.25 µs ± 6 ns, Stop 21.8 µs and Stop+LPDS 52.8 µs (DS 4 / 35 µs); flash handlers ~2× slower.
 - [E33](docs/experiments/E33.md) — 2026-12-04 — power-on, reset, reflash soak — rail 3.0 V at 14.4 ms, banner 65.5 ms after PWR_EN (14.9 ms after NRST); 200/200 power cycles, 100/100 resets, 7/7 reflashes.
 - [E34](docs/experiments/E34.md) — 2026-12-04 — CRC, AES/SM4, RNG — CRC (MPEG-2) 42 MB/s; AES-128/SM4 vectors pass, RAM mode up to 169 MB/s, single-block input byte-reversed; RNG has little entropy: ~800 distinct words per 2048 reads (seed a DRBG only).
-- [E35](docs/experiments/E35.md) — 2026-12-04 — LDO_VDDK performance mode, V5F 480 MHz — `RP417_VDDK=5` build option; V5F 480 MHz ran 4 min of checksummed loops clean in both LDO settings (die ≤ 47 °C); ×40 builds of the current firmware need RAMLOOPS=0 (open).
+- [E35](docs/experiments/E35.md) — 2026-12-04 — LDO_VDDK performance mode, V5F 480 MHz — `RP417_VDDK=5` build option; V5F 480 MHz ran 4 min of checksummed loops clean in both LDO settings (die ≤ 47 °C); the ×40 boot hang is explained in E37.
 - [E36](docs/experiments/E36.md) — 2026-12-04 — RP square wave as ADC stimulus — every ADC1/dual rate confirmed within 0.15 % against the RP clock, full scale 0–4095, edge ~25 ns in every mode; dual mode matched (±0.4 LSB) at 1.5 cycles only.
+- [E37](docs/experiments/E37.md) — 2026-12-04 — ×40 boot hang explained — ch32fun SystemInit switches to the PLL with the flash clock at its reset value (HCLK/1 = 120 MHz, RM ≤ 75 MHz); main() now sets SCK before SystemInit: ×40 with RAM loops boots 50/50 and runs V5F 480 MHz clean.
 
 ## License
 

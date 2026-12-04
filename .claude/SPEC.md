@@ -349,11 +349,14 @@ Decided 2026-11-12:
       at 1.5 cycles only.
     - **Performance mode (E35, D116):** `RP417_VDDK=5` (SYS_CFGR0 LDO_VDDK, DS V1.9: V5F ≤ 500 MHz, commercial grade,
       Ta ≤ 70 °C). V5F 480 MHz ran clean in both LDO settings at room temperature (die ≤ 47 °C). Default unchanged.
+    - **Flash clock before SystemInit (E37, D117):** main() sets FLASH ACTLR SCK_CFG before ch32fun's SystemInit, which
+      otherwise switches to the PLL with the flash at HCLK/1 (reset value; 96–120 MHz vs RM ≤ 75 MHz). This was the ×40
+      boot hang of E35; ×40 builds now keep their RAM loops.
   - Details: `fw/LEARNINGS.md`.
   - **Datasheet (D110):** `datasheet/rp417-datasheet.pdf`, every measured value generated from the bench campaign
     `docs/bench/2026-12-03-datasheet/` (board #1: HSE −27.3 ppm, V5F 384 MHz, ADC1 5.71 MS/s, dual 11.43 MS/s, HSADC 19.0 MS/s
     at 96 MHz, DVP 75 MS/s bit-exact, SD 13.5 MB/s write at 48 MHz, USB2 HS 44.0 MB/s / 20 MS/s for 30 s); annexes generated
-    from the experiment index, LESSONS and `docs/ch32h417-bugs.md` (CH32H417 bug list H1–H28). `make -C datasheet`.
+    from the experiment index, LESSONS and `docs/ch32h417-bugs.md` (CH32H417 bug list H1–H29). `make -C datasheet`.
     A Stop hook (`.claude/hooks/datasheet-annexes.py`, D111) blocks when an annex source (experiment index, LESSONS,
     bug list) or a datasheet input changed and the PDF was not rebuilt and committed; the build is reproducible (fixed
     SOURCE_DATE_EPOCH), so a rebuild with no change leaves the PDF byte-identical.
