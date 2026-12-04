@@ -123,7 +123,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 
 - [ ] **QSPI link pull resistors (E29, 2026-12-04):** a floating QSPI nCS (CH32 PE11 ↔ RP GPIO7) started the RP's
       next transfer early. The firmware now pulls nCS up and SCK down when released; a 10 kΩ pull-up on nCS in rev B
-      would make that independent of firmware. Optional: nothing else in E29–E36 asks for a rev B change.
+      would make that independent of firmware. Recommended (one 0402). Only other E29–E37 candidate: LOGIC6/7 to GPIOD
+      (optional, open question for the user in `.claude/TODO.md`); nothing else asks for a rev B change.
 
 - [ ] SWIO/RVSWD bit timings vs the H417, once item 2 is worked around (external 1 kΩ bodge on board #2?).
 - [x] Y1 frequency (Si5351 crystal): 12 MHz, from the batch BOM and a measurement on CLK1 (2026-12-02, D76).

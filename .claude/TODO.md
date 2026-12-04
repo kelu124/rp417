@@ -6,6 +6,12 @@
       Update 2026-12-02 (D86): SD high-speed now works at x32 too, so x32 has no known drawback left.
       x40 (120 MHz) also works but puts the PLL at 480 MHz, above the V5F limit if that core is started with HPRE /1.
 
+- [ ] **Rev B: move LOGIC6/7 to GPIOD? (E30, 2026-12-04)** LOGIC0–5 are on PD10–15, LOGIC6/7 on PC6/PC7: two register
+      writes, lines ~27 ns apart (≤ 6.7 ns within one port), two reads to sample the bus. PD8/PD9 are not bonded on the
+      QFN88; PD1 and PD3–PD7 are free (pins 66–72, SD side of the package). Moving LOGIC6/7 there makes the 8-bit bus one
+      atomic write/read. Cost: 2 nets re-routed; check the PD1/PD3–PD7 alternate functions first. Claude: optional, only
+      worth it if bus tests need < 10 ns skew. (The QSPI nCS 10 kΩ pull-up, E29, is already in /TODO.md, recommended.)
+
 ## Datasheets
 - [ ] Add RP2350 datasheet (verify I2C GPIO mapping used in D66)
 - [ ] Get QingKe V5/V3 processor manuals (debug module details for RP-side SDI)
