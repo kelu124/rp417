@@ -1,4 +1,4 @@
-# TODO — next hardware iteration (rev B)
+# TODO — next hardware iteration (rev B = v2.0A, D121)
 
 What rev A (v1.0) taught us and what rev B has to change. Bring-up findings come from the first protoboard
 (board #1, RP chip ID `12A716003B085081`), powered from the RP USB (J3) only. Design-time findings come from
@@ -69,6 +69,7 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
      line against the schematic LCSC fields before ordering (a check in `hw/gen/gen_site.py` or a small script). **Rev A boards:** swap Y2 (and Y1) for C9006 / C70582 by hand
      (3.2 × 2.5 mm, 4 pads, same footprint), then build the CH32 firmware with `RP417_HSE_HZ=25000000`.
 2. [ ] **SWIO_RP pull-up (CH32 PB9 SDI line): SDI link is unreliable on rev A, pull-up is the prime suspect.**
+   - **Schematic done 2026-12-23 (D118):** R96 1 kΩ, R97 10 kΩ, TP1/TP2 (USB sheet). PCB: placed + routed 2026-12-23; SW3 reference fixed; left: SWIO/SWCLK references → TP1/TP2, R99 position, near U4.
    - Rev A has no passive at all on the SDI path: `SWIO_RP` = U2.44 ↔ U4.4, `CH_USBHS_DM` = U1.83 ↔ U4.7
      (same for SWCLK), so a bodge means a wire on a QFN pin.
    - After a CH32 power cycle the first SWIO session usually works (HARTINFO read 29,999/30,000 times identically).
@@ -81,6 +82,7 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
      pull-up on `SWCLK_RP` so 2-wire RVSWD has a defined idle level. Safe for D29: USB_SEL = 1 only while the CH32
      is powered. Leave a test pad on both nets.
 3. [ ] **USB ISP entry on J2 (PA11/PA12) unreachable on a programmed chip** (found 2026-11-23).
+   - **Schematic done 2026-12-23 (D119, option A):** R98 1 kΩ + SW3 (USB sheet). PCB: placed + routed 2026-12-23; SW3 reference fixed; left: SWIO/SWCLK references → TP1/TP2, R99 position (R98 close to the DP trace), silkscreen "USB BOOT".
    - BOOT entry needs DP (PA12) high and DM low at power-on, and DP must not stay pulled up afterwards
      (`CH32H417_EVB_Reference_EN.md` §5 tips 1).
    - `J2_DP` has no pull-up and no RP GPIO, so only a blank chip enters BOOT. Item 2 makes this worse. On rev A, UART ISP
@@ -121,7 +123,7 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
 - [ ] **Board #2 bring-up**: same sequence (`picotool load`, `fw/tools/wchuart.py flash`, `selftest`); record its RP chip ID
       and CH32 UID; do the crystal swap (URGENT section) and try a SWIO 1 kΩ bodge to settle item 2.
 
-- [ ] **QSPI link pull resistors (E29, 2026-12-04):** a floating QSPI nCS (CH32 PE11 ↔ RP GPIO7) started the RP's
+- [ ] **QSPI link pull resistors (E29, 2026-12-04):** **Schematic done 2026-12-23 (D120): R99 10 kΩ `QSPI_CS` → +3V3_CH (links sheet). PCB: placed + routed 2026-12-23; SW3 reference fixed; left: SWIO/SWCLK references → TP1/TP2, R99 position.** a floating QSPI nCS (CH32 PE11 ↔ RP GPIO7) started the RP's
       next transfer early. The firmware now pulls nCS up and SCK down when released; a 10 kΩ pull-up on nCS in rev B
       would make that independent of firmware. Recommended (one 0402). Only other E29–E37 candidate: LOGIC6/7 to GPIOD
       (optional, open question for the user in `.claude/TODO.md`); nothing else asks for a rev B change.

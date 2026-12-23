@@ -105,8 +105,8 @@ cycle only) and minichlink does not identify the H417 (HARTINFO reads 0x00212340
 
 **Fallback: bootloader ISP** (no debugger needed) — RP2350 power-cycles the CH32 and talks the WCH
 UART ISP protocol on PA9/PA10 (QFN88, D54). USB ISP on J2 (PA11/PA12) works only on a blank chip in rev A:
-nothing on the board can hold DP (PA12) high at power-on (no pull-up, no RP GPIO on `J2_DP`) — rev B fix proposed in
-.claude/TODO.md (USB BOOT button). (`wchisp` has no H41x device file yet; WCHISPTool does support it.)
+nothing on the board can hold DP (PA12) high at power-on (no pull-up, no RP GPIO on `J2_DP`) — rev B adds the
+USB BOOT button SW3 (`J2_DP` → R98 1 kΩ → SW3 → +3V3_CH), held during a CH32 power cycle (D119; schematic done, not built). (`wchisp` has no H41x device file yet; WCHISPTool does support it.)
 
 ## 5. USB
 
@@ -187,6 +187,7 @@ Decided 2026-11-12:
   bus, fixed default pin maps; suited to FPGA/SoC partners, not a raw ADC.
 
 ## 9. Board / manufacturing
+- **Revisions (D121):** v1.0 = rev A (built); **v2.0A = "rev B"** (in design, hand-edited: do not rerun `hw/gen/build.py`).
 
 - ⚠️ **Rev A crystal BOM error (2026-12-02):** `hw/production/bom.csv` put C50430 (12 MHz) on Y1/Y2/Y3; design fields say
   Y2 C9006 / Y1 C70582 (25 MHz). `bom.csv` is kept as built (D74); rev B fixes the design-to-BOM path; existing boards get
@@ -335,6 +336,7 @@ Decided 2026-11-12:
     `fw/rp/src/links.c` (D112).
     - **QSPI (D113):** CH32 QSPI2 master ↔ RP PIO. CH32 → RP 48 MHz SCK (24 MB/s), RP → CH32 19.2 MHz, 32 MHz with RP
       input synchronisers bypassed. Needs CR SIOXEN, an RCC reset per set-up, and nCS/SCK pulls when released.
+      Rev B adds R99 10 kΩ `QSPI_CS` → +3V3_CH (D120).
     - **I2C (D114):** RP I2C1 → CH32 I2C2 slave 0x42 at 1 MHz exact (94 / 89 kB/s write/read). STOP before each read:
       the slave loses the pointer byte after a repeated start.
     - **LOGIC bus (E30):** CH32 → RP 4.8 M steps/s, skew ≤ 6.7 ns per port, PD → PC ~27 ns. RP → CH32 limited by CH32
@@ -365,7 +367,7 @@ Decided 2026-11-12:
   Si5351 driver (CLK0/1 PLLA, CLK2 PLLB), PIO edge counter (GPIO base 16), `selftest`.
 - ⚠️ Rev A has **no pull-up on SWIO_RP** (only U2.44 + U4.4): 1-wire SWIO normally wants ≈ 1 kΩ (pico-rvd README).
   Firmware falls back to 2-wire RVSWD (funprog tries SWIO then RVSWD) and precharges the line for 1-wire reads.
-  Rev B fix in `.claude/TODO.md`.
+  Rev B adds R96 1 kΩ (`SWIO_RP`) and R97 10 kΩ (`SWCLK_RP`) to +3V3, test pads TP1/TP2 + GND pad TP3 (D118, D122; to verify on the bench).
 - I2C0 is shared by MGMT (GPIO4/5, Si5351) and the SAO header (GPIO44/45, D66): same RP2350 controller
   (GPIO n mod 4 = 0/1 → I2C0), so the SAO needs PIO I2C or time-multiplexing. Not used in v0.1.
 
