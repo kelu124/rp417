@@ -16,6 +16,9 @@ How to order the board (current files: v2.0A), fabricated and assembled by JLCPC
 | [positions.csv](https://github.com/kelu124/rp417/blob/main/hw/production/positions.csv) | PCB Assembly → CPL (pick and place) |
 | [netlist.ipc](https://github.com/kelu124/rp417/blob/main/hw/production/netlist.ipc) | optional IPC-D-356 netlist for electrical test |
 
+Order only from these files: `hw/gerber_to_order/` (2026-12-22, before the v2.0A changes) and `rp417_v1.zip` (v1 project
+archive) are kept for reference.
+
 All of them come from the routed board `hw/rp417.kicad_pcb` (exported from KiCad). Regenerate them after any board
 change, together with the [images](images/) (`hw/gen/gen_site.py`).
 
