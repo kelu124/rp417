@@ -18,6 +18,7 @@ What cost time or would have, and what to do differently. Newest first. Facts li
 \begin{itemize}
 \item \textbf{Check the exported BOM line by line against the schematic fields before ordering.} The v1.0 \texttt{bom.csv} put the RP's 12 MHz crystal (C50430) on all three crystals, which share one footprint, while the schematic and PCB fields were right. Reading the design files was not enough; the export is what JLC builds from. (\texttt{/\allowbreak{}TODO.md} urgent item + Must fix 1, D74.)
 \item \textbf{Keep production files as built.} Don't patch \texttt{bom.csv} after the fact: fix the design-to-export path and warn on the docs page (user decision, D74).
+\item \textbf{Choose the JLCPCB stackup before sizing impedance pairs, and name it in the order.} The outer prepreg sets the width: 90 Ω is 0.1537 mm / 0.2032 mm gap on \texttt{JLC06161H-\allowbreak{}3313}. "No requirement" lets JLC choose the layers. Read the Chinese suffix notes in the calculator tabs: 3313A is marked "do not select". (D123, \texttt{docs/\allowbreak{}production.md}.)
 \item \textbf{Label connectors with ref + role.} "USB3"/"USB2" alone was misread at the bench; J3 had no label.
 \end{itemize}
 \subsubsection*{Bring-up order that worked}

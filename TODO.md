@@ -94,7 +94,8 @@ when it is acted on. Firmware-only follow-ups live in `.claude/TODO.md`.
        domain is power-cycled. 1 kΩ against the host's 15 kΩ gives ≈ 3.1 V. Same parts as SW2/D51.
      - B: solder jumper + 1 kΩ (must be removed after flashing).
      - C: RP-controlled pull-up. There is no free RP GPIO (D66), and it must tri-state while the CH32 is off (D29).
-4. [ ] **USB3 SS pairs (J1) re-route as 90 Ω differential pairs.**
+4. [x] **USB3 SS pairs (J1) re-route as 90 Ω differential pairs.**
+   - **Done 2026-12-23:** re-routed by the user (skew TX 0.3 mm, RX 0.6 mm); JLCPCB stackup `JLC06161H-3313` set in the board (D123).
    - The rev A pairs are still the autorouted draft: Default netclass 0.1/0.1, no stackup in the board file,
      TX_P split F.Cu/B.Cu vs TX_N on F.Cu, ~3 mm intra-pair skew, RX only 29 % coupled.
    - Fix: define the JLC 6-layer stackup in the board, add a diff-pair netclass, length-match each pair and keep it

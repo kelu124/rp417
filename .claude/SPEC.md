@@ -193,6 +193,9 @@ Decided 2026-11-12:
   Y2 C9006 / Y1 C70582 (25 MHz). `bom.csv` is kept as built (D74); rev B fixes the design-to-BOM path; existing boards get
   Y2 (and Y1) replaced by hand (urgent item in `/TODO.md`). Firmware runs with 12 MHz meanwhile (D72).
 - KiCad, JLCPCB fab + assembly, 6 layers (D18).
+- **JLCPCB stackup (D123): `JLC06161H-3313`**, 1 oz outer / 0.5 oz inner, 1.5384 mm actual. L1–L2 and L5–L6 are 0.0994 mm of
+  3313 prepreg; USB pairs 0.1537 mm wide / 0.2032 mm gap on F.Cu and B.Cu over In1/In4 GND = 90 Ω (JLC impedance calculator,
+  2026-12-23). Layer table and order settings: `docs/production.md`.
 - Outline 63.5 × 88.9 mm (D19). **Area budget (2026-11-13): ≈ 1900 mm² of parts+keep-outs ≈ 34 % of one side** → fits;
   **parts on both sides where it helps** (D48): decoupling, series-R arrays, bias networks, ORing and load switch on the
   bottom; connectors, ICs, crystals, analog and ESD on top. Details + placement sketch: `docs/design/block-diagram.html` §9.

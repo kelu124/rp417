@@ -41,6 +41,9 @@ everything. Use `--router.job_timeout` (it stops cleanly and saves). The D57 boa
 F.Cu signal · In1 GND · In2 signal · In3 power (+3V3_CH over the top 44 mm, +3V3 below) · In4 GND · B.Cu signal.
 F.Cu and B.Cu also carry GND pours.
 
+**JLCPCB stackup: `JLC06161H-3313`** (D123), also set in the stackup of `rp417.kicad_pcb`. Order settings and layer table:
+[`docs/production.md`](../docs/production.md). 90 Ω USB pairs: 0.1537 mm wide, 0.2032 mm gap.
+
 ## Known limits of the draft (to fix by hand in KiCad)
 
 - **Autorouted**: no length matching, no impedance control. USB3 SS pairs (J1 ↔ U1, 90 Ω diff),

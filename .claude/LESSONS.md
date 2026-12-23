@@ -34,6 +34,9 @@ holds the *how to work* part.
   Reading the design files was not enough; the export is what JLC builds from. (`/TODO.md` urgent item + Must fix 1, D74.)
 - **Keep production files as built.** Don't patch `bom.csv` after the fact: fix the design-to-export path and warn on the
   docs page (user decision, D74).
+- **Choose the JLCPCB stackup before sizing impedance pairs, and name it in the order.** The outer prepreg sets the width:
+  90 Ω is 0.1537 mm / 0.2032 mm gap on `JLC06161H-3313`. "No requirement" lets JLC choose the layers. Read the Chinese
+  suffix notes in the calculator tabs: 3313A is marked "do not select". (D123, `docs/production.md`.)
 - **Label connectors with ref + role.** "USB3"/"USB2" alone was misread at the bench; J3 had no label.
 
 ### Bring-up order that worked
