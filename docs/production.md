@@ -83,6 +83,17 @@ default 4.5 for the cores (not a JLCPCB figure; it does not affect the USB pairs
 - **Check every part's rotation** in JLCPCB's placement preview: the CPL uses KiCad's rotation convention, which
   differs from JLCPCB's for some packages (QFNs, SOT-23-6, USB-C).
 
+## Crystals: do not mix them up
+
+| Ref | Use | LCSC | Part | Frequency / load |
+|---|---|---|---|---|
+| Y1 | Si5351 | C70582 | X322525M**M**B4SI | 25 MHz / 10 pF |
+| Y2 | CH32 HSE | C9006 | X322525M**O**B4SI | 25 MHz / 12 pF |
+| Y3 | RP2354B | C50430 | see `bom.csv` | 12 MHz / 10 pF |
+
+If JLCPCB cannot supply C9006, use **C5444544** (YXC XL2EL89COI-111YLC-25M, 25 MHz / 12 pF; D125) and check on its
+drawing that the crystal is on pads 1 and 3. Do not use C13740 or C5280577 (20 pF) or C70593 (18 pF).
+
 ## Before ordering
 
 - Review the 23 starved thermal reliefs (GND pads with fewer than two spokes into the pour).

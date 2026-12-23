@@ -36,7 +36,7 @@ CH32 domain is off (D29). Full list: [pin map](pinmap.md).
 | UART | RP GPIO0/1 ↔ CH32 PA9/PA10 (USART1) | also the CH32's UART ISP pins on QFN88 |
 | I2C | RP GPIO2/3 ↔ CH32 PB10/PB11 | pull-ups on the CH32 rail (D29) |
 | QSPI | RP GPIO6–11 ↔ CH32 PE10–PE15 | CH32 QSPI is master-only (RM V1.8 ch. 37) → RP PIO slave (D38) |
-| Logic bus | RP GPIO12–19 ↔ CH32 PD10–PD15, PC6, PC7 | 8 general-purpose lines (D03, D56) |
+| Logic bus | RP GPIO12–19 ↔ CH32 PD10–PD15, PC6, PC7 (v2.0A: PD6, PD7) | 8 general-purpose lines (D03, D56) |
 | Capture control | RP GPIO31/32 → HSYNC PA4 / VSYNC PA5; GPIO33 → shot marker PB14 (TIM9_CH1); GPIO34 ← CH32 MCO | D37, D56 |
 | Programming | RP GPIO35/36 → SWIO/SWCLK (via U4); GPIO37 → NRST; GPIO38 → CH32 power enable | D11, D26 |
 

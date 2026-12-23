@@ -179,6 +179,8 @@ Decided 2026-11-12:
   200 MHz; I<sub>off</sub> ≤ 15 µA (partial power-down ✅ for D29). ✅ OK for 65 MHz, but the switch adds ≈ 20 pF to each line:
   with 33 Ω series R the edges slow to ≈ 5–6 ns (10–90 %) → **D57: PCLK 0 Ω, data 22 Ω, switches next to their DVP pins** (≈ 3.5–4.5 ns).
 - **Logic bus (D03, D56):** 8 general GPIO, RP GPIO12–19 ↔ CH32 PD12–PD15, PD10, PD11, PC6, PC7 (33 Ω series).
+- **v2.0A (D124):** LOGIC6/7 move from PC6/PC7 to **PD6/PD7**, so the whole bus is on GPIOD (LOGIC0–3 PD12–15, LOGIC4/5 PD10/11).
+  v1.0 boards keep PC6/PC7; the firmware needs a pin option per board revision (to do).
 - **Sync (D37):** RP2350 drives HSYNC (PA4) and VSYNC (PA5) in both modes. DVP in JPEG mode: HSYNC may be static,
   buffer switching by DMA length = COL_NUM (RM V1.8 §29.2.2, §29.3.1) → no PCLK alignment needed.
   ✅ Verified (D81): the DVP needs a VSYNC inactive→active edge (frame start), then **stores from the next HSYNC rising
@@ -196,6 +198,7 @@ Decided 2026-11-12:
 - **JLCPCB stackup (D123): `JLC06161H-3313`**, 1 oz outer / 0.5 oz inner, 1.5384 mm actual. L1–L2 and L5–L6 are 0.0994 mm of
   3313 prepreg; USB pairs 0.1537 mm wide / 0.2032 mm gap on F.Cu and B.Cu over In1/In4 GND = 90 Ω (JLC impedance calculator,
   2026-12-23). Layer table and order settings: `docs/production.md`.
+- **Y2 supply (D125):** C9006 (X322525MOB4SI); fallback C5444544 (listed as 25 MHz, 12 pF, same package).
 - Outline 63.5 × 88.9 mm (D19). **Area budget (2026-11-13): ≈ 1900 mm² of parts+keep-outs ≈ 34 % of one side** → fits;
   **parts on both sides where it helps** (D48): decoupling, series-R arrays, bias networks, ORing and load switch on the
   bottom; connectors, ICs, crystals, analog and ESD on top. Details + placement sketch: `docs/design/block-diagram.html` §9.

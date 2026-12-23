@@ -6,7 +6,7 @@
       Update 2026-12-02 (D86): SD high-speed now works at x32 too, so x32 has no known drawback left.
       x40 (120 MHz) also works but puts the PLL at 480 MHz, above the V5F limit if that core is started with HPRE /1.
 
-- [ ] **Rev B: move LOGIC6/7 to GPIOD? (E30, 2026-12-04)** LOGIC0–5 are on PD10–15, LOGIC6/7 on PC6/PC7: two register
+- [x] (answered 2026-12-23 by the user: yes, PD6/PD7, D124) **Rev B: move LOGIC6/7 to GPIOD? (E30, 2026-12-04)** LOGIC0–5 are on PD10–15, LOGIC6/7 on PC6/PC7: two register
       writes, lines ~27 ns apart (≤ 6.7 ns within one port), two reads to sample the bus. PD8/PD9 are not bonded on the
       QFN88; PD1 and PD3–PD7 are free (pins 66–72, SD side of the package). Moving LOGIC6/7 there makes the 8-bit bus one
       atomic write/read. Cost: 2 nets re-routed; check the PD1/PD3–PD7 alternate functions first. Claude: optional, only
@@ -26,6 +26,9 @@
 - [ ] Compare LCSC QFN88 footprint with WCH drawing
 - [ ] Bench-check Si5351 → LC filter amplitude into ADC10065 (P2-2)
 - [ ] Hardware: verify the RP2350 funprog port (fw/rp v0.1, D71): SWIO/RVSWD bit timings, minichlink H41x flash path, USB_SEL handover
+- [ ] Firmware: board-revision option for v2.0A (D124): LOGIC6/7 on PD6/PD7 instead of PC6/PC7 (`fw/ch32/links.c`, `rp417_ch32.c`), TIM3_CH4 on PD6 for the
+      LOGIC6 timer test (AF to verify), 25 MHz HSE and Si5351 crystal defaults; keep v1.0 supported
+- [ ] Regenerate `docs/pinmap.md` and `docs/bom.md` for v2.0A once it is ordered (they describe v1.0)
 - [ ] Firmware: allocate a real USB PID (pid.codes) to replace the 1209:0001 test PID
 - [ ] Firmware: SAO header I2C — GPIO44/45 are on I2C0 like the Si5351 bus (GPIO4/5): use PIO I2C or switch pin functions
 - [ ] Firmware v0.2: V5F core, USBHS/USB3 throughput, SD writes (reads done, D75), DVP capture + RP PIO counter, HSADC, I2C/QSPI links
